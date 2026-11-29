@@ -212,7 +212,7 @@ export default function GivePage() {
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-14 space-y-12 sm:space-y-16">
         {/* Breadcrumb Navigation & Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/20 animate-fade-in text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2B277]/40 animate-fade-in text-[#6A2E00]">
           <Breadcrumb
             items={[
               { label: bilingual("Dâng Hiến Trực Tuyến", "Online Ministry Giving") },
@@ -224,28 +224,28 @@ export default function GivePage() {
         {/* 2. MAIN 2-COLUMN GIVING SANCTUARY: Form (7 cols) + Certificate/Trust (5 cols) */}
         {/* ============================================================== */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* CỘT TRÁI (7 cols): Sanctuary Giving Plaque (Dark Frosted Glass) */}
-          <div className="lg:col-span-7 bg-slate-950/60 backdrop-blur-xl rounded-3xl border border-white/20 shadow-2xl p-4 sm:p-6 space-y-4 text-left text-white animate-fade-up">
-            <div className="border-b border-white/15 pb-3">
-              <h2 className="font-scripture text-xl sm:text-2xl font-bold text-white">
+          {/* CỘT TRÁI (7 cols): Sanctuary Giving Plaque (Bright Warm Frosted Glass) */}
+          <div className="lg:col-span-7 bg-white/95 backdrop-blur-xl rounded-3xl border border-[#F2B277]/40 shadow-xl p-4 sm:p-6 space-y-4 text-left text-[#2B1200] animate-fade-up">
+            <div className="border-b border-[#F2B277]/30 pb-3">
+              <h2 className="font-scripture text-xl sm:text-2xl font-bold text-[#6A2E00]">
                 {bilingual("Tấm Lòng Dâng Cho Chúa", "Online Ministry Offering")}
               </h2>
             </div>
 
             {isSuccess ? (
-              <div className="p-6 rounded-2xl bg-slate-900/80 border border-primary-500/40 text-center space-y-3 animate-scale-in text-white">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-r from-primary-600 to-amber-600 text-white mx-auto flex items-center justify-center shadow-lg">
+              <div className="p-6 rounded-2xl bg-[#FFF5ED] border border-[#D96C00]/40 text-center space-y-3 animate-scale-in text-[#2B1200]">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-r from-[#D96C00] to-[#9C3F00] text-white mx-auto flex items-center justify-center shadow-lg">
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
                 <div className="space-y-1">
-                  <span className="text-xs font-bold text-amber-300 uppercase tracking-widest font-serif">
+                  <span className="text-xs font-bold text-[#9C3F00] uppercase tracking-widest font-serif">
                     {bilingual("Xác Nhận Thành Công", "Transaction Completed")}
                   </span>
-                  <h3 className="font-scripture text-xl font-bold text-white">
+                  <h3 className="font-scripture text-xl font-bold text-[#6A2E00]">
                     {bilingual("Cảm Tạ Ơn Chúa & Cảm Ơn Quý Vị!", "Praise God & Thank You for Your Offering!")}
                   </h3>
                 </div>
-                <p className="text-xs text-slate-200 max-w-md mx-auto leading-relaxed [text-wrap:pretty]">
+                <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed [text-wrap:pretty]">
                   {bilingual(
                     `Hệ thống đã tiếp nhận tấm lòng dâng hiến $${currentAmount} USD (${frequency === "monthly" ? "Định kỳ hằng tháng" : "Một lần"}) vào ${fundDetails[fund]?.nameVi || "Quỹ Mục Vụ"}. Biên nhận thuế đã được gửi đến email ${donorEmail || "quý vị"}.`,
                     `We have safely recorded your contribution of $${currentAmount} USD (${frequency === "monthly" ? "Monthly recurring" : "One-time"}) towards the ${fundDetails[fund]?.nameEn || "Ministry Fund"}. An official tax receipt has been dispatched to ${donorEmail || "your email"}.`
@@ -261,22 +261,22 @@ export default function GivePage() {
               <form onSubmit={handleDonateSubmit} className="space-y-3.5">
                 {/* 1. Header Row: Amount Title + Frequency Switcher */}
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-serif font-bold uppercase tracking-wider text-amber-300">
+                  <label className="text-xs font-serif font-bold uppercase tracking-wider text-[#9C3F00]">
                     {bilingual("Số Tiền Dâng Hiến (USD)", "Gift Amount (USD)")}
                   </label>
 
                   {/* Frequency Switcher: Compact Pill */}
-                  <div className="inline-flex p-1 bg-slate-900/90 rounded-xl border border-white/15">
+                  <div className="inline-flex p-1 bg-[#FFF5ED] rounded-xl border border-[#F2B277]/40">
                     <button
                       type="button"
                       onClick={() => setFrequency("one_time")}
                       className={`px-3 py-1 rounded-lg text-xs font-serif font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                         frequency === "one_time"
-                          ? "bg-primary-600 text-white shadow-xs"
-                          : "text-slate-400 hover:text-white"
+                          ? "bg-[#D96C00] text-white shadow-xs"
+                          : "text-slate-600 hover:text-[#6A2E00]"
                       }`}
                     >
-                      <Sparkles className="w-3 h-3 text-amber-300" />
+                      <Sparkles className="w-3 h-3 text-[#FFF1E6]" />
                       <span>{bilingual("Một Lần", "One-Time")}</span>
                     </button>
 
@@ -285,11 +285,11 @@ export default function GivePage() {
                       onClick={() => setFrequency("monthly")}
                       className={`px-3 py-1 rounded-lg text-xs font-serif font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                         frequency === "monthly"
-                          ? "bg-primary-600 text-white shadow-xs"
-                          : "text-slate-400 hover:text-white"
+                          ? "bg-[#D96C00] text-white shadow-xs"
+                          : "text-slate-600 hover:text-[#6A2E00]"
                       }`}
                     >
-                      <Calendar className="w-3 h-3 text-amber-300" />
+                      <Calendar className="w-3 h-3 text-[#FFF1E6]" />
                       <span>{bilingual("Hằng Tháng", "Monthly")}</span>
                     </button>
                   </div>
@@ -310,8 +310,8 @@ export default function GivePage() {
                           }}
                           className={`h-10 rounded-xl text-xs font-serif font-bold transition-all border cursor-pointer flex items-center justify-center ${
                             isSelected
-                              ? "bg-primary-600 border-amber-400 text-white shadow-md ring-1 ring-amber-400/50"
-                              : "bg-white/10 border-white/15 text-slate-200 hover:bg-white/15 hover:text-white"
+                              ? "bg-[#D96C00] border-[#9C3F00] text-white shadow-md ring-1 ring-[#D96C00]/40"
+                              : "bg-white border-[#F2B277]/50 text-[#6A2E00] hover:bg-[#FFF5ED] hover:text-[#2B1200]"
                           }`}
                         >
                           <span className="font-scripture text-base font-bold">${amt}</span>
@@ -321,7 +321,7 @@ export default function GivePage() {
 
                     {/* Slot 6: Custom Amount input */}
                     <div className="relative flex items-center">
-                      <span className="absolute left-2.5 font-scripture text-xs font-bold text-amber-300 select-none pointer-events-none">
+                      <span className="absolute left-2.5 font-scripture text-xs font-bold text-[#D96C00] select-none pointer-events-none">
                         $
                       </span>
                       <input
@@ -333,17 +333,17 @@ export default function GivePage() {
                           setCustomAmount(e.target.value);
                           setSelectedAmount(0);
                         }}
-                        className={`w-full h-10 pl-6 pr-2 text-xs font-semibold rounded-xl border transition-all text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 ${
+                        className={`w-full h-10 pl-6 pr-2 text-xs font-semibold rounded-xl border transition-all text-[#2B1200] placeholder:text-slate-400 focus:outline-none focus:border-[#D96C00] focus:ring-1 focus:ring-[#D96C00]/40 ${
                           customAmount
-                            ? "bg-primary-600/70 border-amber-400 ring-1 ring-amber-400/50"
-                            : "bg-white/10 border-white/15"
+                            ? "bg-[#FFF5ED] border-[#D96C00] ring-1 ring-[#D96C00]/40"
+                            : "bg-white border-[#F2B277]/50"
                         }`}
                       />
                     </div>
                   </div>
 
                   {/* Subtle spiritual impact description */}
-                  <p className="text-[11px] text-amber-300/80 font-serif italic text-left pl-1">
+                  <p className="text-[11px] text-[#9C3F00] font-serif italic text-left pl-1">
                     ✨ {getImpactDescription()}
                   </p>
                 </div>
@@ -357,22 +357,22 @@ export default function GivePage() {
                     onChange={(e) => setFund(e.target.value)}
                     options={fundSelectOptions}
                     selectSize="sm"
-                    variant="dark"
+                    variant="parchment"
                   />
                 </div>
 
                 {/* 4. Donor Information */}
                 <div className="space-y-2 pt-0.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-serif font-bold uppercase tracking-wider text-amber-300">
+                    <label className="text-xs font-serif font-bold uppercase tracking-wider text-[#9C3F00]">
                       {bilingual("Thông Tin Người Dâng", "Donor Information")}
                     </label>
-                    <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+                    <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={isAnonymous}
                         onChange={(e) => setIsAnonymous(e.target.checked)}
-                        className="rounded border-white/30 bg-white/10 text-primary-600 focus:ring-amber-400 cursor-pointer w-3.5 h-3.5"
+                        className="rounded border-[#F2B277]/60 bg-white text-[#D96C00] focus:ring-[#D96C00] cursor-pointer w-3.5 h-3.5"
                       />
                       <span>{bilingual("Dâng ẩn danh", "Give anonymously")}</span>
                     </label>
@@ -381,7 +381,7 @@ export default function GivePage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {!isAnonymous ? (
                       <TactileInput
-                        variant="glass"
+                        variant="default"
                         label={bilingual("Họ và tên", "Full Name")}
                         placeholder={bilingual("Ví dụ: Nguyễn Văn A", "Full Name")}
                         value={donorName}
@@ -390,13 +390,13 @@ export default function GivePage() {
                         required={!isAnonymous}
                       />
                     ) : (
-                      <div className="p-2 rounded-xl bg-white/10 border border-white/15 text-xs text-slate-300 flex items-center min-h-[36px]">
+                      <div className="p-2 rounded-xl bg-[#FFF5ED] border border-[#F2B277]/40 text-xs text-slate-600 flex items-center min-h-[36px]">
                         {bilingual("Khoản dâng sẽ được bảo mật danh tính.", "Anonymous donation.")}
                       </div>
                     )}
 
                     <TactileInput
-                      variant="glass"
+                      variant="default"
                       label={bilingual("Email nhận biên nhận thuế", "Email for Tax Receipt")}
                       type="email"
                       placeholder="email@example.com"
@@ -412,25 +412,25 @@ export default function GivePage() {
                     <button
                       type="button"
                       onClick={() => setShowExtraDetails(!showExtraDetails)}
-                      className="text-[11px] text-amber-300/90 hover:text-amber-200 flex items-center gap-1 font-serif font-medium transition-colors cursor-pointer py-0.5"
+                      className="text-[11px] text-[#D96C00] hover:text-[#9C3F00] flex items-center gap-1 font-serif font-medium transition-colors cursor-pointer py-0.5"
                     >
                       {showExtraDetails ? (
                         <>
-                          <ChevronUp className="w-3.5 h-3.5 text-amber-300" />
+                          <ChevronUp className="w-3.5 h-3.5 text-[#D96C00]" />
                           <span>{bilingual("Thu gọn địa chỉ gửi thư & lời cầu thay", "Collapse mailing address & prayer note")}</span>
                         </>
                       ) : (
                         <>
-                          <ChevronDown className="w-3.5 h-3.5 text-amber-300" />
+                          <ChevronDown className="w-3.5 h-3.5 text-[#D96C00]" />
                           <span>{bilingual("+ Thêm địa chỉ nhận biên nhận giấy / Lời cầu thay (tùy chọn)", "+ Add mailing address / Prayer note (optional)")}</span>
                         </>
                       )}
                     </button>
 
                     {showExtraDetails && (
-                      <div className="mt-2 space-y-2 pt-2 border-t border-white/10 animate-fade-in">
+                      <div className="mt-2 space-y-2 pt-2 border-t border-[#F2B277]/30 animate-fade-in">
                         <TactileInput
-                          variant="glass"
+                          variant="default"
                           label={bilingual("Địa chỉ gửi biên nhận cuối năm (Hoa Kỳ)", "Mailing Address for US Tax Filing")}
                           placeholder="1234 Grace Ave, Dallas, TX 75201"
                           value={donorAddress}
@@ -438,7 +438,7 @@ export default function GivePage() {
                           className="min-h-[36px] py-1 text-xs rounded-xl"
                         />
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-200 mb-1">
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                             {bilingual("Ghi chú tạ ơn / Lời cầu thay đi kèm:", "Prayer Request or Dedication Note:")}
                           </label>
                           <textarea
@@ -446,7 +446,7 @@ export default function GivePage() {
                             value={dedicationNote}
                             onChange={(e) => setDedicationNote(e.target.value)}
                             placeholder={bilingual("Dâng tạ ơn Chúa nhân dịp...", "In memory of / With gratitude for...")}
-                            className="w-full px-3 py-1.5 text-xs bg-white/10 border border-white/20 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400"
+                            className="w-full px-3 py-1.5 text-xs bg-white border border-[#F2B277]/50 rounded-xl text-[#2B1200] placeholder:text-slate-400 focus:outline-none focus:border-[#D96C00]"
                           />
                         </div>
                       </div>
@@ -456,7 +456,7 @@ export default function GivePage() {
 
                 {/* 5. Payment Methods */}
                 <div className="space-y-1.5 pt-0.5">
-                  <label className="text-xs font-serif font-bold uppercase tracking-wider text-amber-300 block">
+                  <label className="text-xs font-serif font-bold uppercase tracking-wider text-[#9C3F00] block">
                     {bilingual("Phương Thức Thanh Toán", "Payment Method")}
                   </label>
 
@@ -466,11 +466,11 @@ export default function GivePage() {
                       onClick={() => setActivePaymentMethod("card")}
                       className={`py-2 px-2.5 rounded-xl text-xs font-serif font-bold flex items-center justify-center gap-1.5 transition-all min-h-[38px] cursor-pointer ${
                         activePaymentMethod === "card"
-                          ? "bg-primary-600 text-white shadow-md border border-amber-400/80 ring-1 ring-amber-400/30"
-                          : "bg-white/10 border border-white/15 text-slate-300 hover:bg-white/15 hover:text-white"
+                          ? "bg-[#D96C00] text-white shadow-md border border-[#9C3F00] ring-1 ring-[#D96C00]/30"
+                          : "bg-white border border-[#F2B277]/50 text-[#6A2E00] hover:bg-[#FFF5ED] hover:text-[#2B1200]"
                       }`}
                     >
-                      <CreditCard className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      <CreditCard className="w-3.5 h-3.5 text-amber-200 shrink-0" />
                       <span>{bilingual("Thẻ / Stripe", "Card / Stripe")}</span>
                     </button>
 
@@ -479,11 +479,11 @@ export default function GivePage() {
                       onClick={() => setActivePaymentMethod("bank")}
                       className={`py-2 px-2.5 rounded-xl text-xs font-serif font-bold flex items-center justify-center gap-1.5 transition-all min-h-[38px] cursor-pointer ${
                         activePaymentMethod === "bank"
-                          ? "bg-primary-600 text-white shadow-md border border-amber-400/80 ring-1 ring-amber-400/30"
-                          : "bg-white/10 border border-white/15 text-slate-300 hover:bg-white/15 hover:text-white"
+                          ? "bg-[#D96C00] text-white shadow-md border border-[#9C3F00] ring-1 ring-[#D96C00]/30"
+                          : "bg-white border border-[#F2B277]/50 text-[#6A2E00] hover:bg-[#FFF5ED] hover:text-[#2B1200]"
                       }`}
                     >
-                      <Building className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                      <Building className="w-3.5 h-3.5 text-amber-200 shrink-0" />
                       <span>{bilingual("Chase / Zelle", "Bank / Zelle")}</span>
                     </button>
 
@@ -492,45 +492,45 @@ export default function GivePage() {
                       onClick={() => setActivePaymentMethod("qr")}
                       className={`py-2 px-2.5 rounded-xl text-xs font-serif font-bold flex items-center justify-center gap-1.5 transition-all min-h-[38px] cursor-pointer ${
                         activePaymentMethod === "qr"
-                          ? "bg-primary-600 text-white shadow-md border border-amber-400/80 ring-1 ring-amber-400/30"
-                          : "bg-white/10 border border-white/15 text-slate-300 hover:bg-white/15 hover:text-white"
+                          ? "bg-[#D96C00] text-white shadow-md border border-[#9C3F00] ring-1 ring-[#D96C00]/30"
+                          : "bg-white border border-[#F2B277]/50 text-[#6A2E00] hover:bg-[#FFF5ED] hover:text-[#2B1200]"
                       }`}
                     >
-                      <QrCode className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                      <QrCode className="w-3.5 h-3.5 text-amber-200 shrink-0" />
                       <span>{bilingual("VietQR", "VietQR Banking")}</span>
                     </button>
                   </div>
 
                   {/* Compact payment method info */}
                   {activePaymentMethod === "card" && (
-                    <div className="p-2 rounded-xl bg-white/10 border border-white/15 text-[11px] flex items-center justify-between text-slate-300">
+                    <div className="p-2 rounded-xl bg-[#FFF5ED] border border-[#F2B277]/40 text-[11px] flex items-center justify-between text-slate-700">
                       <span>{bilingual("Cổng thanh toán thẻ Stripe", "Stripe payment gateway")}</span>
-                      <span className="font-mono text-amber-200 font-semibold">Visa • MC • Amex</span>
+                      <span className="font-mono text-[#D96C00] font-semibold">Visa • MC • Amex</span>
                     </div>
                   )}
 
                   {activePaymentMethod === "bank" && (
-                    <div className="p-2.5 rounded-xl bg-white/10 border border-white/15 text-[11px] space-y-1 text-slate-200">
+                    <div className="p-2.5 rounded-xl bg-[#FFF5ED] border border-[#F2B277]/40 text-[11px] space-y-1 text-slate-700">
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Chase Bank USA:</span>
-                        <span className="font-bold text-white">Spiritual Advance Ministry</span>
+                        <span className="text-slate-500">Chase Bank USA:</span>
+                        <span className="font-bold text-[#6A2E00]">Spiritual Advance Ministry</span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-400">Zelle Official:</span>
-                        <span className="font-mono font-bold text-amber-300 bg-slate-900/80 px-2 py-0.5 rounded border border-white/15">give@saministry.org</span>
+                        <span className="text-slate-500">Zelle Official:</span>
+                        <span className="font-mono font-bold text-[#D96C00] bg-white px-2 py-0.5 rounded border border-[#F2B277]/40">give@saministry.org</span>
                       </div>
                     </div>
                   )}
 
                   {activePaymentMethod === "qr" && (
-                    <div className="p-2.5 rounded-xl bg-white/10 border border-white/15 text-[11px] space-y-1 text-slate-200">
+                    <div className="p-2.5 rounded-xl bg-[#FFF5ED] border border-[#F2B277]/40 text-[11px] space-y-1 text-slate-700">
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Vietcombank VN:</span>
-                        <span className="font-mono font-bold text-emerald-300">0071000888SAM</span>
+                        <span className="text-slate-500">Vietcombank VN:</span>
+                        <span className="font-mono font-bold text-[#D96C00]">0071000888SAM</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Chủ tài khoản:</span>
-                        <span className="font-bold text-white">BAN DIEU HANH SAM VIETNAM</span>
+                        <span className="text-slate-500">Chủ tài khoản:</span>
+                        <span className="font-bold text-[#6A2E00]">BAN DIEU HANH SAM VIETNAM</span>
                       </div>
                     </div>
                   )}
@@ -564,50 +564,50 @@ export default function GivePage() {
           {/* CỘT PHẢI (5 cols): Khung Tín Thác & Xem Trước Biên Nhận Thuế 501(c)(3) (Sticky scroll) */}
           <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-3.5 text-left animate-fade-up delay-150">
             {/* TẤM BIÊN NHẬN THUẾ MẪU (Cathedral Arch Top Certificate) */}
-            <div className="rounded-2xl bg-slate-950/60 backdrop-blur-xl border border-amber-400/40 p-4 sm:p-5 shadow-2xl space-y-3 relative overflow-hidden text-white">
-              <div className="border-b border-white/15 pb-2.5 flex items-start justify-between gap-3">
+            <div className="rounded-2xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/50 p-4 sm:p-5 shadow-xl space-y-3 relative overflow-hidden text-[#2B1200]">
+              <div className="border-b border-[#F2B277]/30 pb-2.5 flex items-start justify-between gap-3">
                 <div>
-                  <span className="text-[10px] font-bold text-amber-300 uppercase tracking-widest font-serif block">
+                  <span className="text-[10px] font-bold text-[#9C3F00] uppercase tracking-widest font-serif block">
                     {bilingual("Mẫu Biên Nhận Khấu Trừ Thuế", "Tax-Deductible Receipt Preview")}
                   </span>
-                  <h3 className="font-scripture text-base sm:text-lg font-bold text-white mt-0.5">
+                  <h3 className="font-scripture text-base sm:text-lg font-bold text-[#6A2E00] mt-0.5">
                     Official Contribution Receipt
                   </h3>
                 </div>
                 {/* Circular Gold Seal */}
-                <div className="w-11 h-11 rounded-full border border-amber-400 bg-amber-400/10 text-amber-300 font-serif font-bold text-[10px] shrink-0 flex flex-col items-center justify-center shadow-md">
-                  <Award className="w-3.5 h-3.5 text-amber-400 mb-0.5" />
+                <div className="w-11 h-11 rounded-full border border-[#D96C00] bg-[#FFF5ED] text-[#D96C00] font-serif font-bold text-[10px] shrink-0 flex flex-col items-center justify-center shadow-xs">
+                  <Award className="w-3.5 h-3.5 text-[#D96C00] mb-0.5" />
                   <span>501(c)(3)</span>
                 </div>
               </div>
 
               {/* Dotted ledger details */}
-              <div className="space-y-1.5 text-xs text-slate-300 font-sans">
-                <div className="flex justify-between py-0.5 border-b border-white/10">
-                  <span className="text-slate-400">{bilingual("Tổ chức thụ hưởng:", "Organization:")}</span>
-                  <span className="font-bold text-white">Spiritual Advance Ministry</span>
+              <div className="space-y-1.5 text-xs text-slate-600 font-sans">
+                <div className="flex justify-between py-0.5 border-b border-[#F2B277]/20">
+                  <span className="text-slate-500">{bilingual("Tổ chức thụ hưởng:", "Organization:")}</span>
+                  <span className="font-bold text-[#6A2E00]">Spiritual Advance Ministry</span>
                 </div>
 
-                <div className="flex justify-between py-0.5 border-b border-white/10">
-                  <span className="text-slate-400">{bilingual("Mã số thuế IRS (EIN):", "IRS EIN Number:")}</span>
-                  <span className="font-mono font-bold text-amber-200">88-3492810</span>
+                <div className="flex justify-between py-0.5 border-b border-[#F2B277]/20">
+                  <span className="text-slate-500">{bilingual("Mã số thuế IRS (EIN):", "IRS EIN Number:")}</span>
+                  <span className="font-mono font-bold text-[#D96C00]">88-3492810</span>
                 </div>
 
-                <div className="flex justify-between py-0.5 border-b border-white/10">
-                  <span className="text-slate-400">{bilingual("Người dâng hiến:", "Donor Name:")}</span>
-                  <span className="font-bold text-white truncate max-w-[180px]">
+                <div className="flex justify-between py-0.5 border-b border-[#F2B277]/20">
+                  <span className="text-slate-500">{bilingual("Người dâng hiến:", "Donor Name:")}</span>
+                  <span className="font-bold text-[#6A2E00] truncate max-w-[180px]">
                     {isAnonymous ? (isEn ? "Anonymous" : "Ẩn Danh") : donorName || (isEn ? "Your Full Name" : "Họ và tên của bạn")}
                   </span>
                 </div>
 
-                <div className="flex justify-between py-0.5 border-b border-white/10">
-                  <span className="text-slate-400">{bilingual("Quỹ mục đích:", "Designated Fund:")}</span>
-                  <span className="font-bold text-amber-300 truncate max-w-[180px]">{isEn ? fundDetails[fund]?.nameEn : fundDetails[fund]?.nameVi}</span>
+                <div className="flex justify-between py-0.5 border-b border-[#F2B277]/20">
+                  <span className="text-slate-500">{bilingual("Quỹ mục đích:", "Designated Fund:")}</span>
+                  <span className="font-bold text-[#D96C00] truncate max-w-[180px]">{isEn ? fundDetails[fund]?.nameEn : fundDetails[fund]?.nameVi}</span>
                 </div>
 
-                <div className="flex justify-between py-1 bg-white/10 px-3 rounded-xl border border-white/20 mt-1">
-                  <span className="font-bold text-slate-200">{bilingual("Số tiền khấu trừ:", "Deductible Gift:")}</span>
-                  <span className="font-scripture text-base font-bold text-amber-300">${currentAmount} USD</span>
+                <div className="flex justify-between py-1 bg-[#FFF5ED] px-3 rounded-xl border border-[#F2B277]/40 mt-1">
+                  <span className="font-bold text-[#6A2E00]">{bilingual("Số tiền khấu trừ:", "Deductible Gift:")}</span>
+                  <span className="font-scripture text-base font-bold text-[#D96C00]">${currentAmount} USD</span>
                 </div>
               </div>
             </div>
@@ -615,38 +615,38 @@ export default function GivePage() {
         </section>
 
         {/* ============================================================== */}
-        {/* 3. FAQ ACCORDION: Unified Dark Frosted Glass Plaque (Zero box fatigue) */}
+        {/* 3. FAQ ACCORDION: Unified Light Frosted Glass Plaque */}
         {/* ============================================================== */}
         <section className="max-w-4xl mx-auto text-left space-y-6">
           <div className="text-center space-y-1">
-            <h2 className="font-scripture text-2xl sm:text-3xl font-bold text-white [text-wrap:balance] drop-shadow-md">
+            <h2 className="font-scripture text-2xl sm:text-3xl font-bold text-[#6A2E00] [text-wrap:balance]">
               {bilingual("Chính Sách & Câu Hỏi Thường Gặp", "Stewardship Policies & Frequently Asked Questions")}
             </h2>
-            <p className="text-xs font-semibold text-amber-300 font-serif uppercase tracking-widest">
+            <p className="text-xs font-semibold text-[#9C3F00] font-serif uppercase tracking-widest">
               {bilingual("Minh Bạch Tài Chính • Pháp Lý 501(c)(3)", "Financial Integrity & US 501(c)(3) Compliance")}
             </p>
           </div>
 
-          <div className="rounded-[40px] bg-slate-950/60 backdrop-blur-xl border border-white/20 p-6 sm:p-10 shadow-2xl text-white divide-y divide-white/15">
+          <div className="rounded-[40px] bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 p-6 sm:p-10 shadow-xl text-[#2B1200] divide-y divide-[#F2B277]/25">
             {faqs.map((faq, index) => {
               const isOpen = openFaq === index;
               return (
                 <div key={index} className="py-4 first:pt-0 last:pb-0">
                   <button
                     onClick={() => setOpenFaq(isOpen ? null : index)}
-                    className="w-full flex items-center justify-between gap-4 text-left font-scripture font-bold text-white text-base sm:text-lg hover:text-amber-300 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between gap-4 text-left font-scripture font-bold text-[#6A2E00] text-base sm:text-lg hover:text-[#D96C00] transition-colors cursor-pointer"
                   >
                     <span>{isEn ? faq.qEn : faq.qVi}</span>
-                    <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center shrink-0 border border-white/20">
+                    <div className="w-8 h-8 rounded-full bg-[#FFF5ED] flex items-center justify-center shrink-0 border border-[#F2B277]/40 text-[#D96C00]">
                       {isOpen ? (
-                        <ChevronUp className="w-4 h-4 text-amber-300" />
+                        <ChevronUp className="w-4 h-4 text-[#D96C00]" />
                       ) : (
-                        <ChevronDown className="w-4 h-4 text-slate-300" />
+                        <ChevronDown className="w-4 h-4 text-slate-500" />
                       )}
                     </div>
                   </button>
                   {isOpen && (
-                    <div className="pt-3 text-xs sm:text-sm text-slate-300 font-sans leading-relaxed max-w-[70ch] [text-wrap:pretty] animate-fade-in">
+                    <div className="pt-3 text-xs sm:text-sm text-slate-600 font-sans leading-relaxed max-w-[70ch] [text-wrap:pretty] animate-fade-in">
                       {isEn ? faq.aEn : faq.aVi}
                     </div>
                   )}

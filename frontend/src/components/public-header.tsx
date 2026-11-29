@@ -77,8 +77,8 @@ export function PublicHeader() {
     <header
       className={`sticky top-0 z-50 transition-all duration-300 ${
         isScrolled
-          ? "bg-slate-950/90 backdrop-blur-2xl border-b border-white/20 shadow-2xl shadow-black/40"
-          : "bg-slate-950/75 backdrop-blur-xl border-b border-white/15 shadow-md"
+          ? "bg-white/95 backdrop-blur-2xl border-b border-[#F2B277]/40 shadow-sm"
+          : "bg-[#FFF9F3]/90 backdrop-blur-xl border-b border-[#F2B277]/30 shadow-2xs"
       }`}
     >
       <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-2 sm:gap-6">
@@ -89,7 +89,7 @@ export function PublicHeader() {
             alt="Spiritual Advance Ministry"
             className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0 group-hover:scale-105 transition-transform"
           />
-          <span className="font-serif font-bold text-white text-[12.5px] xs:text-sm sm:text-[15px] xl:text-base tracking-tight leading-none whitespace-nowrap">
+          <span className="font-serif font-bold text-[#6A2E00] text-[12.5px] xs:text-sm sm:text-[15px] xl:text-base tracking-tight leading-none whitespace-nowrap">
             Spiritual Advance Ministry
           </span>
         </Link>
@@ -104,8 +104,8 @@ export function PublicHeader() {
                 href={item.href}
                 className={`py-2 text-[14px] xl:text-[15px] tracking-normal whitespace-nowrap font-serif transition-all duration-200 ${
                   isActive
-                    ? "text-amber-300 font-bold opacity-100 border-b-2 border-amber-400 -mb-[2px]"
-                    : "text-slate-200 font-semibold opacity-85 hover:opacity-100 hover:text-amber-300"
+                    ? "text-[#D96C00] font-bold opacity-100 border-b-2 border-[#D96C00] -mb-[2px]"
+                    : "text-[#6A2E00]/80 font-semibold opacity-90 hover:opacity-100 hover:text-[#D96C00]"
                 }`}
               >
                 <span>{isEn ? item.labelEn : item.labelVi}</span>
@@ -122,16 +122,16 @@ export function PublicHeader() {
           {/* Desktop Login / Dashboard button */}
           <Link
             href={user ? "/dashboard" : "/login"}
-            className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-xs"
+            className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-xs"
           >
             {user ? (
               <>
-                <LayoutDashboard className="w-3.5 h-3.5 text-amber-300" />
+                <LayoutDashboard className="w-3.5 h-3.5 text-white" />
                 <span>{bilingual("Quản Trị", "Dashboard")}</span>
               </>
             ) : (
               <>
-                <LogIn className="w-3.5 h-3.5 text-amber-300" />
+                <LogIn className="w-3.5 h-3.5 text-white" />
                 <span>{bilingual("Đăng Nhập", "Login")}</span>
               </>
             )}
@@ -141,12 +141,12 @@ export function PublicHeader() {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle navigation menu"
-            className="lg:hidden p-2 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
+            className="lg:hidden p-2 text-[#6A2E00] hover:text-[#D96C00] transition-colors cursor-pointer shrink-0"
           >
             {mobileMenuOpen ? (
-              <X className="w-6 h-6 text-white" />
+              <X className="w-6 h-6 text-[#6A2E00]" />
             ) : (
-              <Menu className="w-6 h-6 text-white" />
+              <Menu className="w-6 h-6 text-[#6A2E00]" />
             )}
           </button>
         </div>
@@ -175,13 +175,13 @@ export function PublicHeader() {
               role="dialog"
               aria-modal="true"
               aria-label="Mobile Navigation"
-              className={`fixed inset-y-0 left-0 z-[9999] w-[290px] xs:w-[320px] max-w-[85vw] h-full h-[100dvh] bg-slate-950/98 backdrop-blur-2xl border-r border-white/20 shadow-2xl flex flex-col justify-between p-5 text-white lg:hidden transition-transform duration-300 ease-out will-change-transform ${
+              className={`fixed inset-y-0 left-0 z-[9999] w-[290px] xs:w-[320px] max-w-[85vw] h-full h-[100dvh] bg-[#FFF9F3]/98 backdrop-blur-2xl border-r border-[#F2B277]/40 shadow-2xl flex flex-col justify-between p-5 text-[#2B1200] lg:hidden transition-transform duration-300 ease-out will-change-transform ${
                 mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
               }`}
             >
               <div className="space-y-6">
                 {/* Drawer Header: Brand + Close button */}
-                <div className="flex items-center justify-between pb-4 border-b border-white/15">
+                <div className="flex items-center justify-between pb-4 border-b border-[#F2B277]/25">
                   <Link
                     href="/"
                     onClick={() => setMobileMenuOpen(false)}
@@ -192,7 +192,7 @@ export function PublicHeader() {
                       alt="Spiritual Advance Ministry"
                       className="w-7 h-7 object-contain shrink-0"
                     />
-                    <span className="font-serif font-bold text-white text-sm tracking-tight leading-tight">
+                    <span className="font-serif font-bold text-[#6A2E00] text-sm tracking-tight leading-tight">
                       SAM Ministry
                     </span>
                   </Link>
@@ -201,7 +201,7 @@ export function PublicHeader() {
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
                     aria-label="Close menu"
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
+                    className="w-9 h-9 rounded-full bg-[#FFF1E6] hover:bg-[#FCE2CE] border border-[#F2B277]/40 flex items-center justify-center text-[#6A2E00] transition-colors cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -209,10 +209,10 @@ export function PublicHeader() {
 
                 {/* Navigation Links */}
                 <div className="space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 font-serif block pl-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#9C3F00] font-serif block pl-1">
                     {bilingual("Điều Hướng Mục Vụ", "Ministry Navigation")}
                   </span>
-                  <div className="divide-y divide-white/10 pt-1">
+                  <div className="divide-y divide-[#F2B277]/20 pt-1">
                     {navItems.map((item) => {
                       const Icon = item.icon;
                       const isActive = pathname === item.href;
@@ -223,11 +223,11 @@ export function PublicHeader() {
                           onClick={() => setMobileMenuOpen(false)}
                           className={`flex items-center gap-3.5 py-3 px-3 rounded-xl text-[15px] font-serif transition-all duration-200 ${
                             isActive
-                              ? "text-amber-300 font-bold bg-primary-600/30 border border-amber-400/50 shadow-xs"
-                              : "text-slate-200 font-semibold hover:text-amber-300 hover:bg-white/10 border border-transparent"
+                              ? "text-[#D96C00] font-bold bg-[#D96C00]/15 border border-[#D96C00]/40 shadow-xs"
+                              : "text-[#6A2E00]/80 font-semibold hover:text-[#D96C00] hover:bg-[#FFF1E6] border border-transparent"
                           }`}
                         >
-                          <Icon className={`w-5 h-5 shrink-0 ${isActive ? "text-amber-300" : "text-slate-400"}`} />
+                          <Icon className={`w-5 h-5 shrink-0 ${isActive ? "text-[#D96C00]" : "text-[#9C3F00]/70"}`} />
                           <span className="truncate">{isEn ? item.labelEn : item.labelVi}</span>
                         </Link>
                       );
@@ -237,26 +237,26 @@ export function PublicHeader() {
               </div>
 
               {/* Drawer Footer: Login Button & Tagline */}
-              <div className="pt-4 border-t border-white/15 space-y-3">
+              <div className="pt-4 border-t border-[#F2B277]/25 space-y-3">
                 <Link
                   href={user ? "/dashboard" : "/login"}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-primary-600 to-amber-600 hover:from-primary-500 hover:to-amber-500 text-white font-serif font-bold text-sm shadow-lg transition-all cursor-pointer min-h-[46px]"
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-white font-serif font-bold text-sm shadow-md transition-all cursor-pointer min-h-[46px]"
                 >
                   {user ? (
                     <>
-                      <LayoutDashboard className="w-4 h-4 text-amber-200" />
+                      <LayoutDashboard className="w-4 h-4 text-white" />
                       <span>{bilingual("Vào Bảng Quản Trị", "Go to Dashboard")}</span>
                     </>
                   ) : (
                     <>
-                      <LogIn className="w-4 h-4 text-amber-200" />
+                      <LogIn className="w-4 h-4 text-white" />
                       <span>{bilingual("Đăng Nhập Thành Viên", "Member Login")}</span>
                     </>
                   )}
                 </Link>
 
-                <p className="text-[11px] text-slate-400 text-center font-serif">
+                <p className="text-[11px] text-[#6A2E00]/60 text-center font-serif">
                   Dallas, Texas • Spiritual Advance Ministry
                 </p>
               </div>

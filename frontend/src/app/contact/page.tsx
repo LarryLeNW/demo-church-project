@@ -46,13 +46,13 @@ export default function ContactPage() {
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-14 space-y-12 sm:space-y-16">
         {/* Breadcrumb Navigation & Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/20 animate-fade-in text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2B277]/40 animate-fade-in text-[#6A2E00]">
           <Breadcrumb
             items={[
               { label: bilingual("Liên Hệ & Cầu Thay", "Contact & Prayer Requests") },
             ]}
           />
-          <span className="text-xs text-amber-200/90 font-serif italic hidden sm:inline">
+          <span className="text-xs text-[#9C3F00] font-serif italic hidden sm:inline">
             {bilingual("Dallas Main Campus (Hoa Kỳ) & Văn phòng Việt Nam", "Dallas Main Campus (USA) & Vietnam Office")}
           </span>
         </div>
@@ -61,13 +61,13 @@ export default function ContactPage() {
         {/* 2. TWO-COLUMN SANCTUARY: Info Directory (Left) + Prayer Form (Right) */}
         {/* ============================================================== */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 text-left items-start">
-          {/* CỘT TRÁI (5 cols): Dark Frosted Glass Directory */}
-          <div className="lg:col-span-5 rounded-3xl sm:rounded-[40px] bg-slate-950/60 backdrop-blur-xl border border-white/20 p-5 sm:p-8 text-white space-y-6 sm:space-y-7 shadow-2xl animate-fade-up">
-            <div className="border-b border-white/15 pb-4">
-              <span className="text-xs font-bold text-amber-300 uppercase tracking-widest font-serif block">
+          {/* CỘT TRÁI (5 cols): Bright Warm Frosted Glass Directory */}
+          <div className="lg:col-span-5 rounded-3xl sm:rounded-[40px] bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 p-5 sm:p-8 text-[#2B1200] space-y-6 sm:space-y-7 shadow-xl animate-fade-up">
+            <div className="border-b border-[#F2B277]/30 pb-4">
+              <span className="text-xs font-bold text-[#9C3F00] uppercase tracking-widest font-serif block">
                 {bilingual("Trụ Sở & Kênh Liên Lạc", "Official Presence & Contact")}
               </span>
-              <h2 className="font-scripture text-2xl font-bold text-white mt-1">
+              <h2 className="font-scripture text-2xl font-bold text-[#6A2E00] mt-1">
                 {bilingual("Thông Tin Trực Thuộc", "Ministry Offices")}
               </h2>
             </div>
@@ -75,51 +75,51 @@ export default function ContactPage() {
             <div className="space-y-5 text-xs font-sans">
               {/* Dallas Campus */}
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-white/10 border border-white/20 text-amber-300 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="font-bold text-white block font-serif text-sm">
+                  <span className="font-bold text-[#6A2E00] block font-serif text-sm">
                     {bilingual("Trụ sở Dallas (USA):", "Dallas Headquarters:")}
                   </span>
-                  <span className="text-slate-300">Dallas Main Campus, Texas, United States</span>
+                  <span className="text-slate-600">Dallas Main Campus, Texas, United States</span>
                 </div>
               </div>
 
               {/* Vietnam Office */}
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-white/10 border border-white/20 text-amber-300 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="font-bold text-white block font-serif text-sm">
+                  <span className="font-bold text-[#6A2E00] block font-serif text-sm">
                     {bilingual("Văn phòng kết nối Việt Nam:", "Vietnam Office:")}
                   </span>
-                  <span className="text-slate-300">TP. Hồ Chí Minh & mạng lưới mục vụ toàn quốc</span>
+                  <span className="text-slate-600">TP. Hồ Chí Minh & mạng lưới mục vụ toàn quốc</span>
                 </div>
               </div>
 
               {/* Hotline */}
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-white/10 border border-white/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
                   <Phone className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="font-bold text-white block font-serif text-sm">
+                  <span className="font-bold text-[#6A2E00] block font-serif text-sm">
                     {bilingual("Hotline Mục Vụ:", "Pastoral Care Hotline:")}
                   </span>
-                  <span className="text-amber-200 font-mono font-bold">+1 (214) 555-SAM1 / +84 (028) 3888-SAM</span>
+                  <span className="text-[#D96C00] font-mono font-bold">+1 (214) 555-SAM1 / +84 (028) 3888-SAM</span>
                 </div>
               </div>
 
               {/* Email */}
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-white/10 border border-white/20 text-sky-400 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="font-bold text-white block font-serif text-sm">Email:</span>
-                  <a href="mailto:contact@saministry.org" className="text-amber-300 font-semibold hover:underline">
+                  <span className="font-bold text-[#6A2E00] block font-serif text-sm">Email:</span>
+                  <a href="mailto:contact@saministry.org" className="text-[#D96C00] font-semibold hover:underline">
                     contact@saministry.org
                   </a>
                 </div>
@@ -127,29 +127,29 @@ export default function ContactPage() {
 
               {/* Office Hours */}
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-white/10 border border-white/20 text-rose-400 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
                   <Clock className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="font-bold text-white block font-serif text-sm">
+                  <span className="font-bold text-[#6A2E00] block font-serif text-sm">
                     {bilingual("Giờ làm việc & Tương giao:", "Ministry Hours:")}
                   </span>
-                  <span className="text-slate-300">Thứ Hai – Thứ Bảy: 8:00 AM – 6:00 PM (CST)</span>
+                  <span className="text-slate-600">Thứ Hai – Thứ Bảy: 8:00 AM – 6:00 PM (CST)</span>
                 </div>
               </div>
             </div>
 
             {/* Cathedral Arched Map Frame */}
             <div className="pt-2">
-              <div className="rounded-t-[32px] rounded-b-2xl bg-slate-900 border border-white/20 overflow-hidden shadow-lg p-5 text-center space-y-2">
-                <MapPin className="w-6 h-6 text-amber-400 mx-auto" />
-                <span className="text-xs font-bold text-white block font-serif">Spiritual Advance Ministry</span>
-                <span className="text-xs text-slate-400 block">Dallas, TX 75201, United States</span>
+              <div className="rounded-t-[32px] rounded-b-2xl bg-[#FFF5ED] border border-[#F2B277]/40 overflow-hidden shadow-xs p-5 text-center space-y-2">
+                <MapPin className="w-6 h-6 text-[#D96C00] mx-auto" />
+                <span className="text-xs font-bold text-[#6A2E00] block font-serif">Spiritual Advance Ministry</span>
+                <span className="text-xs text-slate-500 block">Dallas, TX 75201, United States</span>
                 <a
                   href="https://maps.google.com/?q=Dallas,Texas"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-amber-300 font-bold pt-1 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs text-[#D96C00] font-bold pt-1 hover:underline"
                 >
                   <span>{bilingual("Xem trên Google Maps", "Open in Google Maps")}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -158,10 +158,10 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* CỘT PHẢI (7 cols): Frosted Dark Prayer & Fellowship Sanctuary */}
-          <div className="lg:col-span-7 bg-slate-950/50 backdrop-blur-xl rounded-3xl sm:rounded-[40px] border border-white/20 shadow-2xl p-5 sm:p-10 space-y-6 sm:space-y-7 text-white animate-fade-up delay-75 min-h-[580px]">
+          {/* CỘT PHẢI (7 cols): Frosted Warm Prayer & Fellowship Sanctuary */}
+          <div className="lg:col-span-7 bg-white/95 backdrop-blur-xl rounded-3xl sm:rounded-[40px] border border-[#F2B277]/40 shadow-xl p-5 sm:p-10 space-y-6 sm:space-y-7 text-[#2B1200] animate-fade-up delay-75 min-h-[580px]">
             {/* Pill Tab Switcher: Rock-solid 3-column grid with stable geometry and 0 width jitter */}
-            <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1.5 bg-slate-900/80 rounded-full border border-white/15 w-full">
+            <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1.5 bg-[#FFF5ED] rounded-full border border-[#F2B277]/40 w-full">
               <button
                 type="button"
                 onClick={() => {
@@ -170,8 +170,8 @@ export default function ContactPage() {
                 }}
                 className={`w-full py-2.5 px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-serif font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none text-center ${
                   activeTab === "general"
-                    ? "bg-primary-700 text-white shadow-md"
-                    : "text-slate-300 hover:text-white hover:bg-white/10"
+                    ? "bg-[#D96C00] text-white shadow-md"
+                    : "text-slate-600 hover:text-[#6A2E00] hover:bg-white"
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -187,8 +187,8 @@ export default function ContactPage() {
                 }}
                 className={`w-full py-2.5 px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-serif font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none text-center ${
                   activeTab === "prayer"
-                    ? "bg-primary-700 text-white shadow-md"
-                    : "text-slate-300 hover:text-white hover:bg-white/10"
+                    ? "bg-[#D96C00] text-white shadow-md"
+                    : "text-slate-600 hover:text-[#6A2E00] hover:bg-white"
                 }`}
               >
                 <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -204,8 +204,8 @@ export default function ContactPage() {
                 }}
                 className={`w-full py-2.5 px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-serif font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none text-center ${
                   activeTab === "partner"
-                    ? "bg-primary-700 text-white shadow-md"
-                    : "text-slate-300 hover:text-white hover:bg-white/10"
+                    ? "bg-[#D96C00] text-white shadow-md"
+                    : "text-slate-600 hover:text-[#6A2E00] hover:bg-white"
                 }`}
               >
                 <Handshake className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -215,14 +215,14 @@ export default function ContactPage() {
             </div>
 
             {submitted ? (
-              <div className="p-8 rounded-3xl bg-slate-900/80 border border-primary-500/40 text-center space-y-4 animate-scale-in text-white">
-                <div className="w-16 h-16 rounded-full bg-gradient-to-r from-primary-600 to-amber-600 text-white mx-auto flex items-center justify-center shadow-lg">
+              <div className="p-8 rounded-3xl bg-[#FFF5ED] border border-[#D96C00]/40 text-center space-y-4 animate-scale-in text-[#2B1200]">
+                <div className="w-16 h-16 rounded-full bg-gradient-to-r from-[#D96C00] to-[#9C3F00] text-white mx-auto flex items-center justify-center shadow-lg">
                   <CheckCircle2 className="w-9 h-9" />
                 </div>
-                <h3 className="font-scripture text-2xl font-bold text-white">
+                <h3 className="font-scripture text-2xl font-bold text-[#6A2E00]">
                   {bilingual("Cảm Tạ Ơn Chúa, Chúng Tôi Đã Nhận Thông Điệp!", "Message Received! Praise The Lord!")}
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-200 max-w-md mx-auto leading-relaxed [text-wrap:pretty]">
+                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed [text-wrap:pretty]">
                   {activeTab === "prayer"
                     ? bilingual(
                         "Lời cầu thay của quý vị đã được chuyển tới Ban Hiệp Nguyện của SAM để dốc lòng cầu nguyện mỗi buổi sáng.",
@@ -243,7 +243,7 @@ export default function ContactPage() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <TactileInput
-                    variant="glass"
+                    variant="default"
                     label={bilingual("Họ và tên của bạn", "Your Full Name")}
                     placeholder={bilingual("Nguyễn Văn A", "Full Name")}
                     value={name}
@@ -251,7 +251,7 @@ export default function ContactPage() {
                     required
                   />
                   <TactileInput
-                    variant="glass"
+                    variant="default"
                     label={bilingual("Địa chỉ Email", "Email Address")}
                     type="email"
                     placeholder="email@example.com"
@@ -263,7 +263,7 @@ export default function ContactPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <TactileInput
-                    variant="glass"
+                    variant="default"
                     label={bilingual("Số điện thoại (Nhận tin nhắn / Zalo)", "Phone Number")}
                     type="tel"
                     placeholder="+1 (214) ... hoặc 090..."
@@ -271,7 +271,7 @@ export default function ContactPage() {
                     onChange={(e) => setPhone(e.target.value)}
                   />
                   <TactileInput
-                    variant="glass"
+                    variant="default"
                     label={
                       activeTab === "prayer"
                         ? bilingual("Nan đề / Tiêu đề cầu thay", "Prayer Title / Subject")
@@ -292,7 +292,7 @@ export default function ContactPage() {
 
                 {/* Textarea */}
                 <div className="flex flex-col gap-1.5 w-full">
-                  <label className="text-xs font-semibold text-slate-200 tracking-wide font-serif">
+                  <label className="text-xs font-semibold text-[#6A2E00] tracking-wide font-serif">
                     {activeTab === "prayer"
                       ? bilingual("Chi tiết lời cầu nguyện & mong ước:", "Detailed Prayer Request:")
                       : activeTab === "partner"
@@ -311,7 +311,7 @@ export default function ContactPage() {
                           )
                         : bilingual("Nội dung chi tiết...", "Details...")
                     }
-                    className="w-full px-4 py-3 text-xs bg-white/10 text-white rounded-2xl border border-white/20 placeholder:text-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 min-h-[120px]"
+                    className="w-full px-4 py-3 text-xs bg-white text-[#2B1200] rounded-2xl border border-[#F2B277]/50 placeholder:text-slate-400 focus:outline-none focus:border-[#D96C00] focus:ring-1 focus:ring-[#D96C00]/40 min-h-[120px]"
                     required
                   />
                 </div>
@@ -319,12 +319,12 @@ export default function ContactPage() {
                 {/* Microcopy & Confidential Option with stable geometry */}
                 <div className="min-h-[28px] flex items-center">
                   {activeTab === "prayer" ? (
-                    <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300 select-none">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600 select-none">
                       <input
                         type="checkbox"
                         checked={isConfidential}
                         onChange={(e) => setIsConfidential(e.target.checked)}
-                        className="rounded border-white/30 bg-white/10 text-primary-600 focus:ring-amber-400 w-4 h-4 cursor-pointer shrink-0"
+                        className="rounded border-[#F2B277]/60 bg-white text-[#D96C00] focus:ring-[#D96C00] w-4 h-4 cursor-pointer shrink-0"
                       />
                       <span className="leading-snug">
                         {bilingual(
@@ -334,7 +334,7 @@ export default function ContactPage() {
                       </span>
                     </label>
                   ) : (
-                    <div className="text-[11px] text-slate-400 italic">
+                    <div className="text-[11px] text-slate-500 italic">
                       {activeTab === "partner"
                         ? bilingual(
                             "Đồng hành cùng phát triển và lan tỏa Phúc Âm cho cộng đồng.",

@@ -86,16 +86,16 @@ export default function LoginPage() {
       <header className="w-full max-w-md mx-auto flex items-center justify-between pb-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/90 hover:text-white p-2 -ml-2 rounded-lg transition-colors drop-shadow-sm"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6A2E00] hover:text-[#D96C00] p-2 -ml-2 rounded-lg transition-colors drop-shadow-xs"
         >
-          <ArrowLeft className="w-4 h-4 text-amber-300" />
+          <ArrowLeft className="w-4 h-4 text-[#D96C00]" />
           <span>{bilingual("Trang chủ", "Home")}</span>
         </Link>
         <button
           onClick={toggleLang}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/60 backdrop-blur-md border border-white/20 text-xs font-semibold text-white hover:bg-white/15 shadow-2xs transition-all cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 text-xs font-semibold text-[#6A2E00] hover:bg-white shadow-2xs transition-all cursor-pointer"
         >
-          <Globe className="w-3.5 h-3.5 text-amber-300" />
+          <Globe className="w-3.5 h-3.5 text-[#D96C00]" />
           <span>{isEn ? "Tiếng Việt (VI)" : "English (EN)"}</span>
         </button>
       </header>
@@ -103,29 +103,29 @@ export default function LoginPage() {
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center flex flex-col items-center animate-fade-up">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-white/20 hover:border-amber-400/50 text-white text-xs sm:text-sm font-semibold shadow-xl hover:scale-105 transition-all group"
+          className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#F2B277]/50 hover:border-[#D96C00]/60 text-[#6A2E00] text-xs sm:text-sm font-semibold shadow-md hover:scale-105 transition-all group"
         >
           {/* Huy hiệu tròn nền sáng bảo vệ logo đỏ SAM luôn rực rỡ, không bị chìm hay phản bóng nền */}
-          <div className="w-6 h-6 rounded-full bg-white shadow-xs flex items-center justify-center p-0.5 shrink-0">
+          <div className="w-6 h-6 rounded-full bg-[#FFF1E6] shadow-xs flex items-center justify-center p-0.5 shrink-0">
             <img src={SAM_LOGO_DATA_URL} alt="Spiritual Advance Ministry" className="w-full h-full object-contain" />
           </div>
-          <span className="font-serif font-bold text-white group-hover:text-amber-300 transition-colors">
+          <span className="font-serif font-bold text-[#6A2E00] group-hover:text-[#D96C00] transition-colors">
             Spiritual Advance Ministry
           </span>
         </Link>
       </div>
 
       <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-md animate-scale-in delay-75">
-        <div className="bg-slate-950/50 backdrop-blur-xl py-6 px-4 sm:py-8 sm:px-10 rounded-3xl border border-white/20 shadow-2xl space-y-5 text-white">
+        <div className="bg-white/95 backdrop-blur-xl py-6 px-4 sm:py-8 sm:px-10 rounded-3xl border border-[#F2B277]/50 shadow-2xl space-y-5 text-[#2B1200]">
           {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs font-medium text-rose-200">
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-xs font-medium text-rose-800">
               {errorMsg}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <TactileInput
-              variant="glass"
+              variant="default"
               label={bilingual("Địa chỉ Email", "Email Address")}
               type="email"
               autoComplete="email"
@@ -139,7 +139,7 @@ export default function LoginPage() {
             />
 
             <TactileInput
-              variant="glass"
+              variant="default"
               label={bilingual("Mật khẩu", "Password")}
               type="password"
               autoComplete="current-password"
@@ -149,15 +149,15 @@ export default function LoginPage() {
               required
             />
 
-            <div className="flex items-center justify-between text-xs text-slate-300 pt-1">
+            <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
-                  className="rounded border-white/30 bg-white/10 text-primary-600 focus:ring-amber-400 w-4 h-4 cursor-pointer"
+                  className="rounded border-[#F2B277]/60 text-primary-600 focus:ring-primary-500 w-4 h-4 cursor-pointer"
                 />
                 <span>{bilingual("Ghi nhớ đăng nhập", "Remember me")}</span>
               </label>
-              <a href="#" className="font-medium text-amber-300 hover:text-amber-200 hover:underline">
+              <a href="#" className="font-medium text-[#D96C00] hover:text-[#BA5500] hover:underline">
                 {bilingual("Quên mật khẩu?", "Forgot password?")}
               </a>
             </div>
@@ -167,7 +167,7 @@ export default function LoginPage() {
               variant="primary"
               size="md"
               disabled={loading}
-              className="w-full mt-2 rounded-xl py-2.5 text-sm font-semibold shadow-md cursor-pointer"
+              className="w-full mt-2 rounded-xl py-2.5 text-sm font-semibold shadow-md cursor-pointer bg-[#D96C00] hover:bg-[#BA5500] text-white"
             >
               <span>
                 {loading
@@ -178,8 +178,8 @@ export default function LoginPage() {
           </form>
 
           {/* Quick Demo Login */}
-          <div className="pt-4 border-t border-white/15 space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wider text-amber-300 text-center font-serif">
+          <div className="pt-4 border-t border-[#F2B277]/30 space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#9C3F00] text-center font-serif">
               {bilingual("Tài Khoản Quản Trị Demo", "Demo Admin Account")}
             </div>
             <div>
@@ -187,9 +187,9 @@ export default function LoginPage() {
                 type="button"
                 disabled={loading}
                 onClick={() => handleQuickLogin("admin@teacher.local", "AdminTeacher@2026")}
-                className="w-full py-2.5 px-4 text-xs font-semibold rounded-xl bg-white/10 text-white border border-white/20 hover:bg-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 px-4 text-xs font-semibold rounded-xl bg-[#FFF1E6] text-[#6A2E00] border border-[#F2B277]/50 hover:bg-[#FCE2CE] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-2xs"
               >
-                <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-[#D96C00] shrink-0" />
                 <span>Admin (Ban Quản Trị Hệ Thống)</span>
               </button>
             </div>

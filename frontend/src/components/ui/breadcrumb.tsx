@@ -24,7 +24,7 @@ export function Breadcrumb({ items, className = "", variant = "sacred" }: Breadc
     <nav
       aria-label="Breadcrumb"
       className={`flex items-center text-xs font-medium animate-fade-in ${
-        isSacred ? "text-amber-100/90" : "text-slate-600"
+        isSacred ? "text-[#6A2E00]" : "text-slate-600"
       } ${className}`}
     >
       <ol className="flex items-center flex-wrap gap-1.5 sm:gap-2">
@@ -32,11 +32,11 @@ export function Breadcrumb({ items, className = "", variant = "sacred" }: Breadc
           <Link
             href="/"
             className={`flex items-center gap-1.5 transition-colors ${
-              isSacred ? "text-amber-200 hover:text-white" : "text-slate-600 hover:text-primary-700"
+              isSacred ? "text-[#9C3F00] hover:text-[#D96C00]" : "text-slate-600 hover:text-primary-700"
             }`}
           >
-            <Home className={`w-3.5 h-3.5 ${isSacred ? "text-amber-300" : "text-primary-700"}`} />
-            <span className="font-serif">{bilingual("Trang Chủ", "Home")}</span>
+            <Home className={`w-3.5 h-3.5 ${isSacred ? "text-[#D96C00]" : "text-primary-700"}`} />
+            <span className="font-serif font-medium">{bilingual("Trang Chủ", "Home")}</span>
           </Link>
         </li>
 
@@ -46,13 +46,13 @@ export function Breadcrumb({ items, className = "", variant = "sacred" }: Breadc
             <li key={index} className="flex items-center gap-1.5 sm:gap-2">
               <ChevronRight
                 className={`w-3.5 h-3.5 shrink-0 ${
-                  isSacred ? "text-amber-300/80" : "text-amber-700/60"
+                  isSacred ? "text-[#F2B277]" : "text-amber-700/60"
                 }`}
               />
               {isLast || !item.href ? (
                 <span
                   className={`font-bold font-serif ${
-                    isSacred ? "text-white drop-shadow-xs" : "text-slate-900"
+                    isSacred ? "text-[#6A2E00]" : "text-slate-900"
                   }`}
                   aria-current={isLast ? "page" : undefined}
                 >
@@ -62,7 +62,7 @@ export function Breadcrumb({ items, className = "", variant = "sacred" }: Breadc
                 <Link
                   href={item.href}
                   className={`transition-colors font-serif ${
-                    isSacred ? "text-amber-200 hover:text-white" : "text-slate-600 hover:text-primary-700"
+                    isSacred ? "text-[#9C3F00] hover:text-[#D96C00]" : "text-slate-600 hover:text-primary-700"
                   }`}
                 >
                   {item.label}

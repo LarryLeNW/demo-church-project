@@ -79,16 +79,16 @@ export default function RegisterPage() {
       <header className="w-full max-w-md mx-auto flex items-center justify-between pb-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/90 hover:text-white p-2 -ml-2 rounded-lg transition-colors drop-shadow-sm"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6A2E00] hover:text-[#D96C00] p-2 -ml-2 rounded-lg transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 text-amber-300" />
+          <ArrowLeft className="w-4 h-4 text-[#D96C00]" />
           <span>{bilingual("Trang chủ", "Home")}</span>
         </Link>
         <button
           onClick={toggleLang}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/60 backdrop-blur-md border border-white/20 text-xs font-semibold text-white hover:bg-white/15 shadow-2xs transition-all cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 text-xs font-semibold text-[#6A2E00] hover:bg-[#FFF5ED] shadow-2xs transition-all cursor-pointer"
         >
-          <Globe className="w-3.5 h-3.5 text-amber-300" />
+          <Globe className="w-3.5 h-3.5 text-[#D96C00]" />
           <span>{isEn ? "Tiếng Việt (VI)" : "English (EN)"}</span>
         </button>
       </header>
@@ -96,17 +96,17 @@ export default function RegisterPage() {
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center flex flex-col items-center gap-2.5 animate-fade-up">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-950/60 backdrop-blur-md border border-white/20 text-white text-xs font-semibold shadow-2xs hover:scale-105 transition-transform"
+          className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-[#F2B277]/40 text-[#6A2E00] text-xs font-semibold shadow-2xs hover:scale-105 transition-transform"
         >
           <img src={SAM_LOGO_DATA_URL} alt="Spiritual Advance Ministry" className="w-5 h-5 object-contain" />
           <span className="font-serif font-bold">Spiritual Advance Ministry</span>
         </Link>
 
-        <h2 className="font-scripture text-2xl sm:text-3xl font-bold text-white tracking-tight drop-shadow-md">
+        <h2 className="font-scripture text-2xl sm:text-3xl font-bold text-[#6A2E00] tracking-tight">
           {bilingual("Đăng Ký Tài Khoản Tín Hữu", "Register Church Member Account")}
         </h2>
 
-        <p className="text-xs text-amber-200/90 italic font-serif px-2 max-w-sm drop-shadow-sm">
+        <p className="text-xs text-[#9C3F00] italic font-serif px-2 max-w-sm">
           {bilingual(
             '"Ấy vậy, anh em không phải là người ngoại, nhưng là người đồng hương với các thánh đồ, và là người nhà của Đức Chúa Trời." — Ê-phê-sô 2:19',
             '"Consequently, you are no longer foreigners and strangers, but fellow citizens with God\'s people and also members of his household." — Ephesians 2:19'
@@ -115,16 +115,16 @@ export default function RegisterPage() {
       </div>
 
       <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-md animate-scale-in delay-75">
-        <div className="bg-slate-950/50 backdrop-blur-xl py-6 px-4 sm:py-8 sm:px-10 rounded-3xl border border-white/20 shadow-2xl space-y-5 text-white">
+        <div className="bg-white/95 backdrop-blur-xl py-6 px-4 sm:py-8 sm:px-10 rounded-3xl border border-[#F2B277]/50 shadow-2xl space-y-5 text-[#2B1200]">
           {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs font-medium text-rose-200">
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-xs font-medium text-rose-700">
               {errorMsg}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <TactileInput
-              variant="glass"
+              variant="default"
               label={bilingual("Họ và Tên Thánh Đồ", "Full Legal / Christian Name")}
               type="text"
               placeholder={bilingual(
@@ -137,7 +137,7 @@ export default function RegisterPage() {
             />
 
             <TactileInput
-              variant="glass"
+              variant="default"
               label={bilingual("Địa chỉ Email", "Email Address")}
               type="email"
               autoComplete="email"
@@ -148,7 +148,7 @@ export default function RegisterPage() {
             />
 
             <TactileInput
-              variant="glass"
+              variant="default"
               label={bilingual("Số Điện Thoại (Tùy chọn)", "Phone Number (Optional)")}
               type="tel"
               placeholder="(408) 555-0199"
@@ -161,7 +161,7 @@ export default function RegisterPage() {
             />
 
             <TactileInput
-              variant="glass"
+              variant="default"
               label={bilingual("Mật khẩu", "Password")}
               type="password"
               placeholder={bilingual("Tối thiểu 6 ký tự", "Minimum 6 characters")}
@@ -186,11 +186,11 @@ export default function RegisterPage() {
             </TactileButton>
           </form>
 
-          <div className="text-center pt-2 text-xs text-slate-300">
+          <div className="text-center pt-2 text-xs text-slate-600">
             <span>{bilingual("Đã có tài khoản? ", "Already have an account? ")}</span>
             <Link
               href="/login"
-              className="font-bold text-amber-300 hover:text-amber-200 hover:underline inline-flex items-center gap-1"
+              className="font-bold text-[#D96C00] hover:text-[#9C3F00] hover:underline inline-flex items-center gap-1"
             >
               <span>{bilingual("Đăng nhập ngay", "Sign in here")}</span>
               <ArrowRight className="w-3 h-3" />

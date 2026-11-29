@@ -173,13 +173,13 @@ export default function LibraryPage() {
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-14 space-y-10 sm:space-y-12">
         {/* Breadcrumb Navigation & Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/20 animate-fade-in text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2B277]/30 animate-fade-in text-[#6A2E00]">
           <Breadcrumb
             items={[
               { label: bilingual("Thư Viện & Kho Bài Giảng", "Library & Sermon Vault") },
             ]}
           />
-          <span className="text-xs text-amber-200/90 font-serif italic hidden sm:inline">
+          <span className="text-xs text-[#9C3F00] font-serif italic hidden sm:inline">
             {bilingual("Kho sách, tài liệu & bài giảng bồi linh", "Spiritual books, documents & sermon media")}
           </span>
         </div>
@@ -188,9 +188,9 @@ export default function LibraryPage() {
         {/* 2. THƯ VIỆN ĐIỀU HƯỚNG & TÌM KIẾM (THEOLOGICAL DIRECTORY BAR)    */}
         {/* Thiết kế thanh lịch, trang nghiêm, loại bỏ hoàn toàn dáng AI    */}
         {/* ============================================================== */}
-        <section className="bg-slate-950/60 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-white/15 p-4 sm:p-5 shadow-2xl space-y-4 animate-fade-up text-white">
+        <section className="bg-white/90 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-[#F2B277]/40 p-4 sm:p-5 shadow-xl space-y-4 animate-fade-up text-[#2B1200]">
           {/* Hàng 1: Tabs Điều Hướng & Ô Tìm Kiếm */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-white/10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-[#F2B277]/25">
             {/* Tabs Thánh Đường: Đường Kẻ Vàng Kim Cổ Điển */}
             <div className="flex items-center gap-6 sm:gap-8">
               <button
@@ -198,17 +198,17 @@ export default function LibraryPage() {
                 onClick={() => setActiveTab("books")}
                 className={`pb-2.5 text-sm sm:text-base font-serif flex items-center gap-2 transition-all relative cursor-pointer ${
                   activeTab === "books"
-                    ? "text-amber-300 font-bold border-b-2 border-amber-400 -mb-[13px]"
-                    : "text-slate-300 hover:text-white font-medium"
+                    ? "text-[#D96C00] font-bold border-b-2 border-[#D96C00] -mb-[13px]"
+                    : "text-[#6A2E00]/70 hover:text-[#D96C00] font-medium"
                 }`}
               >
-                <FileText className="w-4 h-4 text-amber-400 shrink-0" />
+                <FileText className="w-4 h-4 text-[#D96C00] shrink-0" />
                 <span>{bilingual("Sách Bồi Linh", "Study Books")}</span>
                 <span
                   className={`text-[11px] px-2 py-0.5 rounded-md font-mono font-bold ${
                     activeTab === "books"
-                      ? "bg-amber-400/25 text-amber-300 border border-amber-400/40"
-                      : "bg-white/10 text-slate-400"
+                      ? "bg-[#D96C00]/15 text-[#D96C00] border border-[#D96C00]/30"
+                      : "bg-[#FFF1E6] text-[#6A2E00]/70 border border-[#F2B277]/40"
                   }`}
                 >
                   {books.length}
@@ -220,17 +220,17 @@ export default function LibraryPage() {
                 onClick={() => setActiveTab("videos")}
                 className={`pb-2.5 text-sm sm:text-base font-serif flex items-center gap-2 transition-all relative cursor-pointer ${
                   activeTab === "videos"
-                    ? "text-amber-300 font-bold border-b-2 border-amber-400 -mb-[13px]"
-                    : "text-slate-300 hover:text-white font-medium"
+                    ? "text-[#D96C00] font-bold border-b-2 border-[#D96C00] -mb-[13px]"
+                    : "text-[#6A2E00]/70 hover:text-[#D96C00] font-medium"
                 }`}
               >
-                <Video className="w-4 h-4 text-amber-400 shrink-0" />
+                <Video className="w-4 h-4 text-[#D96C00] shrink-0" />
                 <span>{bilingual("Video Bài Giảng", "Video Sermons")}</span>
                 <span
                   className={`text-[11px] px-2 py-0.5 rounded-md font-mono font-bold ${
                     activeTab === "videos"
-                      ? "bg-amber-400/25 text-amber-300 border border-amber-400/40"
-                      : "bg-white/10 text-slate-400"
+                      ? "bg-[#D96C00]/15 text-[#D96C00] border border-[#D96C00]/30"
+                      : "bg-[#FFF1E6] text-[#6A2E00]/70 border border-[#F2B277]/40"
                   }`}
                 >
                   {videos.length}
@@ -240,19 +240,19 @@ export default function LibraryPage() {
 
             {/* Ô Tìm Kiếm Kính Tối Thanh Nhã */}
             <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#D96C00] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder={bilingual("Tìm kiếm tài liệu, diễn giả...", "Search books, topics, speakers...")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-900/80 border border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/30 transition-all min-h-[38px]"
+                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-[#FFFBF7] border border-[#F2B277]/50 rounded-xl text-[#2B1200] placeholder:text-[#6A2E00]/40 focus:outline-none focus:border-[#D96C00] focus:ring-1 focus:ring-[#D96C00]/30 transition-all min-h-[38px]"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6A2E00]/50 hover:text-[#D96C00] p-0.5"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -262,8 +262,8 @@ export default function LibraryPage() {
 
           {/* Hàng 2: Bộ Lọc Chủ Đề Tinh Tế (Không Dùng Kẹo Tròn Màu Vàng Chói) */}
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1 text-left">
-            <span className="text-xs font-semibold text-amber-300/90 flex items-center gap-1.5 mr-1 font-serif">
-              <Filter className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span className="text-xs font-semibold text-[#6A2E00] flex items-center gap-1.5 mr-1 font-serif">
+              <Filter className="w-3.5 h-3.5 text-[#D96C00] shrink-0" />
               <span>{bilingual("Chủ đề:", "Topics:")}</span>
             </span>
 
@@ -276,8 +276,8 @@ export default function LibraryPage() {
                   onClick={() => setSelectedCategory(cat.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-serif transition-all cursor-pointer border ${
                     isSelected
-                      ? "bg-amber-400/20 border-amber-400 text-amber-300 font-bold shadow-xs"
-                      : "bg-white/5 border-white/10 text-slate-300 hover:text-white hover:bg-white/10"
+                      ? "bg-[#D96C00] border-[#D96C00] text-white font-bold shadow-xs"
+                      : "bg-[#FFF1E6] border-[#F2B277]/50 text-[#6A2E00] hover:bg-[#FCE2CE]"
                   }`}
                 >
                   {isEn ? cat.labelEn : cat.labelVi}
@@ -296,22 +296,22 @@ export default function LibraryPage() {
               {filteredBooks.map((book, idx) => (
                 <div
                   key={book.id}
-                  className="rounded-t-[36px] sm:rounded-t-[44px] rounded-b-2xl sm:rounded-b-3xl bg-slate-950/50 backdrop-blur-xl border border-white/20 hover:border-amber-400/50 shadow-2xl hover:-translate-y-1.5 transition-all duration-300 p-5 sm:p-7 flex flex-col sm:flex-row gap-6 justify-between group text-white"
+                  className="rounded-t-[36px] sm:rounded-t-[44px] rounded-b-2xl sm:rounded-b-3xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 hover:border-[#D96C00]/60 shadow-xl hover:-translate-y-1.5 transition-all duration-300 p-5 sm:p-7 flex flex-col sm:flex-row gap-6 justify-between group text-[#2B1200]"
                   style={{ animationDelay: `${(idx + 1) * 75}ms` }}
                 >
                   {/* Cathedral Arched Book Cover */}
-                  <div className="relative aspect-[3/4] w-full sm:w-40 rounded-t-[30px] sm:rounded-t-[36px] rounded-b-xl bg-slate-900 border border-white/10 overflow-hidden shrink-0 shadow-lg group-hover:shadow-xl transition-shadow">
+                  <div className="relative aspect-[3/4] w-full sm:w-40 rounded-t-[30px] sm:rounded-t-[36px] rounded-b-xl bg-[#FFF1E6] border border-[#F2B277]/40 overflow-hidden shrink-0 shadow-md group-hover:shadow-lg transition-shadow">
                     <Image
                       src={book.cover}
                       alt={book.titleVi}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-950/80 text-amber-300 border border-amber-400/40 font-mono">
+                    <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/90 text-[#9C3F00] border border-[#F2B277]/50 font-mono shadow-xs">
                       {book.format}
                     </div>
                     {/* Golden Bookmark ribbon simulation */}
-                    <div className="absolute top-0 right-4 w-4 h-8 bg-amber-500 shadow-md flex items-end justify-center pb-1">
+                    <div className="absolute top-0 right-4 w-4 h-8 bg-[#D96C00] shadow-md flex items-end justify-center pb-1">
                       <Bookmark className="w-2.5 h-2.5 text-white" />
                     </div>
                   </div>
@@ -320,29 +320,29 @@ export default function LibraryPage() {
                   <div className="flex-1 flex flex-col justify-between space-y-4">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full bg-white/10 text-amber-300 border border-white/20">
+                        <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full bg-[#FFF1E6] text-[#9C3F00] border border-[#F2B277]/50">
                           {book.category}
                         </span>
-                        <span className="text-xs text-slate-400 font-sans font-medium">
+                        <span className="text-xs text-[#6A2E00]/70 font-sans font-medium">
                           {book.pages} {bilingual("trang", "pages")} • {book.fileSize}
                         </span>
                       </div>
 
-                      <h3 className="font-scripture text-lg sm:text-xl font-bold text-white group-hover:text-amber-300 transition-colors leading-snug [text-wrap:balance]">
+                      <h3 className="font-scripture text-lg sm:text-xl font-bold text-[#6A2E00] group-hover:text-[#D96C00] transition-colors leading-snug [text-wrap:balance]">
                         {isEn ? book.titleEn : book.titleVi}
                       </h3>
 
-                      <p className="text-xs text-amber-300 font-serif font-semibold">
+                      <p className="text-xs text-[#9C3F00] font-serif font-semibold">
                         {book.author}
                       </p>
 
-                      <p className="text-xs text-slate-300 leading-relaxed font-sans line-clamp-3 [text-wrap:pretty]">
+                      <p className="text-xs text-slate-600 leading-relaxed font-sans line-clamp-3 [text-wrap:pretty]">
                         {isEn ? book.descEn : book.descVi}
                       </p>
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-2">
+                    <div className="pt-2.5 border-t border-[#F2B277]/30 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() =>
@@ -353,7 +353,7 @@ export default function LibraryPage() {
                             )
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-700 hover:bg-primary-800 text-white text-xs font-semibold whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-semibold whitespace-nowrap transition-all shadow-sm cursor-pointer"
                       >
                         <Download className="w-3 h-3" />
                         <span>{bilingual("Tải PDF Miễn Phí", "Download PDF")}</span>
@@ -368,9 +368,9 @@ export default function LibraryPage() {
                             pages: book.pages,
                           })
                         }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-medium border border-white/20 whitespace-nowrap transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFF1E6] hover:bg-[#FCE2CE] text-[#6A2E00] text-xs font-medium border border-[#F2B277]/50 whitespace-nowrap transition-colors cursor-pointer"
                       >
-                        <BookOpen className="w-3 h-3 text-amber-300" />
+                        <BookOpen className="w-3 h-3 text-[#D96C00]" />
                         <span>{bilingual("Đọc Thử Mẫu", "Preview Book")}</span>
                       </button>
                     </div>
@@ -380,14 +380,14 @@ export default function LibraryPage() {
             </div>
 
             {filteredBooks.length === 0 && (
-              <div className="w-full min-h-[260px] flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl sm:rounded-3xl bg-slate-950/60 backdrop-blur-xl border border-white/15 text-white shadow-2xl space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-300">
+              <div className="w-full min-h-[260px] flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 text-[#2B1200] shadow-xl space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#FFF1E6] border border-[#F2B277]/50 flex items-center justify-center text-[#D96C00]">
                   <BookOpen className="w-6 h-6" />
                 </div>
-                <h4 className="font-serif text-base sm:text-lg font-bold text-white">
+                <h4 className="font-serif text-base sm:text-lg font-bold text-[#6A2E00]">
                   {bilingual("Không tìm thấy tài liệu phù hợp", "No study books found matching your criteria")}
                 </h4>
-                <p className="text-xs text-slate-400 max-w-md">
+                <p className="text-xs text-slate-600 max-w-md">
                   {bilingual(
                     "Thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc chủ đề để xem tất cả tài liệu.",
                     "Try adjusting your search terms or reset the topic filter to browse the full library."
@@ -400,7 +400,7 @@ export default function LibraryPage() {
                       setSearchTerm("");
                       setSelectedCategory("all");
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 mt-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-amber-300 border border-white/20 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 mt-2 rounded-xl bg-[#FFF1E6] hover:bg-[#FCE2CE] text-xs font-semibold text-[#D96C00] border border-[#F2B277]/50 transition-all cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{bilingual("Xóa Bộ Lọc & Tìm Kiếm", "Reset All Filters")}</span>
@@ -420,7 +420,7 @@ export default function LibraryPage() {
               {filteredVideos.map((video, idx) => (
                 <div
                   key={video.id}
-                  className="rounded-t-[44px] rounded-b-3xl bg-slate-950/50 backdrop-blur-xl border border-white/20 hover:border-amber-400/50 shadow-2xl hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer text-white"
+                  className="rounded-t-[44px] rounded-b-3xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 hover:border-[#D96C00]/60 shadow-xl hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer text-[#2B1200]"
                   style={{ animationDelay: `${(idx + 1) * 75}ms` }}
                   onClick={() =>
                     setPlayingVideo({
@@ -431,46 +431,46 @@ export default function LibraryPage() {
                   }
                 >
                   {/* Cathedral Arched Video Frame */}
-                  <div className="relative aspect-video bg-slate-950 overflow-hidden rounded-t-[44px]">
+                  <div className="relative aspect-video bg-[#FFF1E6] overflow-hidden rounded-t-[44px]">
                     <Image
                       src={video.thumbnail}
                       alt={video.titleVi}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex items-center justify-center">
-                      <div className="w-16 h-16 rounded-full bg-gradient-to-r from-primary-600 to-amber-600 text-white border-2 border-amber-300 flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent flex items-center justify-center">
+                      <div className="w-16 h-16 rounded-full bg-gradient-to-r from-primary-600 to-amber-600 text-white border-2 border-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
                         <Play className="w-6 h-6 ml-1 fill-white" />
                       </div>
                     </div>
-                    <span className="absolute bottom-3 right-4 px-3 py-1 rounded-full bg-black/85 text-xs text-amber-300 font-mono flex items-center gap-1.5 border border-white/10">
-                      <Clock className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="absolute bottom-3 right-4 px-3 py-1 rounded-full bg-black/75 text-xs text-white font-mono flex items-center gap-1.5 border border-white/20">
+                      <Clock className="w-3.5 h-3.5 text-[#F2B277]" />
                       <span>{video.duration}</span>
                     </span>
                   </div>
 
                   <div className="p-6 sm:p-7 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-amber-300 uppercase tracking-wider bg-white/10 px-3 py-0.5 rounded-full border border-white/20">
+                      <span className="text-[11px] font-bold text-[#9C3F00] uppercase tracking-wider bg-[#FFF1E6] px-3 py-0.5 rounded-full border border-[#F2B277]/50">
                         {video.category}
                       </span>
                     </div>
 
-                    <h3 className="font-scripture text-lg font-bold text-white group-hover:text-amber-300 transition-colors leading-snug [text-wrap:balance]">
+                    <h3 className="font-scripture text-lg font-bold text-[#6A2E00] group-hover:text-[#D96C00] transition-colors leading-snug [text-wrap:balance]">
                       {isEn ? video.titleEn : video.titleVi}
                     </h3>
 
-                    <p className="text-xs text-amber-300 font-serif font-semibold">
+                    <p className="text-xs text-[#9C3F00] font-serif font-semibold">
                       {video.speaker}
                     </p>
 
-                    <p className="text-xs text-slate-300 line-clamp-3 leading-relaxed font-sans [text-wrap:pretty]">
+                    <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-sans [text-wrap:pretty]">
                       {isEn ? video.descEn : video.descVi}
                     </p>
                   </div>
 
                   <div className="p-6 pt-0">
-                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 group-hover:underline">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D96C00] group-hover:underline">
                       <span>{bilingual("Xem Bài Giảng Trực Tuyến", "Watch Full Sermon")}</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </div>
@@ -480,14 +480,14 @@ export default function LibraryPage() {
             </div>
 
             {filteredVideos.length === 0 && (
-              <div className="w-full min-h-[260px] flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl sm:rounded-3xl bg-slate-950/60 backdrop-blur-xl border border-white/15 text-white shadow-2xl space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-300">
+              <div className="w-full min-h-[260px] flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 text-[#2B1200] shadow-xl space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#FFF1E6] border border-[#F2B277]/50 flex items-center justify-center text-[#D96C00]">
                   <Video className="w-6 h-6" />
                 </div>
-                <h4 className="font-serif text-base sm:text-lg font-bold text-white">
+                <h4 className="font-serif text-base sm:text-lg font-bold text-[#6A2E00]">
                   {bilingual("Không tìm thấy video bài giảng phù hợp", "No video sermons found matching your criteria")}
                 </h4>
-                <p className="text-xs text-slate-400 max-w-md">
+                <p className="text-xs text-slate-600 max-w-md">
                   {bilingual(
                     "Thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc chủ đề để xem tất cả bài giảng.",
                     "Try adjusting your search terms or reset the topic filter to browse all sermon vault media."
@@ -500,7 +500,7 @@ export default function LibraryPage() {
                       setSearchTerm("");
                       setSelectedCategory("all");
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 mt-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-amber-300 border border-white/20 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 mt-2 rounded-xl bg-[#FFF1E6] hover:bg-[#FCE2CE] text-xs font-semibold text-[#D96C00] border border-[#F2B277]/50 transition-all cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{bilingual("Xóa Bộ Lọc & Tìm Kiếm", "Reset All Filters")}</span>
@@ -515,45 +515,45 @@ export default function LibraryPage() {
         {/* MODAL: Video Player */}
         {/* ============================================================== */}
         {playingVideo && (
-          <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-            <div className="bg-slate-950 rounded-3xl border border-amber-400/40 w-full max-w-3xl overflow-hidden shadow-2xl space-y-4 p-5 sm:p-6 text-left animate-scale-in">
-              <div className="flex items-center justify-between text-white pb-3 border-b border-slate-800">
+          <div className="fixed inset-0 z-50 bg-[#2B1200]/60 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
+            <div className="bg-white/95 rounded-3xl border border-[#F2B277]/50 w-full max-w-3xl overflow-hidden shadow-2xl space-y-4 p-5 sm:p-6 text-left animate-scale-in text-[#2B1200]">
+              <div className="flex items-center justify-between pb-3 border-b border-[#F2B277]/30">
                 <div>
-                  <span className="text-xs font-bold text-amber-300 uppercase font-serif tracking-widest block">
+                  <span className="text-xs font-bold text-[#9C3F00] uppercase font-serif tracking-widest block">
                     {bilingual("Phát Video Bài Giảng SAM", "Now Playing")}
                   </span>
-                  <h3 className="font-scripture font-bold text-base sm:text-lg text-white truncate max-w-xl">
+                  <h3 className="font-scripture font-bold text-base sm:text-lg text-[#6A2E00] truncate max-w-xl">
                     {playingVideo.title}
                   </h3>
                 </div>
                 <button
                   onClick={() => setPlayingVideo(null)}
-                  className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white cursor-pointer"
+                  className="p-2 rounded-full bg-[#FFF5ED] hover:bg-[#FCE2CE] text-[#6A2E00] border border-[#F2B277]/40 cursor-pointer transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Video Streaming Mock Player */}
-              <div className="relative aspect-video bg-black rounded-2xl overflow-hidden flex flex-col items-center justify-center p-6 text-center border border-white/10">
-                <div className="w-16 h-16 rounded-full bg-primary-700/20 border-2 border-primary-700 flex items-center justify-center text-primary-700 mb-3 animate-pulse">
-                  <Play className="w-8 h-8 ml-1 fill-primary-700" />
+              <div className="relative aspect-video bg-[#2B1200] rounded-2xl overflow-hidden flex flex-col items-center justify-center p-6 text-center border border-[#F2B277]/30 text-white">
+                <div className="w-16 h-16 rounded-full bg-[#D96C00]/30 border-2 border-[#D96C00] flex items-center justify-center text-[#D96C00] mb-3 animate-pulse">
+                  <Play className="w-8 h-8 ml-1 fill-[#D96C00]" />
                 </div>
-                <p className="font-serif text-lg text-white font-bold">
+                <p className="font-serif text-lg text-[#FFF1E6] font-bold">
                   {playingVideo.speaker}
                 </p>
-                <p className="text-xs text-slate-400 font-sans mt-1">
+                <p className="text-xs text-[#F2B277] font-sans mt-1">
                   {bilingual("Độ dài:", "Duration:")} {playingVideo.duration} • Full HD 1080p
                 </p>
               </div>
 
               <div className="flex items-center justify-between pt-2">
-                <span className="text-xs text-slate-400 font-serif">
+                <span className="text-xs text-slate-500 font-serif">
                   Spiritual Advance Ministry • Sermon Vault
                 </span>
                 <button
                   onClick={() => setPlayingVideo(null)}
-                  className="px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-[#FFF5ED] hover:bg-[#FCE2CE] border border-[#F2B277]/40 text-xs font-bold text-[#6A2E00] cursor-pointer transition-colors"
                 >
                   {bilingual("Đóng", "Close")}
                 </button>
@@ -566,37 +566,37 @@ export default function LibraryPage() {
         {/* MODAL: Đọc Sách Trực Tuyến (Book Sample Reader) */}
         {/* ============================================================== */}
         {readingBook && (
-          <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-            <div className="bg-slate-950/90 backdrop-blur-2xl rounded-3xl border border-white/20 w-full max-w-2xl overflow-hidden shadow-2xl p-6 sm:p-8 space-y-6 text-left animate-scale-in text-white">
-              <div className="flex items-center justify-between pb-3 border-b border-white/15">
+          <div className="fixed inset-0 z-50 bg-[#2B1200]/60 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
+            <div className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-[#F2B277]/50 w-full max-w-2xl overflow-hidden shadow-2xl p-6 sm:p-8 space-y-6 text-left animate-scale-in text-[#2B1200]">
+              <div className="flex items-center justify-between pb-3 border-b border-[#F2B277]/30">
                 <div>
-                  <span className="text-xs font-bold text-amber-300 uppercase font-serif tracking-widest block">
+                  <span className="text-xs font-bold text-[#9C3F00] uppercase font-serif tracking-widest block">
                     {bilingual("Trình Đọc Bản Thảo Trực Tuyến", "Online Reader Preview")}
                   </span>
-                  <h3 className="font-scripture font-bold text-xl text-white">
+                  <h3 className="font-scripture font-bold text-xl text-[#6A2E00]">
                     {readingBook.title}
                   </h3>
-                  <p className="text-xs text-slate-300 font-serif mt-0.5">
+                  <p className="text-xs text-slate-500 font-serif mt-0.5">
                     {bilingual("Tác giả:", "Author:")} {readingBook.author} • {readingBook.pages} {bilingual("trang", "pages")}
                   </p>
                 </div>
                 <button
                   onClick={() => setReadingBook(null)}
-                  className="p-2 rounded-full bg-white/10 border border-white/20 hover:bg-white/20 text-white cursor-pointer"
+                  className="p-2 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 hover:bg-[#FCE2CE] text-[#6A2E00] cursor-pointer transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Book Excerpt Page */}
-              <div className="bg-white/10 p-6 sm:p-8 rounded-2xl border border-white/15 shadow-xs space-y-4 font-serif text-slate-200 leading-relaxed text-sm sm:text-base [text-wrap:pretty]">
-                <p className="italic text-amber-300 font-bold border-l-4 border-amber-400 pl-3">
+              <div className="bg-[#FFF5ED] p-6 sm:p-8 rounded-2xl border border-[#F2B277]/40 shadow-xs space-y-4 font-serif text-[#2B1200] leading-relaxed text-sm sm:text-base [text-wrap:pretty]">
+                <p className="italic text-[#6A2E00] font-bold border-l-4 border-[#D96C00] pl-3">
                   {bilingual(
                     "Trích đoạn Lời Mở Đầu: 'Môn đồ hóa không chỉ là một chương trình 10 tuần, mà là hành trình suốt một đời đồng đi với Cứu Chúa.'",
                     "Excerpt from Preface: 'Discipleship is not a ten-week program; it is a lifelong walk in communion with our Savior.'"
                   )}
                 </p>
-                <p>
+                <p className="text-slate-700">
                   {bilingual(
                     "Khi Chúa Jesus kêu gọi các sứ đồ bên bờ hồ Ga-li-lê, Ngài không trao cho họ một bản hợp đồng, mà là một lời mời gọi bước đi trong mối tương giao sống động: 'Hãy theo Ta, và Ta sẽ khiến các ngươi trở nên tay đánh lưới người.'",
                     "When Jesus summoned His disciples by the Sea of Galilee, He offered not an employment contract, but an invitation into living relationship: 'Follow me, and I will make you fishers of men.'"
@@ -605,12 +605,12 @@ export default function LibraryPage() {
               </div>
 
               <div className="flex items-center justify-between pt-2">
-                <span className="text-xs text-slate-400 font-serif">
+                <span className="text-xs text-slate-500 font-serif">
                   {bilingual("Bản quyền © Spiritual Advance Ministry (SAM)", "Copyright © Spiritual Advance Ministry")}
                 </span>
                 <button
                   onClick={() => setReadingBook(null)}
-                  className="px-5 py-2 rounded-full bg-primary-700 hover:bg-primary-600 text-xs font-bold text-white cursor-pointer transition-all shadow-sm"
+                  className="px-5 py-2 rounded-full bg-[#D96C00] hover:bg-[#9C3F00] text-xs font-bold text-white cursor-pointer transition-all shadow-sm"
                 >
                   {bilingual("Đóng Cửa Sổ", "Close Preview")}
                 </button>

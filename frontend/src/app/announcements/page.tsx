@@ -65,13 +65,13 @@ export default function AnnouncementsPage() {
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-14 space-y-12 sm:space-y-16">
         {/* Breadcrumb Navigation & Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/20 animate-fade-in text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2B277]/40 animate-fade-in text-[#6A2E00]">
           <Breadcrumb
             items={[
               { label: bilingual("Bản Tin & Thông Báo", "Ministry Bulletin & Announcements") },
             ]}
           />
-          <span className="text-xs text-amber-200/90 font-serif italic hidden sm:inline">
+          <span className="text-xs text-[#9C3F00] font-serif italic hidden sm:inline">
             {bilingual("Cập nhật hoạt động & lịch hiệp nguyện", "Latest ministry programs & prayer gatherings")}
           </span>
         </div>
@@ -80,16 +80,16 @@ export default function AnnouncementsPage() {
         {/* 1. EDITORIAL HEADER DIRECTLY ON MAP (No enclosing box) */}
         {/* ============================================================== */}
         <section className="text-center space-y-3 animate-fade-in">
-          <div className="inline-flex items-center gap-2 text-amber-300 font-serif text-xs uppercase tracking-widest">
-            <Flame className="w-4 h-4 text-amber-400" />
+          <div className="inline-flex items-center gap-2 text-[#9C3F00] font-serif text-xs uppercase tracking-widest">
+            <Flame className="w-4 h-4 text-[#D96C00]" />
             <span>{bilingual("Tiếng Kèn Thức Tỉnh & Thông Điệp Mục Vụ", "Ministry Bulletin & Holy Herald")}</span>
           </div>
 
-          <h1 className="font-scripture text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight drop-shadow-md [text-wrap:balance]">
+          <h1 className="font-scripture text-3xl sm:text-4xl md:text-5xl font-bold text-[#6A2E00] tracking-tight [text-wrap:balance]">
             {bilingual("Bản Tin & Thông Báo Mục Vụ", "Ministry Announcements & Bulletins")}
           </h1>
 
-          <p className="text-sm sm:text-base text-amber-100/90 font-serif italic max-w-2xl mx-auto drop-shadow-xs">
+          <p className="text-sm sm:text-base text-[#9C3F00] font-serif italic max-w-2xl mx-auto">
             {bilingual(
               "\"Người mang tin lành, rao sự bình an, đem tin tốt lành của ơn phước... thật tốt đẹp dường nào trên các núi!\" — Ê-sai 52:7",
               "\"How beautiful on the mountains are the feet of those who bring good news, who proclaim peace!\" — Isaiah 52:7"
@@ -102,7 +102,7 @@ export default function AnnouncementsPage() {
         {/* ============================================================== */}
         <section className="space-y-8 relative text-left">
           {/* Vertical gold timeline stem (desktop only) */}
-          <div className="hidden sm:block absolute left-8 top-6 bottom-6 w-0.5 bg-gradient-to-b from-amber-400 via-amber-300/40 to-transparent -z-1" />
+          <div className="hidden sm:block absolute left-8 top-6 bottom-6 w-0.5 bg-gradient-to-b from-[#D96C00] via-[#F2B277]/60 to-transparent -z-1" />
 
           {newsList.map((item, idx) => (
             <article
@@ -111,39 +111,39 @@ export default function AnnouncementsPage() {
               style={{ animationDelay: `${(idx + 1) * 100}ms` }}
             >
               {/* Circular Roman Numeral Node */}
-              <div className="hidden sm:flex w-16 h-16 rounded-full bg-slate-950/90 backdrop-blur-md border-2 border-amber-400 text-amber-300 font-scripture font-bold text-lg items-center justify-center shrink-0 shadow-xl group-hover:scale-110 group-hover:border-amber-300 transition-all">
+              <div className="hidden sm:flex w-16 h-16 rounded-full bg-white border-2 border-[#D96C00] text-[#D96C00] font-scripture font-bold text-lg items-center justify-center shrink-0 shadow-lg group-hover:scale-110 group-hover:border-[#9C3F00] transition-all">
                 {item.numeral}
               </div>
 
               {/* Scalloped Cathedral Arch Card (Transparent Frosted Glass) */}
-              <div className="flex-1 rounded-tr-[44px] rounded-bl-[44px] rounded-tl-2xl rounded-br-2xl bg-slate-950/50 backdrop-blur-xl border border-white/20 p-6 sm:p-9 shadow-2xl hover:border-amber-400/60 hover:-translate-y-1 transition-all duration-300 space-y-4 text-white">
+              <div className="flex-1 rounded-tr-[44px] rounded-bl-[44px] rounded-tl-2xl rounded-br-2xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 p-6 sm:p-9 shadow-xl hover:border-[#D96C00]/60 hover:-translate-y-1 transition-all duration-300 space-y-4 text-[#2B1200]">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-[11px] font-bold uppercase tracking-wider px-3.5 py-1 rounded-full bg-white/10 text-amber-300 border border-amber-400/30">
+                  <span className="text-[11px] font-bold uppercase tracking-wider px-3.5 py-1 rounded-full bg-[#FFF5ED] text-[#9C3F00] border border-[#F2B277]/40">
                     {isEn ? item.categoryEn : item.categoryVi}
                   </span>
-                  <span className="flex items-center gap-1.5 text-slate-300 font-mono text-xs font-semibold">
-                    <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="flex items-center gap-1.5 text-slate-500 font-mono text-xs font-semibold">
+                    <Calendar className="w-3.5 h-3.5 text-[#D96C00]" />
                     <span>{item.date}</span>
                   </span>
                 </div>
 
-                <h2 className="font-scripture text-xl sm:text-2xl font-bold text-white group-hover:text-amber-300 transition-colors leading-snug [text-wrap:balance]">
+                <h2 className="font-scripture text-xl sm:text-2xl font-bold text-[#6A2E00] group-hover:text-[#D96C00] transition-colors leading-snug [text-wrap:balance]">
                   {isEn ? item.titleEn : item.titleVi}
                 </h2>
 
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-sans [text-wrap:pretty]">
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans [text-wrap:pretty]">
                   {isEn ? item.summaryEn : item.summaryVi}
                 </p>
 
-                <div className="pt-3 border-t border-white/15 flex items-center justify-between text-xs">
-                  <span className="text-amber-200 font-serif italic">
+                <div className="pt-3 border-t border-[#F2B277]/25 flex items-center justify-between text-xs">
+                  <span className="text-slate-500 font-serif italic">
                     {bilingual("Nguồn: ", "Source: ")}
-                    <span className="font-bold text-white">{item.author}</span>
+                    <span className="font-bold text-[#6A2E00]">{item.author}</span>
                   </span>
 
                   <Link
                     href="/contact"
-                    className="inline-flex items-center gap-1 text-amber-300 font-bold hover:underline"
+                    className="inline-flex items-center gap-1 text-[#D96C00] font-bold hover:underline"
                   >
                     <span>{bilingual("Liên hệ ban mục vụ", "Contact ministry")}</span>
                     <ChevronRight className="w-4 h-4" />
@@ -157,16 +157,16 @@ export default function AnnouncementsPage() {
         {/* ============================================================== */}
         {/* 3. FELLOWSHIP NEWSLETTER RIBBON (Floating pill) */}
         {/* ============================================================== */}
-        <section className="rounded-full bg-slate-950/60 backdrop-blur-xl border border-white/20 px-6 sm:px-10 py-5 text-white flex flex-col sm:flex-row items-center justify-between gap-5 shadow-2xl animate-fade-up">
+        <section className="rounded-full bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 px-6 sm:px-10 py-5 text-[#2B1200] flex flex-col sm:flex-row items-center justify-between gap-5 shadow-xl animate-fade-up">
           <div className="flex items-center gap-4 text-center sm:text-left">
-            <div className="w-12 h-12 rounded-full bg-white/10 border border-white/20 text-amber-300 flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
               <Mail className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-scripture text-base sm:text-lg font-bold text-white">
+              <h3 className="font-scripture text-base sm:text-lg font-bold text-[#6A2E00]">
                 {bilingual("Đăng Ký Nhận Bản Tin Mục Vụ Hằng Tuần", "Subscribe to Weekly Ministry Updates")}
               </h3>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-slate-500">
                 {bilingual("Nhận bài đọc bồi linh và lịch hiệp nguyện trực tiếp qua email", "Receive spiritual reflections and intercession schedules directly in your inbox")}
               </p>
             </div>
@@ -174,7 +174,7 @@ export default function AnnouncementsPage() {
 
           <Link
             href="/contact"
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-primary-600 to-amber-600 hover:from-primary-500 hover:to-amber-500 text-white text-xs font-bold transition-all shadow-md shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-[#D96C00] to-[#9C3F00] hover:from-[#9C3F00] hover:to-[#6A2E00] text-white text-xs font-bold transition-all shadow-md shrink-0 cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{bilingual("Đăng Ký Miễn Phí", "Subscribe Free")}</span>
