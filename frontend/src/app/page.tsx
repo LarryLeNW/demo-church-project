@@ -211,21 +211,29 @@ export default function HomePage() {
       {/* ========================================================================= */}
       {/* 2. DẢI ĐỐI TÁC MỤC VỤ (SEAMLESS RIBBON - KHÔNG ĐÓNG KHUNG HỘP)             */}
       {/* ========================================================================= */}
-      <section className="relative w-full border-y border-[#F2B277]/30 py-8 text-center backdrop-blur-xs">
-        <ScrollReveal variant="slide-up" delay={50} className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 space-y-4">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#6A2E00] font-serif">
+      <section className="relative w-full border-y border-[#F2B277]/30 py-8 sm:py-10 text-center backdrop-blur-xs">
+        <ScrollReveal variant="slide-up" delay={50} className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+          <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-[#9C3F00] font-serif">
             {bilingual(
               "Đồng Hành Cùng Các Đối Tác Mục Vụ & Học Viện Thần Học",
               "Partnering with Christian Ministries & Seminaries"
             )}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-14">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-5 lg:gap-x-5 xl:gap-x-7 2xl:gap-x-8 gap-y-3.5 sm:gap-y-4">
             {partnerLogos.map((p, idx) => (
-              <div key={idx} className="flex items-center gap-2.5 group opacity-90 hover:opacity-100 transition-opacity">
-                <div className="relative w-7 h-7 sm:w-8 sm:h-8 shrink-0">
-                  <Image src={p.src} alt={p.name} fill className="object-contain opacity-90 group-hover:opacity-100 transition-opacity" />
+              <div
+                key={idx}
+                className="flex items-center justify-center gap-2 sm:gap-2.5 group opacity-95 hover:opacity-100 transition-all hover:scale-[1.02] duration-200 w-full sm:w-auto"
+              >
+                <div className="relative w-8 h-8 sm:w-9 sm:h-9 lg:w-9.5 lg:h-9.5 shrink-0 drop-shadow-xs">
+                  <Image
+                    src={p.src}
+                    alt={p.name}
+                    fill
+                    className="object-contain transition-transform group-hover:scale-105 duration-200"
+                  />
                 </div>
-                <span className="text-xs font-bold text-[#6A2E00] font-serif tracking-wide group-hover:text-[#D96C00] transition-colors">
+                <span className="text-sm sm:text-[13.5px] lg:text-[14px] xl:text-[14.5px] 2xl:text-[15.5px] font-bold text-[#6A2E00] font-serif tracking-normal sm:tracking-wide group-hover:text-[#D96C00] transition-colors whitespace-nowrap">
                   {p.name}
                 </span>
               </div>
