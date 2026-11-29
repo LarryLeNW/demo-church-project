@@ -15,7 +15,7 @@ export function FixedWorldMapBackground({
   const isVivid = variant === "vivid" || variant === "clear";
 
   return (
-    <div className={`fixed inset-0 -z-10 pointer-events-none overflow-hidden bg-[#002244] ${className}`}>
+    <div className={`fixed inset-0 -z-10 pointer-events-none overflow-hidden bg-[#180A00] ${className}`}>
       <Image
         src="/world-map-bg.png"
         alt="World Map Background"
@@ -24,23 +24,23 @@ export function FixedWorldMapBackground({
         className={`object-cover object-top transition-opacity duration-700 ${
           isVivid
             ? "opacity-95 mix-blend-screen"
-            : "opacity-60 mix-blend-screen"
+            : "opacity-65 mix-blend-screen"
         }`}
         priority
       />
-      {/* Lớp hòa sắc xanh Hoàng Gia uy nghi: variant 'vivid' cho nền sáng rõ bản đồ thế giới hơn */}
+      {/* Lớp hòa sắc Thiên Đàng Deep Amber & Burnt Orange uy nghi */}
       <div
         className={`absolute inset-0 transition-all duration-700 ${
           isVivid
-            ? "bg-gradient-to-b from-[#002244]/65 via-[#003366]/45 to-[#001428]/70"
-            : "bg-gradient-to-b from-[#003366]/85 via-[#004780]/80 to-[#001c3d]/95"
+            ? "bg-gradient-to-b from-[#2A0E00]/75 via-[#501D00]/50 to-[#140600]/80"
+            : "bg-gradient-to-b from-[#2A0E00]/90 via-[#481A00]/75 to-[#140600]/95"
         }`}
       />
       <div
         className={`absolute inset-0 ${
           isVivid
-            ? "bg-radial-[circle_at_center] from-transparent via-black/10 to-black/30"
-            : "bg-radial-[circle_at_center] from-transparent via-black/10 to-black/40"
+            ? "bg-radial-[circle_at_center] from-[#D96C00]/20 via-transparent to-black/40"
+            : "bg-radial-[circle_at_center] from-[#D96C00]/12 via-transparent to-black/50"
         }`}
       />
     </div>
