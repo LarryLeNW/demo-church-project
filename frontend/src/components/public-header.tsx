@@ -21,6 +21,9 @@ import {
   LayoutDashboard,
 } from "lucide-react";
 
+// Biến module lưu tọa độ active link của trang trước để tạo hiệu ứng trượt khi chuyển trang
+let globalNavIndicator: { left: number; width: number; pathname: string } | null = null;
+
 export function PublicHeader() {
   const { isEn, bilingual } = useLanguage();
   const { user } = useAuth();
@@ -29,47 +32,71 @@ export function PublicHeader() {
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
 
-  // Desktop Nav sliding underline (đường kẻ active trượt mượt mà giữa các menu link)
+  // Desktop Nav sliding underline (đường kẻ active trượt mượt mà khi chuyển page)
   const navContainerRef = useRef<HTMLElement>(null);
   const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
-  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
-  const [navIndicator, setNavIndicator] = useState<{ left: number; width: number; ready: boolean }>({
-    left: 0,
-    width: 0,
-    ready: false,
+  const [navIndicator, setNavIndicator] = useState<{
+    left: number;
+    width: number;
+    ready: boolean;
+    sliding: boolean;
+  }>(() => {
+    if (globalNavIndicator && globalNavIndicator.pathname !== pathname) {
+      return {
+        left: globalNavIndicator.left,
+        width: globalNavIndicator.width,
+        ready: true,
+        sliding: false,
+      };
+    }
+    return { left: 0, width: 0, ready: false, sliding: false };
   });
 
   useEffect(() => {
     const updateNavIndicator = () => {
-      const targetHref = hoveredHref || pathname;
-      const targetEl = navLinkRefs.current[targetHref];
+      const targetEl = navLinkRefs.current[pathname];
       const containerEl = navContainerRef.current;
       if (!targetEl || !containerEl) {
-        if (!hoveredHref) {
-          setNavIndicator((prev) => ({ ...prev, ready: false }));
-        }
+        setNavIndicator((prev) => ({ ...prev, ready: false }));
         return;
       }
 
       const containerRect = containerEl.getBoundingClientRect();
       const elRect = targetEl.getBoundingClientRect();
+      const newLeft = elRect.left - containerRect.left;
+      const newWidth = elRect.width;
 
-      setNavIndicator({
-        left: elRect.left - containerRect.left,
-        width: elRect.width,
-        ready: true,
-      });
+      const isNavigating = globalNavIndicator && globalNavIndicator.pathname !== pathname;
+
+      if (isNavigating) {
+        // Đã vẽ ở vị trí trang cũ -> frame tiếp theo trượt mượt sang trang mới
+        const timer = setTimeout(() => {
+          setNavIndicator({
+            left: newLeft,
+            width: newWidth,
+            ready: true,
+            sliding: true,
+          });
+          globalNavIndicator = { left: newLeft, width: newWidth, pathname };
+        }, 20);
+        return () => clearTimeout(timer);
+      } else {
+        // Tải trang lần đầu: hiển thị trực tiếp tại trang hiện tại, không trượt từ 0
+        setNavIndicator({
+          left: newLeft,
+          width: newWidth,
+          ready: true,
+          sliding: false,
+        });
+        globalNavIndicator = { left: newLeft, width: newWidth, pathname };
+      }
     };
 
     updateNavIndicator();
-    const timer = setTimeout(updateNavIndicator, 40);
 
     window.addEventListener("resize", updateNavIndicator);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("resize", updateNavIndicator);
-    };
-  }, [pathname, hoveredHref, isEn]);
+    return () => window.removeEventListener("resize", updateNavIndicator);
+  }, [pathname, isEn]);
 
   useEffect(() => {
     setMounted(true);
@@ -139,12 +166,10 @@ export function PublicHeader() {
         {/* Center: Desktop Nav Links (Chữ to rõ ràng hơn, độ đậm chuẩn phong cách Thánh Khiết) */}
         <nav
           ref={navContainerRef}
-          onMouseLeave={() => setHoveredHref(null)}
           className="hidden lg:flex items-center gap-5 xl:gap-7 shrink min-w-0 relative py-1"
         >
           {navItems.map((item) => {
             const isActive = pathname === item.href;
-            const isHovered = hoveredHref === item.href;
             return (
               <Link
                 key={item.href}
@@ -152,10 +177,8 @@ export function PublicHeader() {
                   navLinkRefs.current[item.href] = el;
                 }}
                 href={item.href}
-                onMouseEnter={() => setHoveredHref(item.href)}
-                onClick={() => setHoveredHref(null)}
                 className={`py-2 text-[14px] xl:text-[15px] tracking-normal whitespace-nowrap font-serif transition-colors duration-200 relative ${
-                  isActive || isHovered
+                  isActive
                     ? "text-[#D96C00] font-bold opacity-100"
                     : "text-[#6A2E00]/80 font-semibold opacity-90 hover:opacity-100 hover:text-[#D96C00]"
                 }`}
@@ -165,12 +188,14 @@ export function PublicHeader() {
             );
           })}
 
-          {/* Đường kẻ trượt active mượt mà theo yêu cầu người dùng */}
+          {/* Đường kẻ trượt active mượt mà khi chuyển page (không trượt khi hover) */}
           <span
             aria-hidden="true"
-            className={`absolute bottom-0 h-0.5 bg-[#D96C00] rounded-full pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] shadow-[0_1px_4px_rgba(217,108,0,0.35)] ${
-              navIndicator.ready ? "opacity-100" : "opacity-0"
-            }`}
+            className={`absolute bottom-0 h-0.5 bg-[#D96C00] rounded-full pointer-events-none shadow-[0_1px_4px_rgba(217,108,0,0.35)] ${
+              navIndicator.sliding
+                ? "transition-all duration-350 ease-[cubic-bezier(0.25,1,0.5,1)]"
+                : "transition-none"
+            } ${navIndicator.ready ? "opacity-100" : "opacity-0"}`}
             style={{
               left: `${navIndicator.left}px`,
               width: `${navIndicator.width}px`,
