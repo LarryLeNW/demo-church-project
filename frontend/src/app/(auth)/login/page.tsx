@@ -21,8 +21,11 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const isLoginUnderDevelopment = true;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoginUnderDevelopment) return;
     if (!email || !password) {
       setErrorMsg(
         bilingual(
@@ -166,13 +169,15 @@ export default function LoginPage() {
               type="submit"
               variant="primary"
               size="md"
-              disabled={loading}
-              className="w-full mt-2 rounded-xl py-2.5 text-sm font-semibold shadow-md cursor-pointer bg-[#D96C00] hover:bg-[#BA5500] text-white"
+              disabled={isLoginUnderDevelopment || loading}
+              className="w-full mt-2 rounded-xl py-2.5 text-sm font-semibold shadow-md bg-[#D96C00] hover:bg-[#BA5500] text-white"
             >
               <span>
-                {loading
-                  ? bilingual("Đang đăng nhập...", "Signing in...")
-                  : bilingual("Đăng Nhập", "Sign In")}
+                {isLoginUnderDevelopment
+                  ? bilingual("Đăng Nhập (Đang phát triển)", "Sign In (In Development)")
+                  : loading
+                    ? bilingual("Đang đăng nhập...", "Signing in...")
+                    : bilingual("Đăng Nhập", "Sign In")}
               </span>
             </TactileButton>
           </form>
@@ -185,12 +190,16 @@ export default function LoginPage() {
             <div>
               <button
                 type="button"
-                disabled={loading}
-                onClick={() => handleQuickLogin("admin@teacher.local", "AdminTeacher@2026")}
-                className="w-full py-2.5 px-4 text-xs font-semibold rounded-xl bg-[#FFF1E6] text-[#6A2E00] border border-[#F2B277]/50 hover:bg-[#FCE2CE] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-2xs"
+                disabled={isLoginUnderDevelopment || loading}
+                onClick={() => !isLoginUnderDevelopment && handleQuickLogin("admin@teacher.local", "AdminTeacher@2026")}
+                className="w-full py-2.5 px-4 text-xs font-semibold rounded-xl bg-[#FFF1E6] text-[#6A2E00] border border-[#F2B277]/50 hover:bg-[#FCE2CE] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
               >
                 <ShieldCheck className="w-4 h-4 text-[#D96C00] shrink-0" />
-                <span className="font-bold text-[#6A2E00]">Admin (Ban Quản Trị Hệ Thống)</span>
+                <span className="font-bold text-[#6A2E00]">
+                  {isLoginUnderDevelopment
+                    ? bilingual("Admin (Đang phát triển)", "Admin (In Development)")
+                    : "Admin (Ban Quản Trị Hệ Thống)"}
+                </span>
               </button>
             </div>
           </div>
