@@ -13,17 +13,13 @@ import {
   Phone,
   MapPin,
   Clock,
-  Heart,
-  Handshake,
   MessageSquare,
   CheckCircle2,
-  Sparkles,
   ExternalLink,
 } from "lucide-react";
 
 export default function ContactPage() {
-  const { isEn, bilingual } = useLanguage();
-  const [activeTab, setActiveTab] = useState<"general" | "prayer" | "partner">("general");
+  const { bilingual } = useLanguage();
 
   // Form states
   const [name, setName] = useState("");
@@ -31,7 +27,6 @@ export default function ContactPage() {
   const [phone, setPhone] = useState("");
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState("");
-  const [isConfidential, setIsConfidential] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -49,7 +44,7 @@ export default function ContactPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2B277]/40 animate-fade-in text-[#6A2E00]">
           <Breadcrumb
             items={[
-              { label: bilingual("Liên Hệ & Cầu Thay", "Contact & Prayer Requests") },
+              { label: bilingual("Liên Hệ", "Contact") },
             ]}
           />
           <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
@@ -158,60 +153,21 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* CỘT PHẢI (7 cols): Frosted Warm Prayer & Fellowship Sanctuary */}
-          <div className="lg:col-span-7 bg-white/95 backdrop-blur-xl rounded-3xl sm:rounded-[40px] border border-[#F2B277]/40 shadow-xl p-5 sm:p-10 space-y-6 sm:space-y-7 text-[#2B1200] animate-fade-up delay-75 min-h-[580px]">
-            {/* Pill Tab Switcher: Rock-solid 3-column grid with stable geometry and 0 width jitter */}
-            <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1.5 bg-[#FFF5ED] rounded-full border border-[#F2B277]/40 w-full">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("general");
-                  setSubmitted(false);
-                }}
-                className={`w-full py-2.5 px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-serif font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none text-center ${
-                  activeTab === "general"
-                    ? "bg-[#D96C00] text-white shadow-md"
-                    : "text-[#6A2E00] font-bold hover:text-[#2B1200] hover:bg-white"
-                }`}
-              >
-                <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span className="truncate hidden sm:inline">{bilingual("Liên Hệ Chung", "General Inquiry")}</span>
-                <span className="truncate sm:hidden">{bilingual("Liên Hệ", "General")}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("prayer");
-                  setSubmitted(false);
-                }}
-                className={`w-full py-2.5 px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-serif font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none text-center ${
-                  activeTab === "prayer"
-                    ? "bg-[#D96C00] text-white shadow-md"
-                    : "text-[#6A2E00] font-bold hover:text-[#2B1200] hover:bg-white"
-                }`}
-              >
-                <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span className="truncate hidden sm:inline">{bilingual("Gửi Lời Cầu Thay", "Prayer Request")}</span>
-                <span className="truncate sm:hidden">{bilingual("Cầu Thay", "Prayer")}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("partner");
-                  setSubmitted(false);
-                }}
-                className={`w-full py-2.5 px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-serif font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none text-center ${
-                  activeTab === "partner"
-                    ? "bg-[#D96C00] text-white shadow-md"
-                    : "text-[#6A2E00] font-bold hover:text-[#2B1200] hover:bg-white"
-                }`}
-              >
-                <Handshake className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span className="truncate hidden sm:inline">{bilingual("Đề Xuất Hợp Tác", "Partnership")}</span>
-                <span className="truncate sm:hidden">{bilingual("Hợp Tác", "Partner")}</span>
-              </button>
+          {/* CỘT PHẢI (7 cols): Frosted Warm Single Direct Contact Sanctuary */}
+          <div className="lg:col-span-7 bg-white/95 backdrop-blur-xl rounded-3xl sm:rounded-[40px] border border-[#F2B277]/40 shadow-xl p-5 sm:p-10 space-y-6 sm:space-y-7 text-[#2B1200] animate-fade-up delay-75">
+            {/* Direct Form Header */}
+            <div className="border-b border-[#F2B277]/30 pb-4 flex items-center justify-between">
+              <div>
+                <span className="text-xs font-bold text-[#6A2E00] uppercase tracking-widest font-serif block">
+                  {bilingual("Hộp Thư Trực Tiếp", "Direct Inquiry")}
+                </span>
+                <h2 className="font-scripture text-2xl font-bold text-[#6A2E00] mt-1">
+                  {bilingual("Gửi Tin Nhắn Cho SAM", "Send Us a Message")}
+                </h2>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
+                <MessageSquare className="w-5 h-5" />
+              </div>
             </div>
 
             {submitted ? (
@@ -220,18 +176,13 @@ export default function ContactPage() {
                   <CheckCircle2 className="w-9 h-9" />
                 </div>
                 <h3 className="font-scripture text-2xl font-bold text-[#6A2E00]">
-                  {bilingual("Cảm Tạ Ơn Chúa, Chúng Tôi Đã Nhận Thông Điệp!", "Message Received! Praise The Lord!")}
+                  {bilingual("Cảm Tạ Ơn Chúa, Chúng Tôi Đã Nhận Tin Nhắn!", "Message Received! Praise The Lord!")}
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed [text-wrap:pretty]">
-                  {activeTab === "prayer"
-                    ? bilingual(
-                        "Lời cầu thay của quý vị đã được chuyển tới Ban Hiệp Nguyện của SAM để dốc lòng cầu nguyện mỗi buổi sáng.",
-                        "Your prayer request has been delivered to SAM's Intercession Team to lift up before God's throne of grace."
-                      )
-                    : bilingual(
-                        "Ban điều hành SAM sẽ phản hồi qua email hoặc số điện thoại của quý vị trong vòng 24 giờ làm việc.",
-                        "Our leadership team will reach out to you within 24 business hours."
-                      )}
+                <p className="text-xs sm:text-sm text-slate-700 max-w-md mx-auto leading-relaxed [text-wrap:pretty]">
+                  {bilingual(
+                    "Ban điều hành SAM sẽ phản hồi qua email hoặc số điện thoại của quý vị trong vòng 24 giờ làm việc.",
+                    "Our leadership team will reach out to you via email or phone within 24 business hours."
+                  )}
                 </p>
                 <div className="pt-2">
                   <TactileButton variant="primary" size="md" onClick={() => setSubmitted(false)} className="rounded-full">
@@ -272,18 +223,8 @@ export default function ContactPage() {
                   />
                   <TactileInput
                     variant="default"
-                    label={
-                      activeTab === "prayer"
-                        ? bilingual("Nan đề / Tiêu đề cầu thay", "Prayer Title / Subject")
-                        : activeTab === "partner"
-                        ? bilingual("Tên Hội Thánh / Tổ chức hợp tác", "Church or Organization Name")
-                        : bilingual("Tiêu đề tin nhắn", "Subject")
-                    }
-                    placeholder={
-                      activeTab === "prayer"
-                        ? bilingual("Xin cầu thay cho sức khỏe / gia đình...", "Prayer for healing / family...")
-                        : bilingual("Tiêu đề liên hệ...", "Subject...")
-                    }
+                    label={bilingual("Tiêu đề tin nhắn", "Subject")}
+                    placeholder={bilingual("Tiêu đề liên hệ...", "Subject...")}
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     required
@@ -293,70 +234,31 @@ export default function ContactPage() {
                 {/* Textarea */}
                 <div className="flex flex-col gap-1.5 w-full">
                   <label className="text-xs font-semibold text-[#6A2E00] tracking-wide font-serif">
-                    {activeTab === "prayer"
-                      ? bilingual("Chi tiết lời cầu nguyện & mong ước:", "Detailed Prayer Request:")
-                      : activeTab === "partner"
-                      ? bilingual("Mục đích & Nội dung đề xuất hợp tác:", "Partnership Proposal Details:")
-                      : bilingual("Nội dung tin nhắn:", "Your Message:")}
+                    {bilingual("Nội dung tin nhắn:", "Your Message:")}
                   </label>
                   <textarea
                     rows={5}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
-                    placeholder={
-                      activeTab === "prayer"
-                        ? bilingual(
-                            "Hãy chia sẻ hoàn cảnh và điều bạn ước ao Chúa nhậm lời...",
-                            "Share your situation and how we can pray for you..."
-                          )
-                        : bilingual("Nội dung chi tiết...", "Details...")
-                    }
+                    placeholder={bilingual("Nội dung chi tiết...", "Details...")}
                     className="w-full px-4 py-3 text-xs bg-white text-[#2B1200] rounded-2xl border border-[#F2B277]/50 placeholder:text-slate-500 focus:outline-none focus:border-[#D96C00] focus:ring-1 focus:ring-[#D96C00]/40 min-h-[120px]"
                     required
                   />
                 </div>
 
-                {/* Microcopy & Confidential Option with stable geometry */}
-                <div className="min-h-[28px] flex items-center">
-                  {activeTab === "prayer" ? (
-                    <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600 select-none">
-                      <input
-                        type="checkbox"
-                        checked={isConfidential}
-                        onChange={(e) => setIsConfidential(e.target.checked)}
-                        className="rounded border-[#F2B277]/60 bg-white text-[#D96C00] focus:ring-[#D96C00] w-4 h-4 cursor-pointer shrink-0"
-                      />
-                      <span className="leading-snug">
-                        {bilingual(
-                          "Giữ kín nhiệm (Chỉ gửi riêng Mục Sư & Ban Cầu Thay, không hiện công khai)",
-                          "Keep confidential (Only visible to Pastoral Prayer Team, not public)"
-                        )}
-                      </span>
-                    </label>
-                  ) : (
-                    <div className="text-[11px] text-slate-500 italic">
-                      {activeTab === "partner"
-                        ? bilingual(
-                            "Đồng hành cùng phát triển và lan tỏa Phúc Âm cho cộng đồng.",
-                            "Partnering together to spread the Gospel across communities."
-                          )
-                        : bilingual(
-                            "Mọi thông tin liên hệ được bảo mật theo tiêu chuẩn an toàn SAM.",
-                            "All communication is kept secure and confidential by SAM."
-                          )}
-                    </div>
-                  )}
+                {/* Microcopy with stable geometry */}
+                <div className="min-h-[24px] flex items-center">
+                  <div className="text-[11px] text-slate-600 italic">
+                    {bilingual(
+                      "Mọi thông tin liên hệ được bảo mật theo tiêu chuẩn an toàn SAM.",
+                      "All communication is kept secure and confidential by SAM."
+                    )}
+                  </div>
                 </div>
 
                 <div className="pt-2">
                   <TactileButton variant="primary" size="lg" type="submit" withCross className="w-full rounded-full min-h-[50px] shadow-lg">
-                    <span>
-                      {activeTab === "prayer"
-                        ? bilingual("Gửi Yêu Cầu Cầu Thay", "Submit Prayer Request")
-                        : activeTab === "partner"
-                        ? bilingual("Gửi Đề Xuất Hợp Tác", "Send Partnership Inquiry")
-                        : bilingual("Gửi Tin Nhắn", "Send Message")}
-                    </span>
+                    <span>{bilingual("Gửi Tin Nhắn", "Send Message")}</span>
                   </TactileButton>
                 </div>
               </form>
