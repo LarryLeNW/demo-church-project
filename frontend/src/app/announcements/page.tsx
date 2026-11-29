@@ -71,7 +71,7 @@ export default function AnnouncementsPage() {
               { label: bilingual("Bản Tin & Thông Báo", "Ministry Bulletin & Announcements") },
             ]}
           />
-          <span className="text-xs text-[#9C3F00] font-serif italic hidden sm:inline">
+          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
             {bilingual("Cập nhật hoạt động & lịch hiệp nguyện", "Latest ministry programs & prayer gatherings")}
           </span>
         </div>
@@ -80,7 +80,7 @@ export default function AnnouncementsPage() {
         {/* 1. EDITORIAL HEADER DIRECTLY ON MAP (No enclosing box) */}
         {/* ============================================================== */}
         <section className="text-center space-y-3 animate-fade-in">
-          <div className="inline-flex items-center gap-2 text-[#9C3F00] font-serif text-xs uppercase tracking-widest">
+          <div className="inline-flex items-center gap-2 text-[#6A2E00] font-serif text-xs font-bold uppercase tracking-widest">
             <Flame className="w-4 h-4 text-[#D96C00]" />
             <span>{bilingual("Tiếng Kèn Thức Tỉnh & Thông Điệp Mục Vụ", "Ministry Bulletin & Holy Herald")}</span>
           </div>
@@ -89,7 +89,7 @@ export default function AnnouncementsPage() {
             {bilingual("Bản Tin & Thông Báo Mục Vụ", "Ministry Announcements & Bulletins")}
           </h1>
 
-          <p className="text-sm sm:text-base text-[#9C3F00] font-serif italic max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-[#6A2E00] font-serif italic max-w-2xl mx-auto">
             {bilingual(
               "\"Người mang tin lành, rao sự bình an, đem tin tốt lành của ơn phước... thật tốt đẹp dường nào trên các núi!\" — Ê-sai 52:7",
               "\"How beautiful on the mountains are the feet of those who bring good news, who proclaim peace!\" — Isaiah 52:7"
@@ -118,10 +118,10 @@ export default function AnnouncementsPage() {
               {/* Scalloped Cathedral Arch Card (Transparent Frosted Glass) */}
               <div className="flex-1 rounded-tr-[44px] rounded-bl-[44px] rounded-tl-2xl rounded-br-2xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 p-6 sm:p-9 shadow-xl hover:border-[#D96C00]/60 hover:-translate-y-1 transition-all duration-300 space-y-4 text-[#2B1200]">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-[11px] font-bold uppercase tracking-wider px-3.5 py-1 rounded-full bg-[#FFF5ED] text-[#9C3F00] border border-[#F2B277]/40">
+                  <span className="text-[11px] font-bold uppercase tracking-wider px-3.5 py-1 rounded-full bg-[#FFF5ED] text-[#6A2E00] border border-[#F2B277]/40">
                     {isEn ? item.categoryEn : item.categoryVi}
                   </span>
-                  <span className="flex items-center gap-1.5 text-slate-500 font-mono text-xs font-semibold">
+                  <span className="flex items-center gap-1.5 text-slate-600 font-mono text-xs font-semibold">
                     <Calendar className="w-3.5 h-3.5 text-[#D96C00]" />
                     <span>{item.date}</span>
                   </span>
@@ -131,12 +131,12 @@ export default function AnnouncementsPage() {
                   {isEn ? item.titleEn : item.titleVi}
                 </h2>
 
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans [text-wrap:pretty]">
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-sans [text-wrap:pretty]">
                   {isEn ? item.summaryEn : item.summaryVi}
                 </p>
 
                 <div className="pt-3 border-t border-[#F2B277]/25 flex items-center justify-between text-xs">
-                  <span className="text-slate-500 font-serif italic">
+                  <span className="text-slate-600 font-serif italic">
                     {bilingual("Nguồn: ", "Source: ")}
                     <span className="font-bold text-[#6A2E00]">{item.author}</span>
                   </span>

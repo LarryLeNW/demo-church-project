@@ -179,7 +179,7 @@ export default function LibraryPage() {
               { label: bilingual("Thư Viện & Kho Bài Giảng", "Library & Sermon Vault") },
             ]}
           />
-          <span className="text-xs text-[#9C3F00] font-serif italic hidden sm:inline">
+          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
             {bilingual("Kho sách, tài liệu & bài giảng bồi linh", "Spiritual books, documents & sermon media")}
           </span>
         </div>
@@ -199,7 +199,7 @@ export default function LibraryPage() {
                 className={`pb-2.5 text-sm sm:text-base font-serif flex items-center gap-2 transition-all relative cursor-pointer ${
                   activeTab === "books"
                     ? "text-[#D96C00] font-bold border-b-2 border-[#D96C00] -mb-[13px]"
-                    : "text-[#6A2E00]/70 hover:text-[#D96C00] font-medium"
+                    : "text-[#6A2E00] hover:text-[#D96C00] font-semibold"
                 }`}
               >
                 <FileText className="w-4 h-4 text-[#D96C00] shrink-0" />
@@ -208,7 +208,7 @@ export default function LibraryPage() {
                   className={`text-[11px] px-2 py-0.5 rounded-md font-mono font-bold ${
                     activeTab === "books"
                       ? "bg-[#D96C00]/15 text-[#D96C00] border border-[#D96C00]/30"
-                      : "bg-[#FFF1E6] text-[#6A2E00]/70 border border-[#F2B277]/40"
+                      : "bg-[#FFF1E6] text-[#6A2E00] border border-[#F2B277]/50"
                   }`}
                 >
                   {books.length}
@@ -221,7 +221,7 @@ export default function LibraryPage() {
                 className={`pb-2.5 text-sm sm:text-base font-serif flex items-center gap-2 transition-all relative cursor-pointer ${
                   activeTab === "videos"
                     ? "text-[#D96C00] font-bold border-b-2 border-[#D96C00] -mb-[13px]"
-                    : "text-[#6A2E00]/70 hover:text-[#D96C00] font-medium"
+                    : "text-[#6A2E00] hover:text-[#D96C00] font-semibold"
                 }`}
               >
                 <Video className="w-4 h-4 text-[#D96C00] shrink-0" />
@@ -230,7 +230,7 @@ export default function LibraryPage() {
                   className={`text-[11px] px-2 py-0.5 rounded-md font-mono font-bold ${
                     activeTab === "videos"
                       ? "bg-[#D96C00]/15 text-[#D96C00] border border-[#D96C00]/30"
-                      : "bg-[#FFF1E6] text-[#6A2E00]/70 border border-[#F2B277]/40"
+                      : "bg-[#FFF1E6] text-[#6A2E00] border border-[#F2B277]/50"
                   }`}
                 >
                   {videos.length}
@@ -246,7 +246,7 @@ export default function LibraryPage() {
                 placeholder={bilingual("Tìm kiếm tài liệu, diễn giả...", "Search books, topics, speakers...")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-[#FFFBF7] border border-[#F2B277]/50 rounded-xl text-[#2B1200] placeholder:text-[#6A2E00]/40 focus:outline-none focus:border-[#D96C00] focus:ring-1 focus:ring-[#D96C00]/30 transition-all min-h-[38px]"
+                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-[#FFFBF7] border border-[#F2B277]/50 rounded-xl text-[#2B1200] placeholder:text-[#6A2E00]/60 focus:outline-none focus:border-[#D96C00] focus:ring-1 focus:ring-[#D96C00]/30 transition-all min-h-[38px]"
               />
               {searchTerm && (
                 <button
@@ -277,7 +277,7 @@ export default function LibraryPage() {
                   className={`px-3 py-1.5 rounded-lg text-xs font-serif transition-all cursor-pointer border ${
                     isSelected
                       ? "bg-[#D96C00] border-[#D96C00] text-white font-bold shadow-xs"
-                      : "bg-[#FFF1E6] border-[#F2B277]/50 text-[#6A2E00] hover:bg-[#FCE2CE]"
+                      : "bg-[#FFF1E6] border-[#F2B277]/50 text-[#6A2E00] font-semibold hover:bg-[#FCE2CE]"
                   }`}
                 >
                   {isEn ? cat.labelEn : cat.labelVi}
@@ -323,7 +323,7 @@ export default function LibraryPage() {
                         <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full bg-[#FFF1E6] text-[#9C3F00] border border-[#F2B277]/50">
                           {book.category}
                         </span>
-                        <span className="text-xs text-[#6A2E00]/70 font-sans font-medium">
+                        <span className="text-xs text-[#6A2E00] font-sans font-medium">
                           {book.pages} {bilingual("trang", "pages")} • {book.fileSize}
                         </span>
                       </div>
@@ -332,11 +332,11 @@ export default function LibraryPage() {
                         {isEn ? book.titleEn : book.titleVi}
                       </h3>
 
-                      <p className="text-xs text-[#9C3F00] font-serif font-semibold">
+                      <p className="text-xs text-[#6A2E00] font-serif font-bold">
                         {book.author}
                       </p>
 
-                      <p className="text-xs text-slate-600 leading-relaxed font-sans line-clamp-3 [text-wrap:pretty]">
+                      <p className="text-xs text-slate-700 leading-relaxed font-sans line-clamp-3 [text-wrap:pretty]">
                         {isEn ? book.descEn : book.descVi}
                       </p>
                     </div>
@@ -368,7 +368,7 @@ export default function LibraryPage() {
                             pages: book.pages,
                           })
                         }
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFF1E6] hover:bg-[#FCE2CE] text-[#6A2E00] text-xs font-medium border border-[#F2B277]/50 whitespace-nowrap transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFF1E6] hover:bg-[#FCE2CE] text-[#6A2E00] text-xs font-semibold border border-[#F2B277]/50 whitespace-nowrap transition-colors cursor-pointer"
                       >
                         <BookOpen className="w-3 h-3 text-[#D96C00]" />
                         <span>{bilingual("Đọc Thử Mẫu", "Preview Book")}</span>
@@ -387,7 +387,7 @@ export default function LibraryPage() {
                 <h4 className="font-serif text-base sm:text-lg font-bold text-[#6A2E00]">
                   {bilingual("Không tìm thấy tài liệu phù hợp", "No study books found matching your criteria")}
                 </h4>
-                <p className="text-xs text-slate-600 max-w-md">
+                <p className="text-xs text-slate-700 max-w-md font-sans">
                   {bilingual(
                     "Thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc chủ đề để xem tất cả tài liệu.",
                     "Try adjusting your search terms or reset the topic filter to browse the full library."
@@ -400,7 +400,7 @@ export default function LibraryPage() {
                       setSearchTerm("");
                       setSelectedCategory("all");
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 mt-2 rounded-xl bg-[#FFF1E6] hover:bg-[#FCE2CE] text-xs font-semibold text-[#D96C00] border border-[#F2B277]/50 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 mt-2 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-xs font-bold text-white shadow-xs transition-all cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{bilingual("Xóa Bộ Lọc & Tìm Kiếm", "Reset All Filters")}</span>
@@ -460,11 +460,11 @@ export default function LibraryPage() {
                       {isEn ? video.titleEn : video.titleVi}
                     </h3>
 
-                    <p className="text-xs text-[#9C3F00] font-serif font-semibold">
+                    <p className="text-xs text-[#6A2E00] font-serif font-bold">
                       {video.speaker}
                     </p>
 
-                    <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-sans [text-wrap:pretty]">
+                    <p className="text-xs text-slate-700 line-clamp-3 leading-relaxed font-sans [text-wrap:pretty]">
                       {isEn ? video.descEn : video.descVi}
                     </p>
                   </div>
@@ -487,7 +487,7 @@ export default function LibraryPage() {
                 <h4 className="font-serif text-base sm:text-lg font-bold text-[#6A2E00]">
                   {bilingual("Không tìm thấy video bài giảng phù hợp", "No video sermons found matching your criteria")}
                 </h4>
-                <p className="text-xs text-slate-600 max-w-md">
+                <p className="text-xs text-slate-700 max-w-md font-sans">
                   {bilingual(
                     "Thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc chủ đề để xem tất cả bài giảng.",
                     "Try adjusting your search terms or reset the topic filter to browse all sermon vault media."
@@ -500,7 +500,7 @@ export default function LibraryPage() {
                       setSearchTerm("");
                       setSelectedCategory("all");
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 mt-2 rounded-xl bg-[#FFF1E6] hover:bg-[#FCE2CE] text-xs font-semibold text-[#D96C00] border border-[#F2B277]/50 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 mt-2 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-xs font-bold text-white shadow-xs transition-all cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{bilingual("Xóa Bộ Lọc & Tìm Kiếm", "Reset All Filters")}</span>

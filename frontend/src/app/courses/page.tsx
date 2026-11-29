@@ -141,7 +141,7 @@ export default function CoursesPage() {
               { label: bilingual("Khóa Học & Giáo Trình Môn Đồ Hóa", "Discipleship Courses") },
             ]}
           />
-          <span className="text-xs text-[#9C3F00] font-serif italic hidden sm:inline">
+          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
             {bilingual("Chương trình đào tạo tôi tớ Chúa & người phục sự", "Equipping faithful servants through sound curriculum")}
           </span>
         </div>
@@ -161,7 +161,7 @@ export default function CoursesPage() {
                   className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer min-h-[44px] active:scale-[0.98] ${
                     isSelected
                       ? "bg-[#D96C00] text-white shadow-md border border-[#9C3F00]"
-                      : "bg-white/85 hover:bg-[#FFF5ED] border border-[#F2B277]/50 text-[#6A2E00]"
+                      : "bg-white/95 hover:bg-[#FFF5ED] border border-[#F2B277]/50 text-[#6A2E00] font-bold shadow-2xs"
                   }`}
                 >
                   {isEn ? cat.labelEn : cat.labelVi}
@@ -194,12 +194,12 @@ export default function CoursesPage() {
 
                   <div className="p-5 sm:p-7 space-y-4">
                     {/* Thời lượng & Cấp độ */}
-                    <div className="flex items-center justify-between text-xs text-slate-500 font-sans">
-                      <span className="flex items-center gap-1.5 font-medium">
+                    <div className="flex items-center justify-between text-xs font-sans">
+                      <span className="flex items-center gap-1.5 font-bold text-[#6A2E00]">
                         <Clock className="w-3.5 h-3.5 text-[#D96C00] shrink-0" />
                         <span>{course.duration}</span>
                       </span>
-                      <span className="text-[#9C3F00] font-bold bg-[#FFF5ED] px-2.5 py-0.5 rounded-full border border-[#F2B277]/40">
+                      <span className="text-[#6A2E00] font-bold bg-[#FFF5ED] px-2.5 py-0.5 rounded-full border border-[#F2B277]/40">
                         {isEn ? course.levelEn : course.levelVi}
                       </span>
                     </div>
@@ -223,14 +223,14 @@ export default function CoursesPage() {
                         <span className="text-xs font-bold text-[#6A2E00] block font-serif">
                           {course.instructor}
                         </span>
-                        <span className="text-xs text-slate-500 line-clamp-1">
+                        <span className="text-xs text-slate-600 line-clamp-1 font-medium">
                           {isEn ? course.instructorRoleEn : course.instructorRoleVi}
                         </span>
                       </div>
                     </div>
 
                     {/* Mô tả tóm lược */}
-                    <p className="text-xs text-slate-600 leading-relaxed font-sans line-clamp-2 [text-wrap:pretty]">
+                    <p className="text-xs text-slate-700 leading-relaxed font-sans line-clamp-2 [text-wrap:pretty]">
                       {isEn ? course.descEn : course.descVi}
                     </p>
                   </div>
@@ -255,7 +255,7 @@ export default function CoursesPage() {
         {/* ============================================================== */}
         <section className="bg-white/95 backdrop-blur-xl rounded-3xl sm:rounded-[48px] p-5 sm:p-10 lg:p-14 border border-[#F2B277]/40 text-[#2B1200] shadow-xl space-y-8 text-left">
           <div className="border-b border-[#F2B277]/30 pb-4">
-            <p className="text-xs font-semibold text-[#9C3F00] font-serif uppercase tracking-widest">
+            <p className="text-xs font-bold text-[#6A2E00] font-serif uppercase tracking-widest">
               {bilingual(
                 "Từ Tân Tín Hữu Đến Người Phục Sự Trung Tín Của Đấng Christ",
                 "From New Believer to Faithful Servant Leader"

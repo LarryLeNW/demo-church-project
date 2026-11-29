@@ -84,7 +84,7 @@ export default function AboutPage() {
               { label: bilingual("Giới Thiệu Về SAM", "About SAM Ministry") },
             ]}
           />
-          <span className="text-xs text-[#9C3F00] font-serif italic hidden sm:inline">
+          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
             {bilingual("Khải tượng, sứ mạng & ban giảng huấn", "Calling, mandate & servant leadership")}
           </span>
         </div>
@@ -94,7 +94,7 @@ export default function AboutPage() {
         {/* ============================================================== */}
         <section className="space-y-6 text-left animate-fade-up">
           <div className="border-b border-[#F2B277]/40 pb-4">
-            <p className="text-xs font-bold text-[#9C3F00] font-serif uppercase tracking-widest">
+            <p className="text-xs font-bold text-[#6A2E00] font-serif uppercase tracking-widest">
               {bilingual("Lịch Sử Hình Thành & Tâm Tình Phục Vụ", "Origin & Ministry Heartbeat")}
             </p>
             <h1 className="font-scripture text-3xl sm:text-4xl lg:text-5xl font-bold text-[#6A2E00] [text-wrap:balance] mt-1">
@@ -105,14 +105,14 @@ export default function AboutPage() {
             </h1>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm sm:text-base text-slate-700 leading-relaxed font-serif [text-wrap:pretty]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm sm:text-base text-slate-800 leading-relaxed font-serif [text-wrap:pretty]">
             <p className="border-l-4 border-[#D96C00] pl-4 sm:pl-5 italic bg-white/90 backdrop-blur-xs py-3 rounded-r-2xl border-y border-r border-[#F2B277]/40 text-[#6A2E00] shadow-sm">
               {bilingual(
                 "Spiritual Advance Ministry (SAM) được thai nghén từ khát vọng thấy các tôi tớ Chúa, tín hữu và lãnh đạo mục vụ tại Hoa Kỳ cũng như cộng đồng người Việt khắp năm châu được tiếp cận nền giáo dục thần học thực tiễn, tài liệu bồi linh vững chắc và công cụ đồng hành đức tin mỗi ngày.",
                 "Spiritual Advance Ministry (SAM) was birthed from the deep desire to see servants of God, disciples, and ministry leaders across the United States and global Vietnamese communities access practical theological education, solid devotional literature, and daily discipleship habits."
               )}
             </p>
-            <p className="text-slate-600">
+            <p className="text-slate-800 font-serif leading-relaxed">
               {bilingual(
                 "Trụ sở tại Dallas, Texas, SAM phối hợp với các học giả Kinh Thánh và viện thần học quốc tế để xây dựng hệ thống môn đồ hóa toàn diện. Chúng tôi không chỉ cung cấp giáo trình mà còn tạo dựng một môi trường thông công nâng đỡ, giúp con cái Chúa duy trì kỷ luật tĩnh nguyện, ghi nhớ Lời Chúa và nhân rộng thêm nhiều tôi tớ trung tín.",
                 "Headquartered in Dallas, Texas, SAM collaborates with biblical scholars and seminaries to build a comprehensive discipleship ecosystem, fostering persistent spiritual disciplines and multiplying faithful servants of Christ."
@@ -133,7 +133,7 @@ export default function AboutPage() {
                   {bilingual("Tầm Nhìn Nước Trời", "Our Kingdom Vision")}
                 </h2>
               </div>
-              <p className="text-sm text-slate-600 leading-relaxed font-serif [text-wrap:pretty]">
+              <p className="text-sm text-slate-700 leading-relaxed font-serif [text-wrap:pretty]">
                 {bilingual(
                   "Trở thành trung tâm huấn luyện thuộc linh đáng tin cậy, thắp sáng ngọn lửa phục hưng và đào tạo hàng ngàn người lãnh đạo Cơ Đốc trung kiên, tận hiến và kết quả cho Hội Thánh Đấng Christ.",
                   "To be a trusted global spiritual equipping hub, igniting revival and raising thousands of faithful, fruit-bearing Christian leaders for the Body of Christ."
@@ -148,7 +148,7 @@ export default function AboutPage() {
                   {bilingual("Sứ Mạng Trang Bị", "Our Equipping Mission")}
                 </h2>
               </div>
-              <p className="text-sm text-slate-600 leading-relaxed font-serif [text-wrap:pretty]">
+              <p className="text-sm text-slate-700 leading-relaxed font-serif [text-wrap:pretty]">
                 {bilingual(
                   "Trang bị kiến thức Kinh Thánh chuẩn mực, huấn luyện kỹ năng mục vụ thực tế, tạo dựng môi trường thông công nâng đỡ và duy trì thói quen tĩnh nguyện - cầu thay bền bỉ.",
                   "Equipping sound biblical knowledge, training practical ministerial skills, fostering supportive fellowship, and nurturing persistent prayer and devotional habits."
@@ -163,7 +163,7 @@ export default function AboutPage() {
         {/* ============================================================== */}
         <section className="space-y-8 text-left">
           <div className="border-b border-[#F2B277]/40 pb-4">
-            <p className="text-xs font-semibold text-[#9C3F00] font-serif uppercase tracking-widest">
+            <p className="text-xs font-bold text-[#6A2E00] font-serif uppercase tracking-widest">
               {bilingual("Nguyên Tắc Nền Tảng Dẫn Dắt Mục Vụ", "Foundational Principles Guiding Our Ministry")}
             </p>
             <h2 className="font-scripture text-3xl sm:text-4xl font-bold text-[#6A2E00] [text-wrap:balance] mt-1">
@@ -182,7 +182,7 @@ export default function AboutPage() {
                     {isEn ? val.titleEn : val.titleVi}
                   </h3>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans pl-8 [text-wrap:pretty]">
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-sans pl-8 [text-wrap:pretty]">
                   {isEn ? val.descEn : val.descVi}
                 </p>
               </div>
@@ -195,7 +195,7 @@ export default function AboutPage() {
         {/* ============================================================== */}
         <section className="space-y-8 text-left">
           <div className="border-b border-[#F2B277]/40 pb-4">
-            <p className="text-xs font-semibold text-[#9C3F00] font-serif uppercase tracking-widest">
+            <p className="text-xs font-bold text-[#6A2E00] font-serif uppercase tracking-widest">
               {bilingual("Đội Ngũ Tôi Tớ Chúa Tận Tụy", "Dedicated Servants of the Lord")}
             </p>
             <h2 className="font-scripture text-3xl sm:text-4xl font-bold text-[#6A2E00] [text-wrap:balance] mt-1">
@@ -223,11 +223,11 @@ export default function AboutPage() {
                     <h3 className="font-scripture font-bold text-[#6A2E00] text-xl">
                       {person.name}
                     </h3>
-                    <p className="text-xs font-semibold text-[#9C3F00] font-serif mt-0.5">
+                    <p className="text-xs font-bold text-[#6A2E00] font-serif mt-0.5">
                       {isEn ? person.roleEn : person.roleVi}
                     </p>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed font-sans [text-wrap:pretty]">
+                  <p className="text-xs text-slate-700 leading-relaxed font-sans [text-wrap:pretty]">
                     {isEn ? person.bioEn : person.bioVi}
                   </p>
                 </div>

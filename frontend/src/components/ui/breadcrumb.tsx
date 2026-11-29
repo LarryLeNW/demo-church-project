@@ -46,7 +46,7 @@ export function Breadcrumb({ items, className = "", variant = "sacred" }: Breadc
             <li key={index} className="flex items-center gap-1.5 sm:gap-2">
               <ChevronRight
                 className={`w-3.5 h-3.5 shrink-0 ${
-                  isSacred ? "text-[#F2B277]" : "text-amber-700/60"
+                  isSacred ? "text-[#D96C00]" : "text-amber-700/60"
                 }`}
               />
               {isLast || !item.href ? (

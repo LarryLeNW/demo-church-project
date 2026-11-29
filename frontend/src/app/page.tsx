@@ -167,7 +167,7 @@ export default function HomePage() {
                       '"We exist to cultivate, elevate, and equip the servants of God to bring people closer to God and to be His faithful servants."'
                     )}
                   </p>
-                  <span className="text-xs text-amber-200/90 font-sans block font-semibold">
+                  <span className="text-xs text-[#F2B277] font-sans block font-semibold">
                     {bilingual("Dallas, Texas • Phục sự cộng đồng Cơ Đốc", "Dallas, Texas • Serving Christian Ministries")}
                   </span>
                 </div>
@@ -213,7 +213,7 @@ export default function HomePage() {
       {/* ========================================================================= */}
       <section className="relative w-full border-y border-[#F2B277]/30 py-8 text-center backdrop-blur-xs">
         <ScrollReveal variant="slide-up" delay={50} className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 space-y-4">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#9C3F00] font-serif drop-shadow-xs">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#6A2E00] font-serif">
             {bilingual(
               "Đồng Hành Cùng Các Đối Tác Mục Vụ & Học Viện Thần Học",
               "Partnering with Christian Ministries & Seminaries"
@@ -221,11 +221,11 @@ export default function HomePage() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-14">
             {partnerLogos.map((p, idx) => (
-              <div key={idx} className="flex items-center gap-2.5 group opacity-85 hover:opacity-100 transition-opacity">
-                <div className="relative w-7 h-7 sm:w-8 sm:h-8 shrink-0 drop-shadow-xs">
-                  <Image src={p.src} alt={p.name} fill className="object-contain opacity-85 group-hover:opacity-100 transition-opacity" />
+              <div key={idx} className="flex items-center gap-2.5 group opacity-90 hover:opacity-100 transition-opacity">
+                <div className="relative w-7 h-7 sm:w-8 sm:h-8 shrink-0">
+                  <Image src={p.src} alt={p.name} fill className="object-contain opacity-90 group-hover:opacity-100 transition-opacity" />
                 </div>
-                <span className="text-xs font-semibold text-[#6A2E00] font-serif tracking-wide group-hover:text-[#D96C00] transition-colors drop-shadow-xs">
+                <span className="text-xs font-bold text-[#6A2E00] font-serif tracking-wide group-hover:text-[#D96C00] transition-colors">
                   {p.name}
                 </span>
               </div>
@@ -243,7 +243,7 @@ export default function HomePage() {
           <ScrollReveal variant="slide-down" delay={50}>
             <div className="flex items-center justify-center gap-4 text-[#D96C00]">
               <span className="h-px w-16 sm:w-24 bg-gradient-to-r from-transparent to-[#F2B277]" />
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest font-serif drop-shadow-xs">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest font-serif text-[#6A2E00]">
                 <Flame className="w-5 h-5 text-[#D96C00] animate-holy-breathe" />
                 <span>{bilingual("Lời Chúa Hôm Nay • Góc Tĩnh Nguyện", "Daily Scripture Sanctuary")}</span>
               </div>
@@ -252,7 +252,7 @@ export default function HomePage() {
           </ScrollReveal>
 
           <ScrollReveal variant="slide-up" delay={150}>
-            <blockquote className="font-serif text-2xl sm:text-4xl lg:text-5xl text-[#6A2E00] font-normal leading-relaxed italic [text-wrap:balance] drop-shadow-xs max-w-3xl mx-auto">
+            <blockquote className="font-serif text-2xl sm:text-4xl lg:text-5xl text-[#6A2E00] font-normal leading-relaxed italic [text-wrap:balance] max-w-3xl mx-auto">
               {bilingual(
                 "“Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con Một của Ngài, hầu cho hễ ai tin Con ấy không bị hư mất mà được sự sống đời đời.”",
                 "“For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.”"
@@ -261,10 +261,10 @@ export default function HomePage() {
           </ScrollReveal>
 
           <ScrollReveal variant="slide-up" delay={250} className="space-y-1">
-            <p className="text-xs sm:text-sm font-bold text-[#9C3F00] font-serif tracking-widest uppercase drop-shadow-xs">
+            <p className="text-xs sm:text-sm font-bold text-[#6A2E00] font-serif tracking-widest uppercase">
               {bilingual("Phúc Âm Giăng 3:16 • Bản Truyền Thống Hiệu Đính", "The Gospel of John 3:16 • ESV")}
             </p>
-            <p className="text-xs text-[#6A2E00]/80 font-sans max-w-lg mx-auto [text-wrap:pretty] drop-shadow-xs">
+            <p className="text-xs text-[#6A2E00] font-sans font-medium max-w-lg mx-auto [text-wrap:pretty]">
               {bilingual(
                 "Lời hứa đời đời về ân điển cứu chuộc và tình yêu vô điều kiện của Đấng Tạo Hóa dành cho mỗi người chúng ta.",
                 "The eternal promise of redeeming grace and unconditional love for every seeking heart."
@@ -320,7 +320,7 @@ export default function HomePage() {
                 </div>
                 <div>
                   <span className="font-serif font-bold text-[#6A2E00] text-sm block">Ban Giảng Huấn SAM</span>
-                  <span className="text-xs text-[#9C3F00]">Dallas Theological Fellowship</span>
+                  <span className="text-xs text-[#6A2E00] font-medium">Dallas Theological Fellowship</span>
                 </div>
               </ScrollReveal>
             </div>
@@ -334,7 +334,7 @@ export default function HomePage() {
                     {bilingual("Tầm Nhìn Nước Trời", "Kingdom Vision")}
                   </h3>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed pl-8 [text-wrap:pretty]">
+                <p className="text-xs text-slate-700 leading-relaxed pl-8 [text-wrap:pretty]">
                   {bilingual(
                     "Thắp sáng ngọn lửa phục hưng tâm linh và xây dựng trung tâm huấn luyện đáng tin cậy cho các Hội Thánh địa phương.",
                     "Igniting persistent spiritual revival and establishing a trusted discipleship hub for local congregations."
@@ -349,7 +349,7 @@ export default function HomePage() {
                     {bilingual("Sứ Mạng Chuẩn Mực", "Sound Exegesis")}
                   </h3>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed pl-8 [text-wrap:pretty]">
+                <p className="text-xs text-slate-700 leading-relaxed pl-8 [text-wrap:pretty]">
                   {bilingual(
                     "Giáo trình bồi linh chuẩn xác theo văn cảnh lịch sử - ngữ pháp, không thỏa hiệp trước các trào lưu thế tục.",
                     "Sound biblical curriculum preserving theological integrity without secular compromise."
@@ -364,7 +364,7 @@ export default function HomePage() {
                     {bilingual("Phục Sự Khiêm Nhường", "Servant Leadership")}
                   </h3>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed pl-8 [text-wrap:pretty]">
+                <p className="text-xs text-slate-700 leading-relaxed pl-8 [text-wrap:pretty]">
                   {bilingual(
                     "Tận tâm đồng hành cùng các mục sư, chấp sự và phụ huynh trong công tác nuôi dưỡng thế hệ kế thừa.",
                     "Dedicated mentorship supporting pastors, deacons, and families in raising faithful spiritual successors."
@@ -427,16 +427,16 @@ export default function HomePage() {
                     </div>
 
                     <div className="p-5 sm:p-7 space-y-3 text-left">
-                      <div className="flex items-center justify-between text-xs text-slate-500 font-sans">
+                      <div className="flex items-center justify-between text-xs text-slate-600 font-sans">
                         <span>{c.lessons}</span>
-                        <span className="text-[#9C3F00] font-semibold">{isEn ? c.authorEn : c.authorVi}</span>
+                        <span className="text-[#6A2E00] font-bold">{isEn ? c.authorEn : c.authorVi}</span>
                       </div>
 
                       <h3 className="font-scripture text-lg sm:text-xl font-bold text-[#6A2E00] group-hover:text-[#D96C00] transition-colors [text-wrap:balance]">
                         {isEn ? c.titleEn : c.titleVi}
                       </h3>
 
-                      <p className="text-xs text-slate-600 leading-relaxed font-sans line-clamp-3 [text-wrap:pretty]">
+                      <p className="text-xs text-slate-700 leading-relaxed font-sans line-clamp-3 [text-wrap:pretty]">
                         {isEn ? c.descEn : c.descVi}
                       </p>
                     </div>
@@ -472,10 +472,10 @@ export default function HomePage() {
                     <Heart className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-widest text-[#9C3F00] font-serif block">
+                    <span className="text-xs font-bold uppercase tracking-widest text-[#6A2E00] font-serif block">
                       {bilingual("Sứ Mạng Dâng Hiến & Quản Trị Mục Vụ", "Ministry Stewardship & Giving")}
                     </span>
-                    <span className="text-xs text-slate-500 font-sans">
+                    <span className="text-xs text-slate-600 font-sans font-medium">
                       IRS 501(c)(3) Tax-Deductible
                     </span>
                   </div>
@@ -488,7 +488,7 @@ export default function HomePage() {
                   )}
                 </h2>
 
-                <p className="text-sm text-slate-600 leading-relaxed font-serif [text-wrap:pretty]">
+                <p className="text-sm text-slate-700 leading-relaxed font-serif [text-wrap:pretty]">
                   {bilingual(
                     "Mọi khoản dâng hiến của quý tôi con Chúa đều được sử dụng minh bạch để tài trợ học bổng môn đồ hóa, in ấn tài liệu Kinh Thánh miễn phí và tổ chức các lớp huấn luyện lãnh đạo. Đầy đủ biên nhận khấu trừ thuế theo quy chuẩn IRS 501(c)(3) tại Hoa Kỳ.",
                     "Your generous contributions are transparently dedicated to discipleship scholarships, theological publications, and ministry workshops. Fully tax-deductible under IRS 501(c)(3) regulations."
@@ -504,7 +504,7 @@ export default function HomePage() {
                   <span className="font-bold text-[#6A2E00] uppercase font-serif text-xs tracking-wider">
                     {bilingual("Các Quỹ Mục Đích Rõ Ràng", "Designated Ministry Funds")}
                   </span>
-                  <span className="text-[11px] text-[#9C3F00] font-semibold font-serif px-2.5 py-0.5 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40">
+                  <span className="text-[11px] text-[#6A2E00] font-bold font-serif px-2.5 py-0.5 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40">
                     100% Khấu Trừ Thuế
                   </span>
                 </div>
@@ -513,7 +513,7 @@ export default function HomePage() {
                   <li className="py-3.5 flex items-center justify-between">
                     <div>
                       <span className="text-[#6A2E00] font-serif block font-medium">Quỹ Đào Tạo Môn Đồ Hóa</span>
-                      <span className="text-xs text-slate-500">Trang bị thế hệ tôi tớ Chúa</span>
+                      <span className="text-xs text-slate-600">Trang bị thế hệ tôi tớ Chúa</span>
                     </div>
                     <span className="text-xs font-mono text-[#D96C00] font-semibold shrink-0 ml-3">
                       IRS 501(c)(3)
@@ -522,7 +522,7 @@ export default function HomePage() {
                   <li className="py-3.5 flex items-center justify-between">
                     <div>
                       <span className="text-[#6A2E00] font-serif block font-medium">Quỹ Học Bổng & Giảng Viên</span>
-                      <span className="text-xs text-slate-500">Hỗ trợ học viên Trường Chúa Nhật</span>
+                      <span className="text-xs text-slate-600">Hỗ trợ học viên Trường Chúa Nhật</span>
                     </div>
                     <span className="text-xs font-mono text-[#D96C00] font-semibold shrink-0 ml-3">
                       IRS 501(c)(3)
@@ -531,7 +531,7 @@ export default function HomePage() {
                   <li className="py-3.5 flex items-center justify-between">
                     <div>
                       <span className="text-[#6A2E00] font-serif block font-medium">Quỹ In Ấn & Thư Viện Miễn Phí</span>
-                      <span className="text-xs text-slate-500">Phát hành sách & tài liệu bồi linh</span>
+                      <span className="text-xs text-slate-600">Phát hành sách & tài liệu bồi linh</span>
                     </div>
                     <span className="text-xs font-mono text-[#D96C00] font-semibold shrink-0 ml-3">
                       IRS 501(c)(3)
@@ -554,7 +554,7 @@ export default function HomePage() {
             <h2 className="font-scripture text-3xl sm:text-4xl font-bold text-[#6A2E00] [text-wrap:balance]">
               {bilingual("Bông Trái Thuộc Linh & Lời Chứng", "Spiritual Fruits & Testimonies")}
             </h2>
-            <p className="text-xs font-semibold text-[#9C3F00] font-serif">
+            <p className="text-xs font-bold text-[#6A2E00] font-serif">
               {bilingual(
                 "Ma-thi-ơ 7:16 • 'Nhờ trái của họ, các ngươi sẽ nhận biết họ'",
                 "Matthew 7:16 • 'By their fruit you will recognize them'"
@@ -587,7 +587,7 @@ export default function HomePage() {
                   </div>
                   <div>
                     <h3 className="font-scripture font-bold text-[#6A2E00] text-sm">{t.name}</h3>
-                    <p className="text-xs text-[#9C3F00] font-serif">{isEn ? t.roleEn : t.roleVi}</p>
+                    <p className="text-xs text-[#6A2E00] font-serif font-bold">{isEn ? t.roleEn : t.roleVi}</p>
                   </div>
                 </div>
               </ScrollReveal>

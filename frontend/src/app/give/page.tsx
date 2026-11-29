@@ -276,7 +276,7 @@ export default function GivePage() {
                           : "text-slate-600 hover:text-[#6A2E00]"
                       }`}
                     >
-                      <Sparkles className="w-3 h-3 text-[#FFF1E6]" />
+                      <Sparkles className={`w-3 h-3 ${frequency === "one_time" ? "text-white" : "text-[#D96C00]"}`} />
                       <span>{bilingual("Một Lần", "One-Time")}</span>
                     </button>
 
@@ -289,7 +289,7 @@ export default function GivePage() {
                           : "text-slate-600 hover:text-[#6A2E00]"
                       }`}
                     >
-                      <Calendar className="w-3 h-3 text-[#FFF1E6]" />
+                      <Calendar className={`w-3 h-3 ${frequency === "monthly" ? "text-white" : "text-[#D96C00]"}`} />
                       <span>{bilingual("Hằng Tháng", "Monthly")}</span>
                     </button>
                   </div>
@@ -343,7 +343,7 @@ export default function GivePage() {
                   </div>
 
                   {/* Subtle spiritual impact description */}
-                  <p className="text-[11px] text-[#9C3F00] font-serif italic text-left pl-1">
+                  <p className="text-[11px] text-[#6A2E00] font-serif font-bold italic text-left pl-1">
                     ✨ {getImpactDescription()}
                   </p>
                 </div>
@@ -412,7 +412,7 @@ export default function GivePage() {
                     <button
                       type="button"
                       onClick={() => setShowExtraDetails(!showExtraDetails)}
-                      className="text-[11px] text-[#D96C00] hover:text-[#9C3F00] flex items-center gap-1 font-serif font-medium transition-colors cursor-pointer py-0.5"
+                      className="text-xs font-bold text-[#D96C00] hover:text-[#9C3F00] flex items-center gap-1 font-serif transition-colors cursor-pointer py-0.5"
                     >
                       {showExtraDetails ? (
                         <>
@@ -456,7 +456,7 @@ export default function GivePage() {
 
                 {/* 5. Payment Methods */}
                 <div className="space-y-1.5 pt-0.5">
-                  <label className="text-xs font-serif font-bold uppercase tracking-wider text-[#9C3F00] block">
+                  <label className="text-xs font-serif font-bold uppercase tracking-wider text-[#6A2E00] block">
                     {bilingual("Phương Thức Thanh Toán", "Payment Method")}
                   </label>
 
@@ -470,7 +470,7 @@ export default function GivePage() {
                           : "bg-white border border-[#F2B277]/50 text-[#6A2E00] hover:bg-[#FFF5ED] hover:text-[#2B1200]"
                       }`}
                     >
-                      <CreditCard className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                      <CreditCard className={`w-3.5 h-3.5 shrink-0 ${activePaymentMethod === "card" ? "text-white" : "text-[#D96C00]"}`} />
                       <span>{bilingual("Thẻ / Stripe", "Card / Stripe")}</span>
                     </button>
 
@@ -483,7 +483,7 @@ export default function GivePage() {
                           : "bg-white border border-[#F2B277]/50 text-[#6A2E00] hover:bg-[#FFF5ED] hover:text-[#2B1200]"
                       }`}
                     >
-                      <Building className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                      <Building className={`w-3.5 h-3.5 shrink-0 ${activePaymentMethod === "bank" ? "text-white" : "text-[#D96C00]"}`} />
                       <span>{bilingual("Chase / Zelle", "Bank / Zelle")}</span>
                     </button>
 
@@ -496,7 +496,7 @@ export default function GivePage() {
                           : "bg-white border border-[#F2B277]/50 text-[#6A2E00] hover:bg-[#FFF5ED] hover:text-[#2B1200]"
                       }`}
                     >
-                      <QrCode className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                      <QrCode className={`w-3.5 h-3.5 shrink-0 ${activePaymentMethod === "qr" ? "text-white" : "text-[#D96C00]"}`} />
                       <span>{bilingual("VietQR", "VietQR Banking")}</span>
                     </button>
                   </div>
@@ -567,7 +567,7 @@ export default function GivePage() {
             <div className="rounded-2xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/50 p-4 sm:p-5 shadow-xl space-y-3 relative overflow-hidden text-[#2B1200]">
               <div className="border-b border-[#F2B277]/30 pb-2.5 flex items-start justify-between gap-3">
                 <div>
-                  <span className="text-[10px] font-bold text-[#9C3F00] uppercase tracking-widest font-serif block">
+                  <span className="text-xs font-bold text-[#6A2E00] uppercase tracking-widest font-serif block">
                     {bilingual("Mẫu Biên Nhận Khấu Trừ Thuế", "Tax-Deductible Receipt Preview")}
                   </span>
                   <h3 className="font-scripture text-base sm:text-lg font-bold text-[#6A2E00] mt-0.5">
@@ -582,26 +582,26 @@ export default function GivePage() {
               </div>
 
               {/* Dotted ledger details */}
-              <div className="space-y-1.5 text-xs text-slate-600 font-sans">
+              <div className="space-y-1.5 text-xs text-slate-700 font-sans">
                 <div className="flex justify-between py-0.5 border-b border-[#F2B277]/20">
-                  <span className="text-slate-500">{bilingual("Tổ chức thụ hưởng:", "Organization:")}</span>
+                  <span className="text-slate-600 font-medium">{bilingual("Tổ chức thụ hưởng:", "Organization:")}</span>
                   <span className="font-bold text-[#6A2E00]">Spiritual Advance Ministry</span>
                 </div>
 
                 <div className="flex justify-between py-0.5 border-b border-[#F2B277]/20">
-                  <span className="text-slate-500">{bilingual("Mã số thuế IRS (EIN):", "IRS EIN Number:")}</span>
+                  <span className="text-slate-600 font-medium">{bilingual("Mã số thuế IRS (EIN):", "IRS EIN Number:")}</span>
                   <span className="font-mono font-bold text-[#D96C00]">88-3492810</span>
                 </div>
 
                 <div className="flex justify-between py-0.5 border-b border-[#F2B277]/20">
-                  <span className="text-slate-500">{bilingual("Người dâng hiến:", "Donor Name:")}</span>
+                  <span className="text-slate-600 font-medium">{bilingual("Người dâng hiến:", "Donor Name:")}</span>
                   <span className="font-bold text-[#6A2E00] truncate max-w-[180px]">
                     {isAnonymous ? (isEn ? "Anonymous" : "Ẩn Danh") : donorName || (isEn ? "Your Full Name" : "Họ và tên của bạn")}
                   </span>
                 </div>
 
                 <div className="flex justify-between py-0.5 border-b border-[#F2B277]/20">
-                  <span className="text-slate-500">{bilingual("Quỹ mục đích:", "Designated Fund:")}</span>
+                  <span className="text-slate-600 font-medium">{bilingual("Quỹ mục đích:", "Designated Fund:")}</span>
                   <span className="font-bold text-[#D96C00] truncate max-w-[180px]">{isEn ? fundDetails[fund]?.nameEn : fundDetails[fund]?.nameVi}</span>
                 </div>
 

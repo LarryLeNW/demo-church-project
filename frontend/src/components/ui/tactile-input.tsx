@@ -44,7 +44,7 @@ export const TactileInput: React.FC<TactileInputProps> = ({
           "w-full px-4 py-3 min-h-[48px] text-base sm:text-sm rounded-xl transition-all duration-200 shadow-xs",
           isGlass
             ? "bg-white/10 text-white border border-white/20 placeholder:text-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 focus:bg-white/15"
-            : "bg-white text-slate-900 border border-amber-200/90 placeholder:text-slate-500 focus:outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-500/20",
+            : "bg-white text-[#2B1200] border border-[#F2B277]/50 placeholder:text-slate-500 focus:outline-none focus:border-[#D96C00] focus:ring-2 focus:ring-[#D96C00]/20",
           error && "border-rose-400 focus:border-rose-500 focus:ring-rose-400/20",
           className,
         )}

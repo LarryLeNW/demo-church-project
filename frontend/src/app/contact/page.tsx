@@ -52,7 +52,7 @@ export default function ContactPage() {
               { label: bilingual("Liên Hệ & Cầu Thay", "Contact & Prayer Requests") },
             ]}
           />
-          <span className="text-xs text-[#9C3F00] font-serif italic hidden sm:inline">
+          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
             {bilingual("Dallas Main Campus (Hoa Kỳ) & Văn phòng Việt Nam", "Dallas Main Campus (USA) & Vietnam Office")}
           </span>
         </div>
@@ -64,7 +64,7 @@ export default function ContactPage() {
           {/* CỘT TRÁI (5 cols): Bright Warm Frosted Glass Directory */}
           <div className="lg:col-span-5 rounded-3xl sm:rounded-[40px] bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 p-5 sm:p-8 text-[#2B1200] space-y-6 sm:space-y-7 shadow-xl animate-fade-up">
             <div className="border-b border-[#F2B277]/30 pb-4">
-              <span className="text-xs font-bold text-[#9C3F00] uppercase tracking-widest font-serif block">
+              <span className="text-xs font-bold text-[#6A2E00] uppercase tracking-widest font-serif block">
                 {bilingual("Trụ Sở & Kênh Liên Lạc", "Official Presence & Contact")}
               </span>
               <h2 className="font-scripture text-2xl font-bold text-[#6A2E00] mt-1">
@@ -82,7 +82,7 @@ export default function ContactPage() {
                   <span className="font-bold text-[#6A2E00] block font-serif text-sm">
                     {bilingual("Trụ sở Dallas (USA):", "Dallas Headquarters:")}
                   </span>
-                  <span className="text-slate-600">Dallas Main Campus, Texas, United States</span>
+                  <span className="text-slate-700">Dallas Main Campus, Texas, United States</span>
                 </div>
               </div>
 
@@ -95,7 +95,7 @@ export default function ContactPage() {
                   <span className="font-bold text-[#6A2E00] block font-serif text-sm">
                     {bilingual("Văn phòng kết nối Việt Nam:", "Vietnam Office:")}
                   </span>
-                  <span className="text-slate-600">TP. Hồ Chí Minh & mạng lưới mục vụ toàn quốc</span>
+                  <span className="text-slate-700">TP. Hồ Chí Minh & mạng lưới mục vụ toàn quốc</span>
                 </div>
               </div>
 
@@ -108,7 +108,7 @@ export default function ContactPage() {
                   <span className="font-bold text-[#6A2E00] block font-serif text-sm">
                     {bilingual("Hotline Mục Vụ:", "Pastoral Care Hotline:")}
                   </span>
-                  <span className="text-[#D96C00] font-mono font-bold">+1 (214) 555-SAM1 / +84 (028) 3888-SAM</span>
+                  <span className="text-[#6A2E00] font-mono font-bold">+1 (214) 555-SAM1 / +84 (028) 3888-SAM</span>
                 </div>
               </div>
 
@@ -134,7 +134,7 @@ export default function ContactPage() {
                   <span className="font-bold text-[#6A2E00] block font-serif text-sm">
                     {bilingual("Giờ làm việc & Tương giao:", "Ministry Hours:")}
                   </span>
-                  <span className="text-slate-600">Thứ Hai – Thứ Bảy: 8:00 AM – 6:00 PM (CST)</span>
+                  <span className="text-slate-700">Thứ Hai – Thứ Bảy: 8:00 AM – 6:00 PM (CST)</span>
                 </div>
               </div>
             </div>
@@ -171,7 +171,7 @@ export default function ContactPage() {
                 className={`w-full py-2.5 px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-serif font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none text-center ${
                   activeTab === "general"
                     ? "bg-[#D96C00] text-white shadow-md"
-                    : "text-slate-600 hover:text-[#6A2E00] hover:bg-white"
+                    : "text-[#6A2E00] font-bold hover:text-[#2B1200] hover:bg-white"
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -188,7 +188,7 @@ export default function ContactPage() {
                 className={`w-full py-2.5 px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-serif font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none text-center ${
                   activeTab === "prayer"
                     ? "bg-[#D96C00] text-white shadow-md"
-                    : "text-slate-600 hover:text-[#6A2E00] hover:bg-white"
+                    : "text-[#6A2E00] font-bold hover:text-[#2B1200] hover:bg-white"
                 }`}
               >
                 <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -205,7 +205,7 @@ export default function ContactPage() {
                 className={`w-full py-2.5 px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-serif font-bold transition-colors duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer select-none text-center ${
                   activeTab === "partner"
                     ? "bg-[#D96C00] text-white shadow-md"
-                    : "text-slate-600 hover:text-[#6A2E00] hover:bg-white"
+                    : "text-[#6A2E00] font-bold hover:text-[#2B1200] hover:bg-white"
                 }`}
               >
                 <Handshake className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -311,7 +311,7 @@ export default function ContactPage() {
                           )
                         : bilingual("Nội dung chi tiết...", "Details...")
                     }
-                    className="w-full px-4 py-3 text-xs bg-white text-[#2B1200] rounded-2xl border border-[#F2B277]/50 placeholder:text-slate-400 focus:outline-none focus:border-[#D96C00] focus:ring-1 focus:ring-[#D96C00]/40 min-h-[120px]"
+                    className="w-full px-4 py-3 text-xs bg-white text-[#2B1200] rounded-2xl border border-[#F2B277]/50 placeholder:text-slate-500 focus:outline-none focus:border-[#D96C00] focus:ring-1 focus:ring-[#D96C00]/40 min-h-[120px]"
                     required
                   />
                 </div>

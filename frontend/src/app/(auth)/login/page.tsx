@@ -86,9 +86,9 @@ export default function LoginPage() {
       <header className="w-full max-w-md mx-auto flex items-center justify-between pb-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6A2E00] hover:text-[#D96C00] p-2 -ml-2 rounded-lg transition-colors drop-shadow-xs"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 text-xs font-semibold text-[#6A2E00] hover:bg-white shadow-2xs transition-all"
         >
-          <ArrowLeft className="w-4 h-4 text-[#D96C00]" />
+          <ArrowLeft className="w-3.5 h-3.5 text-[#D96C00]" />
           <span>{bilingual("Trang chủ", "Home")}</span>
         </Link>
         <button
@@ -179,7 +179,7 @@ export default function LoginPage() {
 
           {/* Quick Demo Login */}
           <div className="pt-4 border-t border-[#F2B277]/30 space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#9C3F00] text-center font-serif">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#6A2E00] text-center font-serif">
               {bilingual("Tài Khoản Quản Trị Demo", "Demo Admin Account")}
             </div>
             <div>
@@ -190,7 +190,7 @@ export default function LoginPage() {
                 className="w-full py-2.5 px-4 text-xs font-semibold rounded-xl bg-[#FFF1E6] text-[#6A2E00] border border-[#F2B277]/50 hover:bg-[#FCE2CE] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-2xs"
               >
                 <ShieldCheck className="w-4 h-4 text-[#D96C00] shrink-0" />
-                <span>Admin (Ban Quản Trị Hệ Thống)</span>
+                <span className="font-bold text-[#6A2E00]">Admin (Ban Quản Trị Hệ Thống)</span>
               </button>
             </div>
           </div>

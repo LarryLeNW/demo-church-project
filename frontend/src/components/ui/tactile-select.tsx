@@ -139,21 +139,21 @@ export const TactileSelect = forwardRef<HTMLSelectElement, TactileSelectProps>(
 
     const variantClasses = {
       default:
-        "bg-white text-slate-900 border border-amber-200/90 shadow-2xs focus:border-primary-600 focus:ring-2 focus:ring-primary-500/20",
+        "bg-white text-[#2B1200] border border-[#F2B277]/50 shadow-2xs focus:border-[#D96C00] focus:ring-2 focus:ring-[#D96C00]/20",
       parchment:
-        "bg-[#FBF9F5] text-slate-900 border border-amber-200/90 shadow-2xs focus:border-primary-600 focus:ring-2 focus:ring-primary-500/20",
+        "bg-[#FFF9F3] text-[#2B1200] border border-[#F2B277]/50 shadow-2xs focus:border-[#D96C00] focus:ring-2 focus:ring-[#D96C00]/20",
       subtle:
-        "bg-amber-50/70 text-slate-800 border border-amber-200/80 hover:bg-amber-100/50 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20",
+        "bg-[#FFF5ED] text-[#6A2E00] border border-[#F2B277]/50 hover:bg-[#FCE2CE] focus:border-[#D96C00] focus:ring-2 focus:ring-[#D96C00]/20",
       ghost:
-        "bg-transparent text-slate-800 border border-transparent hover:bg-amber-100/40 focus:bg-white focus:border-amber-300 focus:ring-2 focus:ring-amber-500/20",
+        "bg-transparent text-[#2B1200] border border-transparent hover:bg-[#FFF5ED] focus:bg-white focus:border-[#D96C00] focus:ring-2 focus:ring-[#D96C00]/20",
       dark:
         "bg-indigo-950/80 text-amber-100 border border-amber-400/30 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20",
     };
 
     const caretColorClasses = {
-      default: "text-amber-800",
-      parchment: "text-amber-800",
-      subtle: "text-amber-900",
+      default: "text-[#D96C00]",
+      parchment: "text-[#D96C00]",
+      subtle: "text-[#D96C00]",
       ghost: "text-slate-600",
       dark: "text-amber-300",
     };
