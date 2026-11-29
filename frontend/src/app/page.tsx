@@ -116,35 +116,35 @@ export default function HomePage() {
       {/* ========================================================================= */}
       {/* 1. HERO BANNER: VIDEO CHUYỂN ĐỘNG & BỐ CỤC KHUNG VÒM THÁNH ĐƯỜNG          */}
       {/* ========================================================================= */}
-      <section className="relative overflow-hidden w-full bg-gradient-to-b from-[#FFF5ED] via-[#FFF1E6] to-[#FFF5ED] py-12 sm:py-20 text-[#2B1200] shadow-md border-b border-[#F2B277]/30">
+      <section className="relative overflow-hidden w-full bg-[#200B00] py-12 sm:py-20 text-white shadow-xl">
         <video
           autoPlay
           loop
           muted
           playsInline
           poster="/hero-potter-bg.jpg"
-          className="absolute inset-0 w-full h-full object-cover opacity-15 mix-blend-multiply pointer-events-none scale-102 transition-opacity duration-700"
+          className="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none scale-102 transition-opacity duration-700"
         >
           <source src="/hero-potter-video.mp4" type="video/mp4" />
         </video>
 
-        <div className="absolute inset-0 bg-gradient-to-r from-[#FFF5ED]/95 via-[#FFF1E6]/80 to-[#FFF5ED]/95 pointer-events-none" />
-        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#FFF5ED] via-[#FFF5ED]/60 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#200B00]/80 via-[#200B00]/40 to-[#120500]/60 pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#200B00]/90 via-[#200B00]/30 to-transparent pointer-events-none" />
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">
             {/* Cột trái: Tuyên ngôn sứ mạng */}
             <div className="lg:col-span-7 space-y-6 text-left">
               <ScrollReveal variant="reveal-text" delay={50}>
-                <p className="text-xs font-bold uppercase tracking-widest text-[#9C3F00] font-serif flex items-center gap-2 bg-white/80 px-3.5 py-1 rounded-full border border-[#F2B277]/50 w-fit shadow-xs">
-                  <Sparkles className="w-3.5 h-3.5 text-[#D96C00] shrink-0" />
+                <p className="text-xs font-bold uppercase tracking-widest text-[#F2B277] font-serif flex items-center gap-2 drop-shadow-sm">
+                  <Sparkles className="w-3.5 h-3.5 text-[#F2B277] shrink-0" />
                   <span>{bilingual("Tận Hiến Trang Bị Môn Đồ Chúa", "Equipping Servants of Christ")}</span>
                 </p>
               </ScrollReveal>
 
               <div className="space-y-3">
                 <ScrollReveal variant="slide-up" delay={120}>
-                  <h1 className="font-scripture text-3xl sm:text-5xl lg:text-6xl font-black text-[#6A2E00] tracking-tight leading-[1.12] [text-wrap:balance]">
+                  <h1 className="font-scripture text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1] [text-wrap:balance] drop-shadow-md">
                     {bilingual(
                       "Vun Trồng Tôi Tớ Chúa & Nâng Tầm Môn Đồ Hóa",
                       "Cultivating Servants & Elevating Discipleship"
@@ -152,7 +152,7 @@ export default function HomePage() {
                   </h1>
                 </ScrollReveal>
                 <ScrollReveal variant="slide-up" delay={200}>
-                  <p className="font-serif text-lg sm:text-xl font-bold text-[#D96C00] tracking-wide">
+                  <p className="font-serif text-lg sm:text-xl font-bold text-[#F2B277] tracking-wide drop-shadow-sm">
                     Spiritual Advance Ministry (SAM)
                   </p>
                 </ScrollReveal>
@@ -160,14 +160,14 @@ export default function HomePage() {
 
               {/* Tuyên ngôn sứ mạng với viền kẻ thanh */}
               <ScrollReveal variant="slide-right" delay={280}>
-                <div className="border-l-4 border-[#D96C00] bg-white/90 backdrop-blur-md p-4 sm:p-5 rounded-r-2xl border-y border-r border-[#F2B277]/40 shadow-sm space-y-2">
-                  <p className="text-sm sm:text-base text-[#6A2E00] leading-relaxed font-serif italic [text-wrap:pretty]">
+                <div className="border-l-4 border-[#D96C00] bg-black/45 backdrop-blur-md p-4 sm:p-5 rounded-r-2xl border-y border-r border-white/15 shadow-sm space-y-2 text-white">
+                  <p className="text-sm sm:text-base text-slate-100 leading-relaxed font-serif italic [text-wrap:pretty]">
                     {bilingual(
                       '"Chúng tôi hiện diện để vun trồng, nâng tầm và trang bị cho các tôi tớ Chúa nhằm đem mọi người đến gần Đức Chúa Trời và trở nên những người phục sự trung tín của Ngài."',
                       '"We exist to cultivate, elevate, and equip the servants of God to bring people closer to God and to be His faithful servants."'
                     )}
                   </p>
-                  <span className="text-xs text-[#9C3F00] font-sans block font-semibold">
+                  <span className="text-xs text-amber-200/90 font-sans block font-semibold">
                     {bilingual("Dallas, Texas • Phục sự cộng đồng Cơ Đốc", "Dallas, Texas • Serving Christian Ministries")}
                   </span>
                 </div>
@@ -177,8 +177,8 @@ export default function HomePage() {
             {/* Cột phải: Khung Vòm Thánh Đường (Cathedral Arch) - Ẩn trên mobile theo yêu cầu, chỉ hiện trên màn hình lớn */}
             <div className="hidden lg:flex lg:col-span-5 justify-center lg:justify-end">
               <div className="relative w-full max-w-[280px] xs:max-w-xs sm:max-w-sm">
-                <div className="rounded-t-[140px] rounded-b-3xl border-2 border-[#D96C00]/40 bg-white/95 backdrop-blur-md p-3 shadow-xl overflow-hidden">
-                  <div className="relative aspect-[3/4] w-full rounded-t-[128px] rounded-b-2xl overflow-hidden bg-[#FFF5ED]">
+                <div className="rounded-t-[140px] rounded-b-3xl border-2 border-[#D96C00]/80 bg-black/40 backdrop-blur-md p-3 shadow-2xl overflow-hidden">
+                  <div className="relative aspect-[3/4] w-full rounded-t-[128px] rounded-b-2xl overflow-hidden bg-slate-900">
                     <Image
                       src="/people/instructor-1.jpg"
                       alt="Chủ tịch Tabitha Nguyen - Spiritual Advance Ministry"
@@ -187,9 +187,9 @@ export default function HomePage() {
                       priority
                       className="object-cover object-top"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#6A2E00]/80 via-[#6A2E00]/20 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#200B00]/80 via-[#200B00]/20 to-transparent" />
 
-                    <div className="absolute bottom-0 inset-x-0 p-5 pb-6 text-white space-y-1 text-left bg-gradient-to-t from-[#6A2E00]/95 via-[#6A2E00]/40 to-transparent">
+                    <div className="absolute bottom-0 inset-x-0 p-5 pb-6 text-white space-y-1 text-left bg-gradient-to-t from-[#200B00]/95 via-[#200B00]/40 to-transparent">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#F2B277] block font-serif">
                         {bilingual("Chủ Tịch Sáng Lập", "Founding President")}
                       </span>
