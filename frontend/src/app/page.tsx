@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { PublicHeader } from "@/components/public-header";
@@ -20,6 +20,32 @@ import {
 
 export default function HomePage() {
   const { isEn, bilingual } = useLanguage();
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const vid = heroVideoRef.current;
+    if (!vid) return;
+
+    // Fix triệt để lỗi mobile (đặc biệt iOS Safari & Android Chrome):
+    // Phải thiết lập trực tiếp các thuộc tính DOM để vượt qua cơ chế chặn autoplay của mobile
+    vid.muted = true;
+    vid.defaultMuted = true;
+    vid.playsInline = true;
+    vid.controls = false;
+    vid.setAttribute("playsinline", "true");
+    vid.setAttribute("webkit-playsinline", "true");
+    vid.setAttribute("x5-playsinline", "true");
+    vid.setAttribute("x5-video-player-type", "h5");
+    vid.setAttribute("x5-video-player-fullscreen", "false");
+
+    const playPromise = vid.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        // Nếu mobile ở chế độ tiết kiệm pin (Low Power Mode) chặn autoplay,
+        // video sẽ giữ nguyên ảnh poster tĩnh, tuyệt đối không hiện nút play hay bật popup controls
+      });
+    }
+  }, []);
 
   const partnerLogos = [
     { name: "Dallas Theological Alliance", src: "/partners/partner-1.svg" },
@@ -117,19 +143,29 @@ export default function HomePage() {
       {/* 1. HERO BANNER: VIDEO CHUYỂN ĐỘNG & BỐ CỤC KHUNG VÒM THÁNH ĐƯỜNG          */}
       {/* ========================================================================= */}
       <section className="relative overflow-hidden w-full bg-[#200B00] py-12 sm:py-20 text-white shadow-xl">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          poster="/hero-potter-bg.jpg"
-          className="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none scale-102 transition-opacity duration-700"
-        >
-          <source src="/hero-potter-video.mp4" type="video/mp4" />
-        </video>
+        {/* Lớp Video Background: Che chắn tuyệt đối không cho phép click/touch hay hiện controls trên mobile */}
+        <div className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0" aria-hidden="true">
+          <video
+            ref={heroVideoRef}
+            autoPlay
+            loop
+            muted
+            playsInline
+            controls={false}
+            preload="auto"
+            disablePictureInPicture
+            disableRemotePlayback
+            poster="/hero-potter-bg.jpg"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="bg-video absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none select-none scale-102 transition-opacity duration-700"
+          >
+            <source src="/hero-potter-video.mp4" type="video/mp4" />
+          </video>
+        </div>
 
-        <div className="absolute inset-0 bg-gradient-to-r from-[#200B00]/80 via-[#200B00]/40 to-[#120500]/60 pointer-events-none" />
-        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#200B00]/90 via-[#200B00]/30 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#200B00]/80 via-[#200B00]/40 to-[#120500]/60 pointer-events-none z-[1]" />
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#200B00]/90 via-[#200B00]/30 to-transparent pointer-events-none z-[1]" />
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">

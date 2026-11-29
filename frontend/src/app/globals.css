@@ -379,3 +379,17 @@ button, input, select, textarea, .font-sans {
   }
 }
 
+/* Triệt tiêu hoàn toàn controls và nút bấm video native trên mobile Safari/WebKit/Chrome */
+video.bg-video::-webkit-media-controls,
+video.bg-video::-webkit-media-controls-enclosure,
+video.bg-video::-webkit-media-controls-panel,
+video.bg-video::-webkit-media-controls-overlay-play-button,
+video.bg-video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+
