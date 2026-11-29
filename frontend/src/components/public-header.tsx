@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -28,6 +28,48 @@ export function PublicHeader() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+
+  // Desktop Nav sliding underline (đường kẻ active trượt mượt mà giữa các menu link)
+  const navContainerRef = useRef<HTMLElement>(null);
+  const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
+  const [navIndicator, setNavIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  useEffect(() => {
+    const updateNavIndicator = () => {
+      const targetHref = hoveredHref || pathname;
+      const targetEl = navLinkRefs.current[targetHref];
+      const containerEl = navContainerRef.current;
+      if (!targetEl || !containerEl) {
+        if (!hoveredHref) {
+          setNavIndicator((prev) => ({ ...prev, ready: false }));
+        }
+        return;
+      }
+
+      const containerRect = containerEl.getBoundingClientRect();
+      const elRect = targetEl.getBoundingClientRect();
+
+      setNavIndicator({
+        left: elRect.left - containerRect.left,
+        width: elRect.width,
+        ready: true,
+      });
+    };
+
+    updateNavIndicator();
+    const timer = setTimeout(updateNavIndicator, 40);
+
+    window.addEventListener("resize", updateNavIndicator);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", updateNavIndicator);
+    };
+  }, [pathname, hoveredHref, isEn]);
 
   useEffect(() => {
     setMounted(true);
@@ -95,16 +137,26 @@ export function PublicHeader() {
         </Link>
 
         {/* Center: Desktop Nav Links (Chữ to rõ ràng hơn, độ đậm chuẩn phong cách Thánh Khiết) */}
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-7 shrink min-w-0">
+        <nav
+          ref={navContainerRef}
+          onMouseLeave={() => setHoveredHref(null)}
+          className="hidden lg:flex items-center gap-5 xl:gap-7 shrink min-w-0 relative py-1"
+        >
           {navItems.map((item) => {
             const isActive = pathname === item.href;
+            const isHovered = hoveredHref === item.href;
             return (
               <Link
                 key={item.href}
+                ref={(el) => {
+                  navLinkRefs.current[item.href] = el;
+                }}
                 href={item.href}
-                className={`py-2 text-[14px] xl:text-[15px] tracking-normal whitespace-nowrap font-serif transition-all duration-200 ${
-                  isActive
-                    ? "text-[#D96C00] font-bold opacity-100 border-b-2 border-[#D96C00] -mb-[2px]"
+                onMouseEnter={() => setHoveredHref(item.href)}
+                onClick={() => setHoveredHref(null)}
+                className={`py-2 text-[14px] xl:text-[15px] tracking-normal whitespace-nowrap font-serif transition-colors duration-200 relative ${
+                  isActive || isHovered
+                    ? "text-[#D96C00] font-bold opacity-100"
                     : "text-[#6A2E00]/80 font-semibold opacity-90 hover:opacity-100 hover:text-[#D96C00]"
                 }`}
               >
@@ -112,6 +164,18 @@ export function PublicHeader() {
               </Link>
             );
           })}
+
+          {/* Đường kẻ trượt active mượt mà theo yêu cầu người dùng */}
+          <span
+            aria-hidden="true"
+            className={`absolute bottom-0 h-0.5 bg-[#D96C00] rounded-full pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] shadow-[0_1px_4px_rgba(217,108,0,0.35)] ${
+              navIndicator.ready ? "opacity-100" : "opacity-0"
+            }`}
+            style={{
+              left: `${navIndicator.left}px`,
+              width: `${navIndicator.width}px`,
+            }}
+          />
         </nav>
 
         {/* Right: Actions */}

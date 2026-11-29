@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
@@ -32,6 +32,42 @@ export default function LibraryPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [playingVideo, setPlayingVideo] = useState<{ title: string; speaker: string; duration: string } | null>(null);
   const [readingBook, setReadingBook] = useState<{ title: string; author: string; pages: number } | null>(null);
+
+  // Đường kẻ active trượt mượt mà giữa các tab
+  const tabsContainerRef = useRef<HTMLDivElement>(null);
+  const booksTabRef = useRef<HTMLButtonElement>(null);
+  const videosTabRef = useRef<HTMLButtonElement>(null);
+  const [activeUnderline, setActiveUnderline] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  useEffect(() => {
+    const updateUnderline = () => {
+      const activeEl = activeTab === "books" ? booksTabRef.current : videosTabRef.current;
+      const containerEl = tabsContainerRef.current;
+      if (!activeEl || !containerEl) return;
+
+      const containerRect = containerEl.getBoundingClientRect();
+      const elRect = activeEl.getBoundingClientRect();
+
+      setActiveUnderline({
+        left: elRect.left - containerRect.left,
+        width: elRect.width,
+        ready: true,
+      });
+    };
+
+    updateUnderline();
+    const timer = setTimeout(updateUnderline, 50);
+
+    window.addEventListener("resize", updateUnderline);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", updateUnderline);
+    };
+  }, [activeTab, isEn]);
 
   const categories = [
     { id: "all", labelVi: "Tất Cả Chủ Đề", labelEn: "All Topics" },
@@ -190,22 +226,23 @@ export default function LibraryPage() {
         {/* ============================================================== */}
         <section className="bg-white/90 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-[#F2B277]/40 p-4 sm:p-5 shadow-xl space-y-4 animate-fade-up text-[#2B1200]">
           {/* Hàng 1: Tabs Điều Hướng & Ô Tìm Kiếm */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-[#F2B277]/25">
-            {/* Tabs Thánh Đường: Đường Kẻ Vàng Kim Cổ Điển */}
-            <div className="flex items-center gap-6 sm:gap-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#F2B277]/40 pb-0">
+            {/* Tabs Thánh Đường: Đường Kẻ Vàng Kim Trượt Mượt Mà */}
+            <div ref={tabsContainerRef} className="relative flex items-center gap-6 sm:gap-8">
               <button
+                ref={booksTabRef}
                 type="button"
                 onClick={() => setActiveTab("books")}
-                className={`pb-2.5 text-sm sm:text-base font-serif flex items-center gap-2 transition-all relative cursor-pointer ${
+                className={`pb-3 pt-1 text-sm sm:text-base font-serif flex items-center gap-2 transition-colors duration-200 relative cursor-pointer ${
                   activeTab === "books"
-                    ? "text-[#D96C00] font-bold border-b-2 border-[#D96C00] -mb-[13px]"
+                    ? "text-[#D96C00] font-bold"
                     : "text-[#6A2E00] hover:text-[#D96C00] font-semibold"
                 }`}
               >
                 <FileText className="w-4 h-4 text-[#D96C00] shrink-0" />
                 <span>{bilingual("Sách Bồi Linh", "Study Books")}</span>
                 <span
-                  className={`text-[11px] px-2 py-0.5 rounded-md font-mono font-bold ${
+                  className={`text-[11px] px-2 py-0.5 rounded-md font-mono font-bold transition-colors duration-200 ${
                     activeTab === "books"
                       ? "bg-[#D96C00]/15 text-[#D96C00] border border-[#D96C00]/30"
                       : "bg-[#FFF1E6] text-[#6A2E00] border border-[#F2B277]/50"
@@ -216,18 +253,19 @@ export default function LibraryPage() {
               </button>
 
               <button
+                ref={videosTabRef}
                 type="button"
                 onClick={() => setActiveTab("videos")}
-                className={`pb-2.5 text-sm sm:text-base font-serif flex items-center gap-2 transition-all relative cursor-pointer ${
+                className={`pb-3 pt-1 text-sm sm:text-base font-serif flex items-center gap-2 transition-colors duration-200 relative cursor-pointer ${
                   activeTab === "videos"
-                    ? "text-[#D96C00] font-bold border-b-2 border-[#D96C00] -mb-[13px]"
+                    ? "text-[#D96C00] font-bold"
                     : "text-[#6A2E00] hover:text-[#D96C00] font-semibold"
                 }`}
               >
                 <Video className="w-4 h-4 text-[#D96C00] shrink-0" />
                 <span>{bilingual("Video Bài Giảng", "Video Sermons")}</span>
                 <span
-                  className={`text-[11px] px-2 py-0.5 rounded-md font-mono font-bold ${
+                  className={`text-[11px] px-2 py-0.5 rounded-md font-mono font-bold transition-colors duration-200 ${
                     activeTab === "videos"
                       ? "bg-[#D96C00]/15 text-[#D96C00] border border-[#D96C00]/30"
                       : "bg-[#FFF1E6] text-[#6A2E00] border border-[#F2B277]/50"
@@ -236,10 +274,22 @@ export default function LibraryPage() {
                   {videos.length}
                 </span>
               </button>
+
+              {/* Đường kẻ trượt active mượt mà chuyển động giữa các tab */}
+              <span
+                aria-hidden="true"
+                className={`absolute -bottom-[1px] h-[2.5px] bg-[#D96C00] rounded-full pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] shadow-[0_1px_6px_rgba(217,108,0,0.45)] ${
+                  activeUnderline.ready ? "opacity-100" : "opacity-0"
+                }`}
+                style={{
+                  left: `${activeUnderline.left}px`,
+                  width: `${activeUnderline.width}px`,
+                }}
+              />
             </div>
 
             {/* Ô Tìm Kiếm Kính Tối Thanh Nhã */}
-            <div className="relative w-full sm:w-72">
+            <div className="relative w-full sm:w-72 pb-2">
               <Search className="w-4 h-4 text-[#D96C00] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
