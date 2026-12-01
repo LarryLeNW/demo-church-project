@@ -10,6 +10,7 @@ import { TactileInput } from "@/components/ui/tactile-input";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { ApiError } from "@/lib/api/client";
 import { FixedWorldMapBackground } from "@/components/fixed-world-map-background";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { ArrowLeft, ArrowRight, Church, Globe } from "lucide-react";
 
 export default function RegisterPage() {
@@ -185,6 +186,22 @@ export default function RegisterPage() {
               </span>
             </TactileButton>
           </form>
+
+          <div className="relative flex items-center py-0.5">
+            <span className="flex-grow border-t border-[#F2B277]/40" />
+            <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#9C3F00]/80 font-serif">
+              {bilingual("Hoặc đăng ký nhanh", "Or quick sign up")}
+            </span>
+            <span className="flex-grow border-t border-[#F2B277]/40" />
+          </div>
+
+          <GoogleSignInButton
+            disabled={loading}
+            labelVi="Đăng ký bằng Google"
+            labelEn="Sign up with Google"
+            onSuccess={() => router.push("/dashboard")}
+            onError={(msg) => setErrorMsg(msg || null)}
+          />
 
           <div className="text-center pt-2 text-xs text-slate-600">
             <span>{bilingual("Đã có tài khoản? ", "Already have an account? ")}</span>

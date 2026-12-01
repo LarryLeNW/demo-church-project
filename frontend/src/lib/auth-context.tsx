@@ -13,6 +13,8 @@ export interface User {
   phone: string | null;
   role: Role;
   avatarUrl: string | null;
+  googleId?: string | null;
+  authProvider?: string;
   campusId: string | null;
   isActive: boolean;
   lastLoginAt: string | null;
@@ -25,11 +27,18 @@ interface AuthResponse {
   tokens: StoredTokens;
 }
 
+export interface GoogleLoginPayload {
+  idToken?: string;
+  code?: string;
+  accessToken?: string;
+}
+
 interface AuthContextType {
   user: User | null;
   tokens: StoredTokens | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<User>;
+  loginWithGoogle: (payload: GoogleLoginPayload) => Promise<User>;
   register: (data: { email: string; password: string; fullName: string; phone?: string }) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -91,6 +100,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const loginWithGoogle = async (payload: GoogleLoginPayload) => {
+    setIsLoading(true);
+    try {
+      const res = await apiFetch<AuthResponse>("/auth/google", {
+        method: "POST",
+        body: payload,
+        auth: false,
+      });
+      setTokens(res.tokens);
+      setTokensState(res.tokens);
+      setUser(res.user);
+      return res.user;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const register = async (data: { email: string; password: string; fullName: string; phone?: string }) => {
     setIsLoading(true);
     try {
@@ -127,6 +153,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         tokens,
         isLoading,
         login,
+        loginWithGoogle,
         register,
         logout,
         refreshUser: fetchProfile,

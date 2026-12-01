@@ -18,6 +18,7 @@ import { Public } from '../common/decorators/public.decorator.js';
 import { User } from '../users/entities/user.entity.js';
 import { AuthService } from './auth.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { GoogleLoginDto } from './dto/google-login.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenDto } from './dto/refresh.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -42,6 +43,23 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Đăng nhập thành công, trả về user và tokens' })
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Public()
+  @Get('google/config')
+  @ApiOperation({ summary: 'Kiểm tra cấu hình đăng nhập Google OAuth cho frontend' })
+  @ApiResponse({ status: 200, description: 'Trạng thái bật/tắt Google OAuth và clientId công khai' })
+  googleConfig() {
+    return this.authService.getGoogleAuthConfig();
+  }
+
+  @Public()
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Đăng nhập hoặc tự động đăng ký bằng tài khoản Google' })
+  @ApiResponse({ status: 200, description: 'Xác thực Google thành công, trả về user và tokens' })
+  googleLogin(@Body() dto: GoogleLoginDto) {
+    return this.authService.googleLogin(dto);
   }
 
   @Public()

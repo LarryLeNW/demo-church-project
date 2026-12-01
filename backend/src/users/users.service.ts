@@ -15,10 +15,13 @@ export class UsersService {
 
   async create(data: {
     email: string;
-    passwordHash: string;
+    passwordHash: string | null;
     fullName: string;
     phone?: string | null;
     role?: Role;
+    googleId?: string | null;
+    authProvider?: string;
+    avatarUrl?: string | null;
   }): Promise<User> {
     const user = this.userRepository.create({
       email: data.email.toLowerCase().trim(),
@@ -26,6 +29,9 @@ export class UsersService {
       fullName: data.fullName.trim(),
       phone: data.phone?.trim() ?? null,
       role: data.role ?? Role.Member,
+      googleId: data.googleId ?? null,
+      authProvider: data.authProvider ?? 'local',
+      avatarUrl: data.avatarUrl ?? null,
     });
     return this.userRepository.save(user);
   }
@@ -40,6 +46,28 @@ export class UsersService {
   async findByEmail(email: string): Promise<User | null> {
     return this.userRepository.findOne({
       where: { email: email.toLowerCase().trim() },
+    });
+  }
+
+  async findByGoogleIdOrEmail(googleId: string, email: string): Promise<User | null> {
+    return this.userRepository
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.googleId = :googleId OR LOWER(user.email) = :email', {
+        googleId,
+        email: email.toLowerCase().trim(),
+      })
+      .getOne();
+  }
+
+  async linkGoogleAccount(
+    id: string,
+    data: { googleId: string; avatarUrl?: string | null; hasLocalPassword: boolean; currentAvatarUrl: string | null },
+  ): Promise<void> {
+    await this.userRepository.update(id, {
+      googleId: data.googleId,
+      authProvider: data.hasLocalPassword ? 'hybrid' : 'google',
+      ...(data.avatarUrl && !data.currentAvatarUrl ? { avatarUrl: data.avatarUrl } : {}),
     });
   }
 

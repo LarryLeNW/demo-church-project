@@ -18,15 +18,25 @@ export class User {
   @Column({ type: 'varchar', length: 190 })
   email: string;
 
-  /** bcrypt hash; không bao giờ select mặc định và không serialize trả về client. */
+  /** bcrypt hash; nullable đối với tài khoản chỉ đăng nhập bằng Google OAuth. */
   @Exclude()
   @Column({
     name: 'password_hash',
     type: 'varchar',
     length: 255,
+    nullable: true,
     select: false,
   })
-  passwordHash: string;
+  passwordHash: string | null;
+
+  /** Google Subject ID (`sub`) duy nhất dùng để liên kết đăng nhập Google OAuth. */
+  @Index({ unique: true })
+  @Column({ name: 'google_id', type: 'varchar', length: 190, nullable: true })
+  googleId: string | null;
+
+  /** Nhà cung cấp xác thực: 'local' | 'google' | 'hybrid'. */
+  @Column({ name: 'auth_provider', type: 'varchar', length: 30, default: 'local' })
+  authProvider: string;
 
   @Column({ name: 'full_name', type: 'varchar', length: 120 })
   fullName: string;

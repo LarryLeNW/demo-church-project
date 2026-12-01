@@ -209,29 +209,22 @@ export function PublicHeader() {
           <LanguageSwitcher size="sm" variant="glass" />
 
           {/* Desktop Login / Dashboard button */}
-          {user ? (
-            <Link
-              href="/dashboard"
-              className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-xs"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5 text-white" />
-              <span>{bilingual("Quản Trị", "Dashboard")}</span>
-            </Link>
-          ) : (
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              title={bilingual("Tính năng đăng nhập đang phát triển", "Login is currently under development")}
-              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full bg-[#FFF1E6]/90 border border-[#F2B277]/70 text-[#6A2E00]/65 text-[11px] xl:text-xs font-serif font-semibold tracking-wide cursor-not-allowed select-none opacity-85 whitespace-nowrap shadow-2xs"
-            >
-              <LogIn className="w-3.5 h-3.5 text-[#9C3F00]/60 shrink-0" />
-              <span>{bilingual("Đăng Nhập", "Login")}</span>
-              <span className="px-1.5 py-0.5 rounded-full bg-[#F2B277]/30 text-[#9C3F00] text-[10px] font-sans font-bold leading-none">
-                {bilingual("Đang phát triển", "In Development")}
-              </span>
-            </button>
-          )}
+          <Link
+            href={user ? "/dashboard" : "/login"}
+            className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-xs whitespace-nowrap"
+          >
+            {user ? (
+              <>
+                <LayoutDashboard className="w-3.5 h-3.5 text-white shrink-0" />
+                <span>{bilingual("Quản Trị", "Dashboard")}</span>
+              </>
+            ) : (
+              <>
+                <LogIn className="w-3.5 h-3.5 text-white shrink-0" />
+                <span>{bilingual("Đăng Nhập", "Login")}</span>
+              </>
+            )}
+          </Link>
 
           {/* Mobile Hamburger Toggle */}
           <button
@@ -334,29 +327,23 @@ export function PublicHeader() {
 
               {/* Drawer Footer: Login Button & Tagline */}
               <div className="pt-4 border-t border-[#F2B277]/25 space-y-3">
-                {user ? (
-                  <Link
-                    href="/dashboard"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-white font-serif font-bold text-sm shadow-md transition-all cursor-pointer min-h-[46px]"
-                  >
-                    <LayoutDashboard className="w-4 h-4 text-white" />
-                    <span>{bilingual("Vào Bảng Quản Trị", "Go to Dashboard")}</span>
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    className="w-full flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-[#FFF1E6] border border-[#F2B277]/70 text-[#6A2E00]/65 font-serif font-bold text-xs cursor-not-allowed select-none opacity-85 min-h-[46px]"
-                  >
-                    <LogIn className="w-4 h-4 text-[#9C3F00]/60 shrink-0" />
-                    <span className="whitespace-nowrap">{bilingual("Đăng Nhập", "Login")}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#F2B277]/30 text-[#9C3F00] text-[10px] font-sans font-bold leading-none whitespace-nowrap">
-                      {bilingual("Đang phát triển", "In Development")}
-                    </span>
-                  </button>
-                )}
+                <Link
+                  href={user ? "/dashboard" : "/login"}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-white font-serif font-bold text-sm shadow-md transition-all cursor-pointer min-h-[46px]"
+                >
+                  {user ? (
+                    <>
+                      <LayoutDashboard className="w-4 h-4 text-white shrink-0" />
+                      <span>{bilingual("Vào Bảng Quản Trị", "Go to Dashboard")}</span>
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="w-4 h-4 text-white shrink-0" />
+                      <span>{bilingual("Đăng Nhập Thành Viên", "Member Login")}</span>
+                    </>
+                  )}
+                </Link>
 
                 <p className="text-[11px] text-[#6A2E00]/60 text-center font-serif">
                   Dallas, Texas • Spiritual Advance Ministry
