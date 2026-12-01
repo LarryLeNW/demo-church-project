@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { apiFetch, ApiError } from "./api/client";
 import { getTokens, setTokens, subscribeToTokenChanges, type StoredTokens } from "./api/token-store";
+import { ONETAP_SUPPRESSED_KEY } from "./google-gis";
 
 export type Role = "admin" | "user" | "senior_pastor" | "ministry_leader" | "member" | "parent";
 
@@ -140,6 +141,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // Bỏ qua lỗi mạng khi logout
     } finally {
+      try {
+        window.google?.accounts?.id?.disableAutoSelect?.();
+        window.sessionStorage.setItem(ONETAP_SUPPRESSED_KEY, "1");
+      } catch {
+        // Ignore browser restriction
+      }
       setTokens(null);
       setTokensState(null);
       setUser(null);

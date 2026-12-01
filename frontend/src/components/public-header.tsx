@@ -8,6 +8,7 @@ import { SAM_LOGO_DATA_URL } from "@/lib/sam-logo";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useAuth } from "@/lib/auth-context";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import {
   Menu,
   X,
@@ -18,6 +19,7 @@ import {
   Home,
   GraduationCap,
   LogIn,
+  LogOut,
   LayoutDashboard,
 } from "lucide-react";
 
@@ -26,10 +28,11 @@ let globalNavIndicator: { left: number; width: number; pathname: string } | null
 
 export function PublicHeader() {
   const { isEn, bilingual } = useLanguage();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [headerAuthError, setHeaderAuthError] = useState<string | null>(null);
   const pathname = usePathname();
 
   // Desktop Nav sliding underline (đường kẻ active trượt mượt mà khi chuyển page)
@@ -204,27 +207,62 @@ export function PublicHeader() {
         </nav>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-2 xl:gap-3 shrink-0">
           {/* Language Selector Dropdown with Country Flags (h-9) */}
           <LanguageSwitcher size="sm" variant="glass" />
 
-          {/* Desktop Login / Dashboard button */}
-          <Link
-            href={user ? "/dashboard" : "/login"}
-            className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-xs whitespace-nowrap"
-          >
-            {user ? (
-              <>
-                <LayoutDashboard className="w-3.5 h-3.5 text-white shrink-0" />
-                <span>{bilingual("Quản Trị", "Dashboard")}</span>
-              </>
-            ) : (
-              <>
+          {/* Desktop Auth Actions */}
+          {user ? (
+            <div className="hidden lg:inline-flex items-center gap-1.5">
+              <Link
+                href="/dashboard"
+                title={user.fullName}
+                className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-xs whitespace-nowrap"
+              >
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.fullName}
+                    referrerPolicy="no-referrer"
+                    className="w-6 h-6 rounded-full object-cover border border-white/60 shrink-0"
+                  />
+                ) : (
+                  <span className="w-6 h-6 rounded-full bg-white/20 text-white flex items-center justify-center text-[11px] font-bold shrink-0">
+                    {(user.fullName || user.email).charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="max-w-[110px] truncate hidden xl:inline">{user.fullName}</span>
+                <LayoutDashboard className="w-3.5 h-3.5 text-white xl:hidden shrink-0" />
+                <span className="xl:hidden">{bilingual("Quản Trị", "Dashboard")}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                title={bilingual("Đăng xuất", "Sign out")}
+                aria-label={bilingual("Đăng xuất", "Sign out")}
+                className="p-2 rounded-full bg-white/90 hover:bg-[#FFF1E6] border border-[#F2B277]/60 text-[#9C3F00] hover:text-[#6A2E00] transition-colors cursor-pointer shadow-2xs"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="hidden lg:inline-flex items-center gap-1.5 xl:gap-2">
+              <GoogleSignInButton
+                compact
+                labelVi="Google"
+                labelEn="Google"
+                onError={(msg) => setHeaderAuthError(msg || null)}
+                className="inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full bg-white hover:bg-[#FFF5ED] border border-[#F2B277]/70 hover:border-[#D96C00]/70 text-[#6A2E00] text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-2xs whitespace-nowrap disabled:opacity-55 disabled:cursor-not-allowed"
+              />
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-1.5 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-xs whitespace-nowrap"
+              >
                 <LogIn className="w-3.5 h-3.5 text-white shrink-0" />
                 <span>{bilingual("Đăng Nhập", "Login")}</span>
-              </>
-            )}
-          </Link>
+              </Link>
+            </div>
+          )}
 
           {/* Mobile Hamburger Toggle */}
           <button
@@ -326,24 +364,70 @@ export function PublicHeader() {
               </div>
 
               {/* Drawer Footer: Login Button & Tagline */}
-              <div className="pt-4 border-t border-[#F2B277]/25 space-y-3">
-                <Link
-                  href={user ? "/dashboard" : "/login"}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-white font-serif font-bold text-sm shadow-md transition-all cursor-pointer min-h-[46px]"
-                >
-                  {user ? (
-                    <>
-                      <LayoutDashboard className="w-4 h-4 text-white shrink-0" />
-                      <span>{bilingual("Vào Bảng Quản Trị", "Go to Dashboard")}</span>
-                    </>
-                  ) : (
-                    <>
+              <div className="pt-4 border-t border-[#F2B277]/25 space-y-2.5">
+                {user ? (
+                  <>
+                    <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#FFF1E6]/80 border border-[#F2B277]/40">
+                      {user.avatarUrl ? (
+                        <img
+                          src={user.avatarUrl}
+                          alt={user.fullName}
+                          referrerPolicy="no-referrer"
+                          className="w-8 h-8 rounded-full object-cover border border-[#D96C00]/40 shrink-0"
+                        />
+                      ) : (
+                        <span className="w-8 h-8 rounded-full bg-[#D96C00] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                          {(user.fullName || user.email).charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-[#6A2E00] truncate font-serif">{user.fullName}</p>
+                        <p className="text-[11px] text-[#9C3F00]/80 truncate">{user.email}</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link
+                        href="/dashboard"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-white font-serif font-bold text-xs shadow-sm transition-all min-h-[44px]"
+                      >
+                        <LayoutDashboard className="w-4 h-4 text-white shrink-0" />
+                        <span>{bilingual("Quản Trị", "Dashboard")}</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          void logout();
+                        }}
+                        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white border border-[#F2B277]/60 text-[#6A2E00] hover:bg-[#FFF1E6] font-serif font-bold text-xs shadow-2xs transition-all cursor-pointer min-h-[44px]"
+                      >
+                        <LogOut className="w-4 h-4 text-[#9C3F00] shrink-0" />
+                        <span>{bilingual("Đăng Xuất", "Sign Out")}</span>
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <GoogleSignInButton
+                      labelVi="Tiếp tục với Google"
+                      labelEn="Continue with Google"
+                      onSuccess={() => setMobileMenuOpen(false)}
+                      onError={(msg) => {
+                        setHeaderAuthError(msg || null);
+                        if (msg) setMobileMenuOpen(false);
+                      }}
+                    />
+                    <Link
+                      href="/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-white font-serif font-bold text-sm shadow-md transition-all cursor-pointer min-h-[46px]"
+                    >
                       <LogIn className="w-4 h-4 text-white shrink-0" />
                       <span>{bilingual("Đăng Nhập Thành Viên", "Member Login")}</span>
-                    </>
-                  )}
-                </Link>
+                    </Link>
+                  </>
+                )}
 
                 <p className="text-[11px] text-[#6A2E00]/60 text-center font-serif">
                   Dallas, Texas • Spiritual Advance Ministry
@@ -353,6 +437,21 @@ export function PublicHeader() {
           </>,
           document.body
         )}
+
+      {/* Toast thông báo lỗi nếu đăng nhập Google từ Header gặp sự cố */}
+      {headerAuthError && (
+        <div className="fixed top-20 right-4 z-[60] max-w-sm rounded-2xl bg-white/95 backdrop-blur-xl border border-rose-300 shadow-xl px-4 py-3 flex items-start gap-2.5 text-xs text-rose-800 animate-fade-in">
+          <span className="flex-1 font-medium leading-relaxed">{headerAuthError}</span>
+          <button
+            type="button"
+            onClick={() => setHeaderAuthError(null)}
+            aria-label="Close"
+            className="text-rose-500 hover:text-rose-800 p-0.5 cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </header>
   );
 }
