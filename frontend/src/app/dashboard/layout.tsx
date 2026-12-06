@@ -174,7 +174,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       titleEn: "Content",
       items: [
         { href: "/dashboard/courses", labelVi: "Khóa học", labelEn: "Courses", icon: BookOpen },
-        { href: "/dashboard/library", labelVi: "Thư viện", labelEn: "Library", icon: Library },
+        { href: "/dashboard/library", labelVi: "Thư viện", labelEn: "Library", icon: Library, roles: ["admin"] },
       ],
     },
     {
