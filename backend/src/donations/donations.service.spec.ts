@@ -105,11 +105,33 @@ describe('DonationsService', () => {
 
   describe('getAdminSummary', () => {
     it('aggregates total donations and fund breakdown', async () => {
-      donationRepo.find.mockResolvedValue([
-        { amount: 500, fundType: FundType.Tithes, donorEmail: 'a@ex.com' },
-        { amount: 200, fundType: FundType.Missions, donorEmail: 'b@ex.com' },
-        { amount: 100, fundType: FundType.Tithes, donorEmail: 'a@ex.com' },
-      ]);
+      const totalsQb = {
+        select: vi.fn().mockReturnThis(),
+        addSelect: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        andWhere: vi.fn().mockReturnThis(),
+        getRawOne: vi.fn().mockResolvedValue({
+          totalAmount: '800',
+          totalCount: '3',
+          uniqueDonors: '2',
+        }),
+      };
+      const fundQb = {
+        select: vi.fn().mockReturnThis(),
+        addSelect: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        andWhere: vi.fn().mockReturnThis(),
+        groupBy: vi.fn().mockReturnThis(),
+        getRawMany: vi.fn().mockResolvedValue([
+          { fundType: FundType.Tithes, total: '600' },
+          { fundType: FundType.Missions, total: '200' },
+        ]),
+      };
+
+      donationRepo.createQueryBuilder
+        .mockReturnValueOnce(totalsQb)
+        .mockReturnValueOnce(fundQb);
+      donationRepo.find.mockResolvedValue([]);
 
       const result = await service.getAdminSummary(2026);
       expect(result.totalAmount).toBe(800);

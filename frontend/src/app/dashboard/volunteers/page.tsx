@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
@@ -11,7 +12,6 @@ import { TactileSelect } from "@/components/ui/tactile-select";
 import {
   HeartHandshake,
   Calendar,
-  CheckCircle2,
   XCircle,
   RefreshCw,
   Users,
@@ -26,7 +26,6 @@ import {
   Search,
   Filter,
   Check,
-  AlertCircle,
   HelpCircle,
   Trash2,
 } from "lucide-react";
@@ -104,10 +103,10 @@ const CAMPUSES = [
 export default function VolunteersPage() {
   const { user } = useAuth();
   const { bilingual, isEn } = useLanguage();
+  const popup = usePopup();
   const [loading, setLoading] = useState(true);
   const [teams, setTeams] = useState<MinistryTeam[]>([]);
   const [mySchedule, setMySchedule] = useState<RosterDetail[]>([]);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Pastor & Coordinator View
   const isPastorOrLeader =
@@ -138,10 +137,6 @@ export default function VolunteersPage() {
   const [assignNotes, setAssignNotes] = useState("");
   const [submittingAssign, setSubmittingAssign] = useState(false);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
 
   const fetchMyData = async () => {
     try {
@@ -201,7 +196,7 @@ export default function VolunteersPage() {
         method: "PATCH",
         body: { status: "confirmed" },
       });
-      showToast(
+      popup.success(
         bilingual(
           "Đã xác nhận sẵn sàng tham gia ca trực Chúa Nhật! Nguyện Chúa ban ơn.",
           "Confirmed Sunday serving shift! God bless your ministry.",
@@ -209,7 +204,7 @@ export default function VolunteersPage() {
       );
       await Promise.all([fetchMyData(), fetchAdminOverview()]);
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Không thể xác nhận ca trực.", "Could not confirm shift."));
+      popup.error((err as ApiError).message || bilingual("Không thể xác nhận ca trực.", "Could not confirm shift."));
     }
   };
 
@@ -225,12 +220,12 @@ export default function VolunteersPage() {
           declineReason: declineReason || bilingual("Bận việc đột xuất", "Unexpected schedule conflict"),
         },
       });
-      showToast(bilingual("Đã báo bận cho ban phụng vụ.", "Shift decline recorded for ministry leaders."));
+      popup.success(bilingual("Đã báo bận cho ban phụng vụ.", "Shift decline recorded for ministry leaders."));
       setDecliningRosterId(null);
       setDeclineReason("");
       await Promise.all([fetchMyData(), fetchAdminOverview()]);
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Không thể từ chối ca trực.", "Could not decline shift."));
+      popup.error((err as ApiError).message || bilingual("Không thể từ chối ca trực.", "Could not decline shift."));
     } finally {
       setSubmittingDecline(false);
     }
@@ -249,7 +244,7 @@ export default function VolunteersPage() {
           notes: joinNotes || undefined,
         },
       });
-      showToast(
+      popup.success(
         bilingual(
           `Đã ghi danh tham gia ${joiningTeam.name}!`,
           `Registered to join ${joiningTeam.nameEn || joiningTeam.name}!`,
@@ -260,7 +255,7 @@ export default function VolunteersPage() {
       setJoinNotes("");
       await fetchMyData();
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Không thể đăng ký tham gia.", "Could not submit registration."));
+      popup.error((err as ApiError).message || bilingual("Không thể đăng ký tham gia.", "Could not submit registration."));
     } finally {
       setSubmittingJoin(false);
     }
@@ -283,13 +278,13 @@ export default function VolunteersPage() {
           notes: assignNotes || undefined,
         },
       });
-      showToast(bilingual("Đã phân công ca trực Chúa Nhật thành công!", "Sunday serving assignment scheduled successfully!"));
+      popup.success(bilingual("Đã phân công ca trực Chúa Nhật thành công!", "Sunday serving assignment scheduled successfully!"));
       setShowAssignModal(false);
       setAssignRoleTitle("");
       setAssignNotes("");
       await Promise.all([fetchAdminOverview(), fetchMyData()]);
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Không thể phân công ca trực.", "Could not assign shift."));
+      popup.error((err as ApiError).message || bilingual("Không thể phân công ca trực.", "Could not assign shift."));
     } finally {
       setSubmittingAssign(false);
     }
@@ -297,20 +292,21 @@ export default function VolunteersPage() {
 
   const handleDeleteSlot = async (rosterId: string) => {
     if (
-      !confirm(
+      !(await popup.confirm(
         bilingual(
           "Bạn có chắc chắn muốn xóa vị trí phân công ca trực này không?",
           "Are you sure you want to delete this shift assignment?",
         ),
-      )
+        { destructive: true, confirmLabel: bilingual("Xóa", "Delete") },
+      ))
     )
       return;
     try {
       await apiFetch(`/volunteers/roster/${rosterId}`, { method: "DELETE" });
-      showToast(bilingual("Đã hủy phân công ca trực.", "Shift assignment removed."));
+      popup.success(bilingual("Đã hủy phân công ca trực.", "Shift assignment removed."));
       await Promise.all([fetchAdminOverview(), fetchMyData()]);
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Không thể xóa ca trực.", "Could not remove shift."));
+      popup.error((err as ApiError).message || bilingual("Không thể xóa ca trực.", "Could not remove shift."));
     }
   };
 
@@ -330,13 +326,6 @@ export default function VolunteersPage() {
 
   return (
     <div className="space-y-10 pb-16">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-indigo-950 text-white px-5 py-3 rounded-xl shadow-xl border border-amber-400/50 flex items-center gap-2.5 text-sm animate-bounce">
-          <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
 
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-amber-200/60 pb-6">

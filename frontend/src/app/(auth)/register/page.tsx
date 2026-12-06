@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import { SAM_LOGO_DATA_URL } from "@/lib/sam-logo";
 import { TactileInput } from "@/components/ui/tactile-input";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { ApiError } from "@/lib/api/client";
-import { FixedWorldMapBackground } from "@/components/fixed-world-map-background";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { ArrowLeft, ArrowRight, Church, Globe } from "lucide-react";
 
@@ -17,17 +17,17 @@ export default function RegisterPage() {
   const router = useRouter();
   const { register } = useAuth();
   const { toggleLang, bilingual, isEn } = useLanguage();
+  const popup = usePopup();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName || !email || !password) {
-      setErrorMsg(
+      popup.warning(
         bilingual(
           "Vui lòng điền đầy đủ các thông tin bắt buộc",
           "Please fill in all required fields"
@@ -37,7 +37,7 @@ export default function RegisterPage() {
     }
 
     if (password.length < 6) {
-      setErrorMsg(
+      popup.warning(
         bilingual(
           "Mật khẩu phải có tối thiểu 6 ký tự",
           "Password must be at least 6 characters"
@@ -47,7 +47,6 @@ export default function RegisterPage() {
     }
 
     setLoading(true);
-    setErrorMsg(null);
     try {
       await register({
         fullName,
@@ -58,9 +57,9 @@ export default function RegisterPage() {
       router.push("/dashboard");
     } catch (err) {
       if (err instanceof ApiError) {
-        setErrorMsg(err.message);
+        popup.error(err.message);
       } else {
-        setErrorMsg(
+        popup.error(
           bilingual(
             "Đăng ký không thành công. Vui lòng kiểm tra lại thông tin",
             "Registration failed. Please check your information and try again"
@@ -73,8 +72,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent relative flex flex-col justify-center py-6 sm:py-12 px-3 sm:px-6 lg:px-8">
-      <FixedWorldMapBackground />
+    <div className="min-h-screen bg-[#FBF9F5] relative flex flex-col justify-center py-6 sm:py-12 px-3 sm:px-6 lg:px-8">
 
       {/* Mobile-Friendly Top Bar */}
       <header className="w-full max-w-md mx-auto flex items-center justify-between pb-4">
@@ -117,11 +115,6 @@ export default function RegisterPage() {
 
       <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-md animate-scale-in delay-75">
         <div className="bg-white/95 backdrop-blur-xl py-6 px-4 sm:py-8 sm:px-10 rounded-3xl border border-[#F2B277]/50 shadow-2xl space-y-5 text-[#2B1200]">
-          {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-xs font-medium text-rose-700">
-              {errorMsg}
-            </div>
-          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <TactileInput
@@ -200,7 +193,7 @@ export default function RegisterPage() {
             labelVi="Đăng ký bằng Google"
             labelEn="Sign up with Google"
             onSuccess={() => router.push("/dashboard")}
-            onError={(msg) => setErrorMsg(msg || null)}
+            onError={(msg) => popup.error(msg || "")}
           />
 
           <div className="text-center pt-2 text-xs text-slate-600">

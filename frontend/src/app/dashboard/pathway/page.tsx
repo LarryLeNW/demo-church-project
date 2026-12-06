@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
@@ -128,12 +129,12 @@ const CAMPUSES = [
 export default function PathwayPage() {
   const { user } = useAuth();
   const { bilingual, isEn } = useLanguage();
+  const popup = usePopup();
   const [profileData, setProfileData] = useState<MyProfileResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingTestimony, setSavingTestimony] = useState(false);
   const [salvationDate, setSalvationDate] = useState("");
   const [testimony, setTestimony] = useState("");
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Pastor & Leader Overview State
   const isPastorOrLeader =
@@ -278,10 +279,6 @@ export default function PathwayPage() {
     }
   }, [selectedCampus, filterStage, searchQuery]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
 
   const handleSaveTestimony = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -295,9 +292,9 @@ export default function PathwayPage() {
         },
       });
       setProfileData((prev) => (prev ? { ...prev, profile: updated } : null));
-      showToast(bilingual("Đã lưu lời chứng đức tin thành công!", "Faith testimony saved successfully!"));
+      popup.success(bilingual("Đã lưu lời chứng đức tin thành công!", "Faith testimony saved successfully!"));
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Có lỗi xảy ra khi lưu lời chứng.", "Could not save testimony."));
+      popup.error((err as ApiError).message || bilingual("Có lỗi xảy ra khi lưu lời chứng.", "Could not save testimony."));
     } finally {
       setSavingTestimony(false);
     }
@@ -305,12 +302,12 @@ export default function PathwayPage() {
 
   const handleEnrollBaptismClass = async () => {
     if (
-      !confirm(
+      !(await popup.confirm(
         bilingual(
           "Bạn có muốn đăng ký tham gia Lớp Học Giáo Lý Báp-têm sắp tới không?",
           "Would you like to enroll in the upcoming Water Baptism Class?",
         ),
-      )
+      ))
     ) {
       return;
     }
@@ -320,14 +317,14 @@ export default function PathwayPage() {
         body: { enrollInBaptismClass: true },
       });
       setProfileData((prev) => (prev ? { ...prev, profile: updated } : null));
-      showToast(
+      popup.success(
         bilingual(
           "Đã ghi danh tham dự lớp Giáo lý Báp-têm! Mục sư sẽ liên hệ cùng bạn.",
           "Enrolled in Baptism Class! A pastor will follow up with you.",
         ),
       );
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Không thể đăng ký lớp báp-têm.", "Could not enroll in baptism class."));
+      popup.error((err as ApiError).message || bilingual("Không thể đăng ký lớp báp-têm.", "Could not enroll in baptism class."));
     }
   };
 
@@ -367,7 +364,7 @@ export default function PathwayPage() {
           pastoralNotes: verifyNotes || undefined,
         },
       });
-      showToast(
+      popup.success(
         bilingual(
           `Đã xác nhận cột mốc cho tín hữu ${verifyingCandidate.user.fullName}!`,
           `Milestone confirmed for disciple ${verifyingCandidate.user.fullName}!`,
@@ -376,7 +373,7 @@ export default function PathwayPage() {
       setVerifyingCandidate(null);
       await Promise.all([fetchAdminData(), fetchMyProfile()]);
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Không thể cập nhật cột mốc.", "Could not update milestone."));
+      popup.error((err as ApiError).message || bilingual("Không thể cập nhật cột mốc.", "Could not update milestone."));
     } finally {
       setIsVerifying(false);
     }
@@ -404,13 +401,6 @@ export default function PathwayPage() {
 
   return (
     <div className="space-y-10 pb-16">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-indigo-950 text-white px-5 py-3 rounded-xl shadow-xl border border-amber-400/50 flex items-center gap-2.5 text-sm animate-bounce">
-          <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
 
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-amber-200/60 pb-6">

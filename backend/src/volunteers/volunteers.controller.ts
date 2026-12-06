@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -7,35 +8,49 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import { OptionalPaginationQueryDto } from '../common/dto/pagination-query.dto.js';
 import { Role } from '../common/enums/role.enum.js';
-import { VolunteersService } from './volunteers.service.js';
-import { CreateTeamDto } from './dto/create-team.dto.js';
+import { EXCEL_UPLOAD_OPTIONS, type UploadedExcelFile } from '../common/excel/excel-upload.util.js';
+import { ExcelService } from '../common/excel/excel.service.js';
 import { AssignRosterDto } from './dto/assign-roster.dto.js';
-import { UpdateRosterStatusDto } from './dto/update-roster-status.dto.js';
+import { CreateTeamDto } from './dto/create-team.dto.js';
 import { JoinTeamDto } from './dto/join-team.dto.js';
 import { RosterQueryDto } from './dto/roster-query.dto.js';
+import { TeamQueryDto } from './dto/team-query.dto.js';
+import { UpdateRosterStatusDto } from './dto/update-roster-status.dto.js';
 import { BackgroundCheckStatus } from './enums/volunteer.enums.js';
+import { VolunteersService } from './volunteers.service.js';
 
 @ApiTags('Ministry Rostering & Volunteer Operations (Phụng Vụ & Lịch Trực Chúa Nhật)')
 @ApiBearerAuth()
 @Controller('volunteers')
 export class VolunteersController {
-  constructor(private readonly volunteersService: VolunteersService) {}
+  constructor(
+    private readonly volunteersService: VolunteersService,
+    private readonly excelService: ExcelService,
+  ) {}
 
   @Get('teams')
-  @ApiOperation({ summary: 'Lấy danh sách các ban ngành phụng vụ của Hội Thánh' })
+  @ApiOperation({ summary: 'Lấy danh sách các ban ngành phụng vụ của Hội Thánh (hỗ trợ ?page=&limit=)' })
   @ApiResponse({ status: 200, description: 'Danh sách ban mục vụ kèm số lượng nhân sự' })
-  getTeams(@Query('campusId') campusId?: string) {
-    return this.volunteersService.getTeams(campusId);
+  getTeams(@Query() query: TeamQueryDto) {
+    return this.volunteersService.getTeams(query);
   }
 
   @Roles(Role.SeniorPastor, Role.Admin)
@@ -54,10 +69,13 @@ export class VolunteersController {
   }
 
   @Get('my-schedule')
-  @ApiOperation({ summary: 'Lấy lịch phục vụ Chúa Nhật của cá nhân tôi' })
+  @ApiOperation({ summary: 'Lấy lịch phục vụ Chúa Nhật của cá nhân tôi (hỗ trợ ?page=&limit=)' })
   @ApiResponse({ status: 200, description: 'Danh sách ca trực sắp tới và lịch sử' })
-  getMySchedule(@CurrentUser('id') userId: string) {
-    return this.volunteersService.getMySchedule(userId);
+  getMySchedule(
+    @CurrentUser('id') userId: string,
+    @Query() pagination: OptionalPaginationQueryDto,
+  ) {
+    return this.volunteersService.getMySchedule(userId, pagination);
   }
 
   @Patch('roster/:id/status')
@@ -73,10 +91,48 @@ export class VolunteersController {
 
   @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)
   @Get('roster')
-  @ApiOperation({ summary: 'Mục sư / Trưởng ban xem bảng phân công ca trực Chúa Nhật' })
+  @ApiOperation({ summary: 'Mục sư / Trưởng ban xem bảng phân công ca trực Chúa Nhật (hỗ trợ ?page=&limit=)' })
   @ApiResponse({ status: 200, description: 'Toàn bộ danh sách phân công và tỷ lệ xác nhận' })
   getRosterOverview(@Query() query: RosterQueryDto) {
     return this.volunteersService.getRosterOverview(query);
+  }
+
+  @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)
+  @Get('roster/export/excel')
+  @ApiOperation({ summary: 'Xuất bảng phân công lịch trực Chúa Nhật ra file Excel (.xlsx)' })
+  @ApiResponse({ status: 200, description: 'File Excel lịch trực phụng vụ' })
+  async exportRosterExcel(@Query() query: RosterQueryDto, @Res() res: Response) {
+    const buffer = await this.volunteersService.exportRosterExcel(query);
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-volunteer-roster.xlsx');
+  }
+
+  @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)
+  @Get('roster/import/template')
+  @ApiOperation({ summary: 'Tải file Excel mẫu để import phân công lịch trực' })
+  @ApiResponse({ status: 200, description: 'File mẫu Excel (.xlsx)' })
+  async downloadRosterTemplate(@Res() res: Response) {
+    const buffer = await this.volunteersService.getRosterImportTemplate();
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-volunteer-roster-template.xlsx');
+  }
+
+  @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)
+  @Post('roster/import/excel')
+  @UseInterceptors(FileInterceptor('file', EXCEL_UPLOAD_OPTIONS))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+      required: ['file'],
+    },
+  })
+  @ApiOperation({ summary: 'Import hàng loạt lịch trực phụng vụ từ file Excel (.xlsx)' })
+  @ApiResponse({ status: 201, description: 'Kết quả import lịch trực' })
+  importRosterExcel(@UploadedFile() file?: UploadedExcelFile) {
+    if (!file) {
+      throw new BadRequestException('Vui lòng chọn file Excel (.xlsx) để tải lên.');
+    }
+    return this.volunteersService.importRosterFromExcel(file.buffer);
   }
 
   @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)

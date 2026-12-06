@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -12,19 +13,24 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
-import { PathwayService } from './pathway.service.js';
+import { ExcelService } from '../common/excel/excel.service.js';
+import { PathwayQueryDto } from './dto/pathway-query.dto.js';
 import { UpdateMyProfileDto } from './dto/update-my-profile.dto.js';
 import { VerifyMilestoneDto } from './dto/verify-milestone.dto.js';
-import { PathwayQueryDto } from './dto/pathway-query.dto.js';
+import { PathwayService } from './pathway.service.js';
 
 @ApiTags('Spiritual Milestones & Faith Pathway (Hành Trình Môn Đồ Hóa & Báp-têm)')
 @ApiBearerAuth()
 @Controller('pathway')
 export class PathwayController {
-  constructor(private readonly pathwayService: PathwayService) {}
+  constructor(
+    private readonly pathwayService: PathwayService,
+    private readonly excelService: ExcelService,
+  ) {}
 
   @Get('my-profile')
   @ApiOperation({ summary: 'Lấy hồ sơ thuộc linh & lộ trình đức tin của tôi' })
@@ -53,10 +59,19 @@ export class PathwayController {
 
   @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)
   @Get('admin/candidates')
-  @ApiOperation({ summary: 'Xem danh sách ứng viên Báp-têm, Tân tín hữu và Môn đồ' })
+  @ApiOperation({ summary: 'Xem danh sách ứng viên Báp-têm, Tân tín hữu và Môn đồ (hỗ trợ ?page=&limit=)' })
   @ApiResponse({ status: 200, description: 'Danh sách hồ sơ thuộc linh' })
   getCandidates(@Query() query: PathwayQueryDto) {
     return this.pathwayService.adminGetCandidates(query);
+  }
+
+  @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)
+  @Get('admin/export/excel')
+  @ApiOperation({ summary: 'Xuất danh sách ứng viên Báp-têm & Môn đồ hóa ra Excel (.xlsx)' })
+  @ApiResponse({ status: 200, description: 'File Excel hành trình đức tin' })
+  async exportCandidatesExcel(@Query() query: PathwayQueryDto, @Res() res: Response) {
+    const buffer = await this.pathwayService.exportCandidatesExcel(query);
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-pathway-candidates.xlsx');
   }
 
   @Roles(Role.SeniorPastor, Role.Admin)

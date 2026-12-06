@@ -5,7 +5,7 @@ import { Providers } from "@/components/providers";
 export const metadata: Metadata = {
   title: "SAM • Spiritual Advance Ministry | saministry",
   description:
-    "saministry (SAM) - Spiritual Advance Ministry: We are devoted in equipping people. Christian Discipleship, Sunday School LMS, Small Groups, and US 501(c)(3) Online Giving Platform.",
+    "Spiritual Advance Ministry (S.A.M.) equips and empowers believers to live a Spirit-empowered life through biblical teaching, practical training, coaching, and ministry outreach.",
   icons: {
     icon: "/icon.png",
     apple: "/icon.png",

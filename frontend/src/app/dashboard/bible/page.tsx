@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { DevotionalStreakBadge } from "@/components/devotional-streak-badge";
@@ -105,7 +106,7 @@ export default function BibleReadingPage() {
   const [soapApplication, setSoapApplication] = useState("");
   const [soapPrayer, setSoapPrayer] = useState("");
   const [savingJournal, setSavingJournal] = useState(false);
-  const [journalSavedSuccess, setJournalSavedSuccess] = useState(false);
+  const popup = usePopup();
 
   // User Journals
   const [journals, setJournals] = useState<DevotionalJournalItem[]>([]);
@@ -249,11 +250,10 @@ export default function BibleReadingPage() {
         }),
       });
 
-      setJournalSavedSuccess(true);
-      setTimeout(() => setJournalSavedSuccess(false), 3500);
+      popup.success(bilingual("Đã lưu sổ tĩnh nguyện.", "Journal saved."));
       loadJournals();
     } catch {
-      // error
+      popup.error(bilingual("Không thể lưu sổ tĩnh nguyện.", "Could not save journal."));
     } finally {
       setSavingJournal(false);
     }
@@ -543,11 +543,6 @@ export default function BibleReadingPage() {
                   </p>
                 </div>
               </div>
-              {journalSavedSuccess && (
-                <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 animate-pulse">
-                  {bilingual("✓ Đã lưu sổ", "✓ Journal Saved")}
-                </span>
-              )}
             </div>
 
             <form onSubmit={handleSaveJournal} className="space-y-4 text-xs">

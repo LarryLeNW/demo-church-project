@@ -4,9 +4,14 @@ import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
-import { FixedWorldMapBackground } from "@/components/fixed-world-map-background";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { apiFetch } from "@/lib/api/client";
+import { formatVideoDuration, type LibraryResource } from "@/lib/api/library";
+import { isUploadedVideo } from "@/lib/api/media";
+import type { PaginatedResponse } from "@/components/admin/pagination-bar";
+
+const DEFAULT_COVER = "/covers/discipleship-101.svg";
 import {
   BookOpen,
   Video,
@@ -30,7 +35,12 @@ export default function LibraryPage() {
   const [activeTab, setActiveTab] = useState<"books" | "videos">("books");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
-  const [playingVideo, setPlayingVideo] = useState<{ title: string; speaker: string; duration: string } | null>(null);
+  const [playingVideo, setPlayingVideo] = useState<{
+    title: string;
+    speaker: string;
+    duration: string;
+    videoUrl: string | null;
+  } | null>(null);
   const [readingBook, setReadingBook] = useState<{ title: string; author: string; pages: number } | null>(null);
 
   // Đường kẻ active trượt mượt mà giữa các tab
@@ -77,110 +87,54 @@ export default function LibraryPage() {
     { id: "leadership", labelVi: "Lãnh Đạo Mục Vụ", labelEn: "Pastoral Leadership" },
   ];
 
-  const books = [
-    {
-      id: "b1",
-      titleVi: "Nguyên Tắc Môn Đồ Hóa Vững Vàng",
-      titleEn: "Foundations of Solid Discipleship",
-      author: "Chấp sự Tabitha Nguyen",
-      authorRoleVi: "Chủ tịch SAM • Giảng viên Môn đồ hóa",
-      authorRoleEn: "SAM President • Discipleship Faculty",
-      category: "discipleship",
-      pages: 148,
-      cover: "/covers/discipleship-101.svg",
-      descVi: "Cẩm nang hướng dẫn từng bước đồng hành cùng tân tín hữu từ khi tin Chúa đến khi trở thành người phục sự trung tín của Đấng Christ.",
-      descEn: "Step-by-step guidebook walking new believers from salvation to fruitful, lifelong Christian discipleship.",
-      fileSize: "3.4 MB",
-      format: "PDF",
-    },
-    {
-      id: "b2",
-      titleVi: "Giải Kinh Học Thực Hành Cho Tôi Tớ Chúa",
-      titleEn: "Practical Hermeneutics for Servants of God",
-      author: "Mục sư Jack Lee",
-      authorRoleVi: "Học giả Kinh Thánh • Dallas Fellowship",
-      authorRoleEn: "Biblical Scholar • Dallas Fellowship",
-      category: "theology",
-      pages: 210,
-      cover: "/covers/leadership-foundations.svg",
-      descVi: "Phương pháp đọc hiểu Kinh Thánh theo văn cảnh lịch sử - ngữ pháp và bố cục bài dạy Trường Chúa Nhật chuẩn mực.",
-      descEn: "Sound principles of biblical interpretation in grammatical-historical context with modern preaching application.",
-      fileSize: "4.8 MB",
-      format: "PDF",
-    },
-    {
-      id: "b3",
-      titleVi: "Kỷ Luật Tĩnh Nguyện & Lửa Thiêng Cầu Nguyện",
-      titleEn: "Spiritual Habits & Persistent Devotional Life",
-      author: "Ban Giảng Huấn SAM",
-      authorRoleVi: "Đội ngũ Mục vụ Đào tạo SAM",
-      authorRoleEn: "SAM Pastoral Equipping Team",
-      category: "habits",
-      pages: 120,
-      cover: "/covers/bible-habit.svg",
-      descVi: "Phương pháp SOAP đọc Kinh Thánh hằng ngày, kỹ thuật ngắt quãng ghi nhớ Lời Chúa và phá tan khô hạn thuộc linh.",
-      descEn: "SOAP Bible study method, spaced-repetition Scripture memory, and breaking spiritual dryness.",
-      fileSize: "2.9 MB",
-      format: "PDF",
-    },
-    {
-      id: "b4",
-      titleVi: "Lãnh Đạo Nhóm Nhỏ Với Trái Tim Người Đầy Tớ",
-      titleEn: "Small Group Leadership with a Servant Heart",
-      author: "Chấp sự Tabitha Nguyen & Zoya Hank",
-      authorRoleVi: "Cố vấn Trường Chúa Nhật & Chăm sóc",
-      authorRoleEn: "Sunday School & Pastoral Care",
-      category: "leadership",
-      pages: 180,
-      cover: "/covers/leadership-foundations.svg",
-      descVi: "Phẩm chất và kỹ năng cần có của người hướng dẫn nhóm tế bào, chấp sự và ban điều hành mục vụ Hội Thánh.",
-      descEn: "Essential character traits and practical skills for small group leaders, deacons, and ministry directors.",
-      fileSize: "4.1 MB",
-      format: "PDF",
-    },
-  ];
+  const [resources, setResources] = useState<LibraryResource[]>([]);
+  const [loadingResources, setLoadingResources] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
-  const videos = [
-    {
-      id: "v1",
-      titleVi: "Bí Quyết Giữ Lửa Tĩnh Nguyện & Tương Giao Với Chúa",
-      titleEn: "Keys to Maintaining a Persistent Devotional Fire",
-      speaker: "Chấp sự Tabitha Nguyen",
-      speakerRoleVi: "Chủ tịch SAM",
-      speakerRoleEn: "SAM President",
-      category: "habits",
-      duration: "42:15",
-      thumbnail: "/covers/bible-habit.svg",
-      descVi: "Bài giảng bồi linh thực tế giúp tín hữu thiết lập thì giờ tĩnh nguyện buổi sáng và nuôi dưỡng đời sống cầu nguyện bền bỉ.",
-      descEn: "Practical sermon on breaking spiritual dryness and establishing an intimate daily communion with God.",
-    },
-    {
-      id: "v2",
-      titleVi: "Giải Kinh Ma-thi-ơ: Bài Giảng Trên Núi & Tiêu Chuẩn Nước Trời",
-      titleEn: "Exposition of Matthew: Sermon on the Mount",
-      speaker: "Mục sư Jack Lee",
-      speakerRoleVi: "Dallas Theological Fellowship",
-      speakerRoleEn: "Dallas Theological Fellowship",
-      category: "theology",
-      duration: "58:30",
-      thumbnail: "/covers/discipleship-101.svg",
-      descVi: "Khám phá các phước lành và tiêu chuẩn công chính của vương quốc Đấng Christ được áp dụng trong đời sống đương đại.",
-      descEn: "Exploring the Beatitudes and the kingdom righteousness of Christ lived out in our modern context.",
-    },
-    {
-      id: "v3",
-      titleVi: "Kỹ Năng Thăm Viếng & Nâng Đỡ Tín Hữu Ngã Lòng",
-      titleEn: "Pastoral Visitation & Restoring Weary Souls",
-      speaker: "Ban Giảng Huấn SAM",
-      speakerRoleVi: "Đội ngũ Chăm sóc Mục vụ",
-      speakerRoleEn: "Pastoral Care Team",
-      category: "leadership",
-      duration: "45:00",
-      thumbnail: "/covers/leadership-foundations.svg",
-      descVi: "Nguyên tắc lắng nghe mục vụ, giải quyết xung đột trong yêu thương và khích lệ các gia đình tín hữu vắng mặt dài ngày.",
-      descEn: "Principles for pastoral listening, conflict resolution in love, and comforting absentee families.",
-    },
-  ];
+  useEffect(() => {
+    const controller = new AbortController();
+    apiFetch<PaginatedResponse<LibraryResource>>("/library?limit=100", { auth: false, signal: controller.signal })
+      .then((res) => setResources(res.items))
+      .catch((err) => {
+        if (!(err instanceof DOMException && err.name === "AbortError")) setLoadError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingResources(false);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const books = resources
+    .filter((r) => r.type === "book")
+    .map((r) => ({
+      id: r.id,
+      titleVi: r.titleVi,
+      titleEn: r.titleEn || r.titleVi,
+      author: r.author,
+      category: r.category,
+      pages: r.pages ?? 0,
+      cover: r.coverUrl || DEFAULT_COVER,
+      descVi: r.descriptionVi ?? "",
+      descEn: r.descriptionEn || r.descriptionVi || "",
+      fileSize: r.fileSize ?? "",
+      format: r.format || "PDF",
+      fileUrl: r.fileUrl,
+    }));
+
+  const videos = resources
+    .filter((r) => r.type === "video")
+    .map((r) => ({
+      id: r.id,
+      titleVi: r.titleVi,
+      titleEn: r.titleEn || r.titleVi,
+      speaker: r.author,
+      category: r.category,
+      duration: r.duration ? formatVideoDuration(r.duration) : "—",
+      thumbnail: r.coverUrl || DEFAULT_COVER,
+      descVi: r.descriptionVi ?? "",
+      descEn: r.descriptionEn || r.descriptionVi || "",
+      videoUrl: r.videoUrl,
+    }));
 
   const filteredBooks = books.filter((item) => {
     const matchCat = selectedCategory === "all" || item.category === selectedCategory;
@@ -203,19 +157,18 @@ export default function LibraryPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col relative text-slate-800 bg-transparent">
-      <FixedWorldMapBackground />
+    <div className="min-h-screen flex flex-col relative text-slate-800 bg-[#FBF9F5]">
       <PublicHeader />
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-14 space-y-10 sm:space-y-12">
-        {/* Breadcrumb Navigation & Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2B277]/30 animate-fade-in text-[#6A2E00]">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-8 pt-5 sm:px-8 sm:pb-14 sm:pt-8">
+        <div className="mb-4 flex items-center gap-3 sm:mb-5">
           <Breadcrumb
             items={[
               { label: bilingual("Thư Viện & Kho Bài Giảng", "Library & Sermon Vault") },
             ]}
+            className="[&_a]:min-h-12"
           />
-          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
+          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline sm:max-w-[45%] sm:shrink-0 px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
             {bilingual("Kho sách, tài liệu & bài giảng bồi linh", "Spiritual books, documents & sermon media")}
           </span>
         </div>
@@ -341,7 +294,7 @@ export default function LibraryPage() {
         {/* 4. TAB 1: SÁCH & TÀI LIỆU (Cathedral Arch Book Gallery) */}
         {/* ============================================================== */}
         {activeTab === "books" && (
-          <section className="space-y-6 animate-fade-up">
+          <section className="mt-10 space-y-6 animate-fade-up sm:mt-12">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
               {filteredBooks.map((book, idx) => (
                 <div
@@ -393,21 +346,22 @@ export default function LibraryPage() {
 
                     {/* Action Buttons */}
                     <div className="pt-2.5 border-t border-[#F2B277]/30 flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          alert(
-                            bilingual(
-                              `Đang chuẩn bị tải về bản PDF '${book.titleVi}'...`,
-                              `Preparing PDF download for '${book.titleEn}'...`
-                            )
-                          )
-                        }
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-semibold whitespace-nowrap transition-all shadow-sm cursor-pointer"
-                      >
-                        <Download className="w-3 h-3" />
-                        <span>{bilingual("Tải PDF Miễn Phí", "Download PDF")}</span>
-                      </button>
+                      {book.fileUrl ? (
+                        <a
+                          href={book.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-semibold whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                        >
+                          <Download className="w-3 h-3" />
+                          <span>{bilingual(`Tải ${book.format} Miễn Phí`, `Download ${book.format}`)}</span>
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-500 text-xs font-semibold whitespace-nowrap border border-slate-200">
+                          <Download className="w-3 h-3" />
+                          <span>{bilingual("Sắp có bản tải", "Download coming soon")}</span>
+                        </span>
+                      )}
 
                       <button
                         type="button"
@@ -429,13 +383,15 @@ export default function LibraryPage() {
               ))}
             </div>
 
-            {filteredBooks.length === 0 && (
+            {!loadingResources && filteredBooks.length === 0 && (
               <div className="w-full min-h-[260px] flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 text-[#2B1200] shadow-xl space-y-3">
                 <div className="w-12 h-12 rounded-2xl bg-[#FFF1E6] border border-[#F2B277]/50 flex items-center justify-center text-[#D96C00]">
                   <BookOpen className="w-6 h-6" />
                 </div>
                 <h4 className="font-serif text-base sm:text-lg font-bold text-[#6A2E00]">
-                  {bilingual("Không tìm thấy tài liệu phù hợp", "No study books found matching your criteria")}
+                  {loadError
+                    ? bilingual("Không thể tải thư viện. Vui lòng thử lại sau.", "Unable to load the library. Please try again later.")
+                    : bilingual("Không tìm thấy tài liệu phù hợp", "No study books found matching your criteria")}
                 </h4>
                 <p className="text-xs text-slate-700 max-w-md font-sans">
                   {bilingual(
@@ -465,7 +421,7 @@ export default function LibraryPage() {
         {/* 5. TAB 2: VIDEO BÀI GIẢNG (Cathedral Arched Media Showcase) */}
         {/* ============================================================== */}
         {activeTab === "videos" && (
-          <section className="space-y-6 animate-fade-up">
+          <section className="mt-10 space-y-6 animate-fade-up sm:mt-12">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
               {filteredVideos.map((video, idx) => (
                 <div
@@ -477,6 +433,7 @@ export default function LibraryPage() {
                       title: isEn ? video.titleEn : video.titleVi,
                       speaker: video.speaker,
                       duration: video.duration,
+                      videoUrl: video.videoUrl,
                     })
                   }
                 >
@@ -529,13 +486,15 @@ export default function LibraryPage() {
               ))}
             </div>
 
-            {filteredVideos.length === 0 && (
+            {!loadingResources && filteredVideos.length === 0 && (
               <div className="w-full min-h-[260px] flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 text-[#2B1200] shadow-xl space-y-3">
                 <div className="w-12 h-12 rounded-2xl bg-[#FFF1E6] border border-[#F2B277]/50 flex items-center justify-center text-[#D96C00]">
                   <Video className="w-6 h-6" />
                 </div>
                 <h4 className="font-serif text-base sm:text-lg font-bold text-[#6A2E00]">
-                  {bilingual("Không tìm thấy video bài giảng phù hợp", "No video sermons found matching your criteria")}
+                  {loadError
+                    ? bilingual("Không thể tải thư viện. Vui lòng thử lại sau.", "Unable to load the library. Please try again later.")
+                    : bilingual("Không tìm thấy video bài giảng phù hợp", "No video sermons found matching your criteria")}
                 </h4>
                 <p className="text-xs text-slate-700 max-w-md font-sans">
                   {bilingual(
@@ -584,23 +543,44 @@ export default function LibraryPage() {
                 </button>
               </div>
 
-              {/* Video Streaming Mock Player */}
-              <div className="relative aspect-video bg-[#2B1200] rounded-2xl overflow-hidden flex flex-col items-center justify-center p-6 text-center border border-[#F2B277]/30 text-white">
-                <div className="w-16 h-16 rounded-full bg-[#D96C00]/30 border-2 border-[#D96C00] flex items-center justify-center text-[#D96C00] mb-3 animate-pulse">
-                  <Play className="w-8 h-8 ml-1 fill-[#D96C00]" />
+              {playingVideo.videoUrl && isUploadedVideo(playingVideo.videoUrl) ? (
+                <video
+                  className="aspect-video w-full rounded-2xl bg-black"
+                  src={playingVideo.videoUrl}
+                  aria-label={playingVideo.title}
+                  controls
+                  playsInline
+                  preload="metadata"
+                />
+              ) : (
+                <div className="relative aspect-video bg-[#2B1200] rounded-2xl overflow-hidden flex flex-col items-center justify-center p-6 text-center border border-[#F2B277]/30 text-white">
+                  <div className="w-16 h-16 rounded-full bg-[#D96C00]/30 border-2 border-[#D96C00] flex items-center justify-center text-[#D96C00] mb-3 animate-pulse">
+                    <Play className="w-8 h-8 ml-1 fill-[#D96C00]" />
+                  </div>
+                  <p className="font-serif text-lg text-[#FFF1E6] font-bold">
+                    {playingVideo.speaker}
+                  </p>
+                  <p className="text-xs text-[#F2B277] font-sans mt-1">
+                    {bilingual("Độ dài:", "Duration:")} {playingVideo.duration}
+                  </p>
                 </div>
-                <p className="font-serif text-lg text-[#FFF1E6] font-bold">
-                  {playingVideo.speaker}
-                </p>
-                <p className="text-xs text-[#F2B277] font-sans mt-1">
-                  {bilingual("Độ dài:", "Duration:")} {playingVideo.duration} • Full HD 1080p
-                </p>
-              </div>
+              )}
 
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex items-center justify-between pt-2 gap-2">
                 <span className="text-xs text-slate-500 font-serif">
                   Spiritual Advance Ministry • Sermon Vault
                 </span>
+                {playingVideo.videoUrl && (
+                  <a
+                    href={playingVideo.videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-auto inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-xs font-bold text-white transition-colors shadow-sm"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-white" />
+                    <span>{bilingual("Xem Video", "Watch Video")}</span>
+                  </a>
+                )}
                 <button
                   onClick={() => setPlayingVideo(null)}
                   className="px-5 py-2 rounded-full bg-[#FFF5ED] hover:bg-[#FCE2CE] border border-[#F2B277]/40 text-xs font-bold text-[#6A2E00] cursor-pointer transition-colors"

@@ -1,9 +1,8 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { SpiritualStage } from '../pathway/enums/pathway.enums.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FundType } from '../donations/enums/donation.enums.js';
 import { AttendanceStatus } from '../groups/enums/group.enums.js';
-import { DonationStatus, FundType } from '../donations/enums/donation.enums.js';
+import { SpiritualStage } from '../pathway/enums/pathway.enums.js';
 import { RosterStatus } from '../volunteers/enums/volunteer.enums.js';
-import { CareStatus } from '../pastoral/enums/pastoral.enums.js';
 import { AnalyticsService } from './analytics.service.js';
 
 describe('AnalyticsService', () => {
@@ -21,20 +20,22 @@ describe('AnalyticsService', () => {
     userRepo = {
       createQueryBuilder: vi.fn(() => ({
         andWhere: vi.fn().mockReturnThis(),
-        getMany: vi.fn().mockResolvedValue([
-          { id: 'u1', fullName: 'User 1' },
-          { id: 'u2', fullName: 'User 2' },
-          { id: 'u3', fullName: 'User 3' },
-        ]),
+        getCount: vi.fn().mockResolvedValue(3),
       })),
     };
 
     profileRepo = {
-      find: vi.fn().mockResolvedValue([
-        { userId: 'u1', currentStage: SpiritualStage.DISCIPLE },
-        { userId: 'u2', currentStage: SpiritualStage.BAPTIZED },
-        { userId: 'u3', currentStage: SpiritualStage.MINISTRY_LEADER },
-      ]),
+      createQueryBuilder: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        addSelect: vi.fn().mockReturnThis(),
+        groupBy: vi.fn().mockReturnThis(),
+        andWhere: vi.fn().mockReturnThis(),
+        getRawMany: vi.fn().mockResolvedValue([
+          { stage: SpiritualStage.DISCIPLE, cnt: '1' },
+          { stage: SpiritualStage.BAPTIZED, cnt: '1' },
+          { stage: SpiritualStage.MINISTRY_LEADER, cnt: '1' },
+        ]),
+      })),
     };
 
     groupRepo = {
@@ -42,20 +43,32 @@ describe('AnalyticsService', () => {
     };
 
     attendanceRepo = {
-      find: vi.fn().mockResolvedValue([
-        { status: AttendanceStatus.Present },
-        { status: AttendanceStatus.Present },
-        { status: AttendanceStatus.Absent },
-      ]),
+      createQueryBuilder: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        addSelect: vi.fn().mockReturnThis(),
+        groupBy: vi.fn().mockReturnThis(),
+        getRawMany: vi.fn().mockResolvedValue([
+          { status: AttendanceStatus.Present, cnt: '2' },
+          { status: AttendanceStatus.Absent, cnt: '1' },
+        ]),
+      })),
     };
 
     donationRepo = {
       createQueryBuilder: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        addSelect: vi.fn().mockReturnThis(),
         where: vi.fn().mockReturnThis(),
-        getMany: vi.fn().mockResolvedValue([
-          { amount: 500, fundType: FundType.General, userId: 'u1' },
-          { amount: 300, fundType: FundType.Missions, userId: 'u2' },
-          { amount: 200, fundType: FundType.Building, userId: 'u1' },
+        groupBy: vi.fn().mockReturnThis(),
+        getRawOne: vi.fn().mockResolvedValue({
+          totalAmount: '1000',
+          txCount: '3',
+          donorCount: '2',
+        }),
+        getRawMany: vi.fn().mockResolvedValue([
+          { fundType: FundType.General, total: '500', txCount: '1' },
+          { fundType: FundType.Missions, total: '300', txCount: '1' },
+          { fundType: FundType.Building, total: '200', txCount: '1' },
         ]),
       })),
     };
@@ -65,11 +78,16 @@ describe('AnalyticsService', () => {
     };
 
     rosterRepo = {
-      find: vi.fn().mockResolvedValue([
-        { status: RosterStatus.CONFIRMED },
-        { status: RosterStatus.CONFIRMED },
-        { status: RosterStatus.DECLINED },
-      ]),
+      createQueryBuilder: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        addSelect: vi.fn().mockReturnThis(),
+        groupBy: vi.fn().mockReturnThis(),
+        andWhere: vi.fn().mockReturnThis(),
+        getRawMany: vi.fn().mockResolvedValue([
+          { status: RosterStatus.CONFIRMED, cnt: '2' },
+          { status: RosterStatus.DECLINED, cnt: '1' },
+        ]),
+      })),
     };
 
     householdRepo = {
@@ -101,7 +119,6 @@ describe('AnalyticsService', () => {
     expect(overview.overallHealthScore).toBeGreaterThanOrEqual(0);
     expect(overview.overallHealthScore).toBeLessThanOrEqual(100);
 
-    // Verify 5 pillars exist
     expect(overview.pillars.worship).toBeDefined();
     expect(overview.pillars.fellowship).toBeDefined();
     expect(overview.pillars.devotion).toBeDefined();

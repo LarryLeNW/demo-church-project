@@ -143,16 +143,18 @@ describe('PastoralService', () => {
   });
 
   it('calculates pastoral overview statistics', async () => {
-    const mockRequests = [
-      { status: CareStatus.PENDING, urgency: CareUrgency.EMERGENCY },
-      { status: CareStatus.PENDING, urgency: CareUrgency.ROUTINE },
-      { status: CareStatus.SCHEDULED, urgency: CareUrgency.URGENT },
-      { status: CareStatus.COMPLETED, urgency: CareUrgency.ROUTINE },
-    ];
-
     const mockCareQb = {
+      select: vi.fn().mockReturnThis(),
+      addSelect: vi.fn().mockReturnThis(),
+      setParameters: vi.fn().mockReturnThis(),
       andWhere: vi.fn().mockReturnThis(),
-      getMany: vi.fn().mockResolvedValue(mockRequests),
+      getRawOne: vi.fn().mockResolvedValue({
+        totalRequests: '4',
+        pendingCount: '2',
+        emergencyCount: '1',
+        scheduledCount: '1',
+        completedCount: '1',
+      }),
     };
     careRepo.createQueryBuilder.mockReturnValue(mockCareQb);
 

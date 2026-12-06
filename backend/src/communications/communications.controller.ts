@@ -4,6 +4,7 @@ import {
   Get,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -11,10 +12,16 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import {
+  OptionalPaginationQueryDto,
+  PaginationQueryDto,
+} from '../common/dto/pagination-query.dto.js';
 import { Role } from '../common/enums/role.enum.js';
+import { ExcelService } from '../common/excel/excel.service.js';
 import { CommunicationsService } from './communications.service.js';
 import { CreateBulletinDto } from './dto/create-bulletin.dto.js';
 import { SendBroadcastDto } from './dto/send-broadcast.dto.js';
@@ -23,7 +30,10 @@ import { SendBroadcastDto } from './dto/send-broadcast.dto.js';
 @ApiBearerAuth()
 @Controller('communications')
 export class CommunicationsController {
-  constructor(private readonly commService: CommunicationsService) {}
+  constructor(
+    private readonly commService: CommunicationsService,
+    private readonly excelService: ExcelService,
+  ) {}
 
   @Roles(Role.SeniorPastor, Role.Admin)
   @Post('broadcast')
@@ -42,11 +52,17 @@ export class CommunicationsController {
   @Get('broadcasts')
   @ApiOperation({ summary: 'Xem lịch sử các thông điệp đã phát sóng (SMS & Email)' })
   @ApiResponse({ status: 200, description: 'Danh sách lịch sử thông điệp' })
-  getBroadcastHistory(
-    @Query('page') page?: number,
-    @Query('limit') limit?: number,
-  ) {
-    return this.commService.getBroadcastHistory(page ? Number(page) : 1, limit ? Number(limit) : 20);
+  getBroadcastHistory(@Query() query: PaginationQueryDto) {
+    return this.commService.getBroadcastHistory(query.page, query.limit);
+  }
+
+  @Roles(Role.SeniorPastor, Role.Admin)
+  @Get('broadcasts/export/excel')
+  @ApiOperation({ summary: 'Xuất lịch sử phát sóng SMS & Email ra file Excel (.xlsx)' })
+  @ApiResponse({ status: 200, description: 'File Excel lịch sử truyền thông' })
+  async exportBroadcastsExcel(@Res() res: Response) {
+    const buffer = await this.commService.exportBroadcastsExcel();
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-communications-history.xlsx');
   }
 
   @Public()
@@ -59,9 +75,9 @@ export class CommunicationsController {
 
   @Roles(Role.SeniorPastor, Role.Admin)
   @Get('bulletins')
-  @ApiOperation({ summary: 'Xem danh sách toàn bộ các bản tin đã xuất bản' })
-  getAllBulletins() {
-    return this.commService.getAllBulletins();
+  @ApiOperation({ summary: 'Xem danh sách toàn bộ các bản tin đã xuất bản (hỗ trợ ?page=&limit=)' })
+  getAllBulletins(@Query() pagination: OptionalPaginationQueryDto) {
+    return this.commService.getAllBulletins(pagination);
   }
 
   @Roles(Role.SeniorPastor, Role.Admin)

@@ -21,7 +21,7 @@ export interface TactileSelectProps
   hint?: string;
   tooltip?: string;
   leftIcon?: React.ReactNode;
-  selectSize?: "sm" | "md" | "lg";
+  selectSize?: "compact" | "sm" | "md" | "lg";
   variant?: "default" | "parchment" | "subtle" | "ghost" | "dark";
   options?: TactileSelectOption[];
   containerClassName?: string;
@@ -132,6 +132,7 @@ export const TactileSelect = forwardRef<HTMLSelectElement, TactileSelectProps>(
     const selectedOption = options?.find((o) => o.value === internalValue);
 
     const sizeClasses = {
+      compact: "min-h-12 rounded-lg px-3 py-1.5 pr-8 text-base md:pointer-fine:min-h-9 md:pointer-fine:text-xs",
       sm: "min-h-[40px] text-xs py-2 px-3 pr-8.5 rounded-lg",
       md: "min-h-[48px] text-xs sm:text-sm py-2.5 px-4 pr-10 rounded-xl",
       lg: "min-h-[52px] text-sm sm:text-base py-3.5 px-4 pr-10 rounded-xl",

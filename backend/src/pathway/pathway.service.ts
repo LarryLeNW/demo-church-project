@@ -2,21 +2,28 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Role } from '../common/enums/role.enum.js';
+import { ExcelService } from '../common/excel/excel.service.js';
+import {
+  buildPaginatedResult,
+  hasPaginationParams,
+  normalizePagination,
+} from '../common/utils/pagination.util.js';
 import { User } from '../users/entities/user.entity.js';
+import { PathwayQueryDto } from './dto/pathway-query.dto.js';
+import { UpdateMyProfileDto } from './dto/update-my-profile.dto.js';
+import { VerifyMilestoneDto } from './dto/verify-milestone.dto.js';
+import { SpiritualProfile } from './entities/spiritual-profile.entity.js';
 import {
   BaptismStatus,
   MilestoneHistoryRecord,
   STAGE_DETAILS,
   SpiritualStage,
 } from './enums/pathway.enums.js';
-import { SpiritualProfile } from './entities/spiritual-profile.entity.js';
-import { UpdateMyProfileDto } from './dto/update-my-profile.dto.js';
-import { VerifyMilestoneDto } from './dto/verify-milestone.dto.js';
-import { PathwayQueryDto } from './dto/pathway-query.dto.js';
 
 export interface UserSpiritualSummary {
   profile: SpiritualProfile;
@@ -32,6 +39,8 @@ export interface UserSpiritualSummary {
   stageMeta: (typeof STAGE_DETAILS)[SpiritualStage];
 }
 
+const MAX_PATHWAY_EXPORT_ROWS = 5000;
+
 @Injectable()
 export class PathwayService {
   constructor(
@@ -39,6 +48,8 @@ export class PathwayService {
     private readonly profileRepo: Repository<SpiritualProfile>,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
+    @Optional()
+    private readonly excelService?: ExcelService,
   ) {}
 
   async getOrCreateProfile(user: {
@@ -148,44 +159,57 @@ export class PathwayService {
     return this.profileRepo.save(profile);
   }
 
+  /**
+   * Thống kê tổng quan hành trình môn đồ hóa bằng SQL aggregation.
+   */
   async adminGetOverview(campusId?: string) {
-    const query = this.profileRepo.createQueryBuilder('p');
+    const qb = this.profileRepo
+      .createQueryBuilder('p')
+      .select('COUNT(p.id)', 'total')
+      .addSelect(`SUM(CASE WHEN p.current_stage = :seeker THEN 1 ELSE 0 END)`, 'seekerCount')
+      .addSelect(`SUM(CASE WHEN p.current_stage = :newBeliever THEN 1 ELSE 0 END)`, 'newBelieverCount')
+      .addSelect(`SUM(CASE WHEN p.current_stage = :candidate THEN 1 ELSE 0 END)`, 'baptismCandidateCount')
+      .addSelect(`SUM(CASE WHEN p.current_stage = :baptized THEN 1 ELSE 0 END)`, 'baptizedCount')
+      .addSelect(`SUM(CASE WHEN p.current_stage = :disciple THEN 1 ELSE 0 END)`, 'discipleCount')
+      .addSelect(`SUM(CASE WHEN p.current_stage = :leader THEN 1 ELSE 0 END)`, 'ministryLeaderCount')
+      .addSelect(`SUM(CASE WHEN p.communion_eligible = true THEN 1 ELSE 0 END)`, 'communionEligibleCount')
+      .addSelect(`SUM(CASE WHEN p.baptism_status = :enrolled THEN 1 ELSE 0 END)`, 'inBaptismClassCount')
+      .addSelect(`SUM(CASE WHEN p.baptism_status = :completedClass THEN 1 ELSE 0 END)`, 'readyForBaptismCount')
+      .setParameters({
+        seeker: SpiritualStage.SEEKER,
+        newBeliever: SpiritualStage.NEW_BELIEVER,
+        candidate: SpiritualStage.BAPTISM_CANDIDATE,
+        baptized: SpiritualStage.BAPTIZED,
+        disciple: SpiritualStage.DISCIPLE,
+        leader: SpiritualStage.MINISTRY_LEADER,
+        enrolled: BaptismStatus.ENROLLED_CLASS,
+        completedClass: BaptismStatus.COMPLETED_CLASS,
+      });
+
     if (campusId && campusId !== 'all') {
-      query.andWhere('p.campus_id = :campusId', { campusId });
+      qb.andWhere('p.campus_id = :campusId', { campusId });
     }
 
-    const profiles = await query.getMany();
+    const row = await qb.getRawOne<Record<string, string | null>>();
 
-    const stats = {
-      total: profiles.length,
-      seekerCount: 0,
-      newBelieverCount: 0,
-      baptismCandidateCount: 0,
-      baptizedCount: 0,
-      discipleCount: 0,
-      ministryLeaderCount: 0,
-      communionEligibleCount: 0,
-      inBaptismClassCount: 0,
-      readyForBaptismCount: 0,
+    return {
+      total: Number(row?.total) || 0,
+      seekerCount: Number(row?.seekerCount) || 0,
+      newBelieverCount: Number(row?.newBelieverCount) || 0,
+      baptismCandidateCount: Number(row?.baptismCandidateCount) || 0,
+      baptizedCount: Number(row?.baptizedCount) || 0,
+      discipleCount: Number(row?.discipleCount) || 0,
+      ministryLeaderCount: Number(row?.ministryLeaderCount) || 0,
+      communionEligibleCount: Number(row?.communionEligibleCount) || 0,
+      inBaptismClassCount: Number(row?.inBaptismClassCount) || 0,
+      readyForBaptismCount: Number(row?.readyForBaptismCount) || 0,
     };
-
-    for (const p of profiles) {
-      if (p.currentStage === SpiritualStage.SEEKER) stats.seekerCount++;
-      if (p.currentStage === SpiritualStage.NEW_BELIEVER) stats.newBelieverCount++;
-      if (p.currentStage === SpiritualStage.BAPTISM_CANDIDATE) stats.baptismCandidateCount++;
-      if (p.currentStage === SpiritualStage.BAPTIZED) stats.baptizedCount++;
-      if (p.currentStage === SpiritualStage.DISCIPLE) stats.discipleCount++;
-      if (p.currentStage === SpiritualStage.MINISTRY_LEADER) stats.ministryLeaderCount++;
-      if (p.communionEligible) stats.communionEligibleCount++;
-      if (p.baptismStatus === BaptismStatus.ENROLLED_CLASS) stats.inBaptismClassCount++;
-      if (p.baptismStatus === BaptismStatus.COMPLETED_CLASS) stats.readyForBaptismCount++;
-    }
-
-    return stats;
   }
 
-  async adminGetCandidates(query: PathwayQueryDto): Promise<UserSpiritualSummary[]> {
-    const qb = this.profileRepo.createQueryBuilder('p');
+  private buildCandidatesQuery(query: PathwayQueryDto) {
+    const qb = this.profileRepo
+      .createQueryBuilder('p')
+      .innerJoinAndMapOne('p.userRef', User, 'u', 'u.id = p.user_id');
 
     if (query.stage) {
       qb.andWhere('p.current_stage = :stage', { stage: query.stage });
@@ -198,48 +222,97 @@ export class PathwayService {
     if (query.campusId && query.campusId !== 'all') {
       qb.andWhere('p.campus_id = :campusId', { campusId: query.campusId });
     }
-
-    const profiles = await qb.orderBy('p.updated_at', 'DESC').getMany();
-    if (profiles.length === 0) return [];
-
-    const userIds = profiles.map((p) => p.userId);
-    const users = await this.userRepo
-      .createQueryBuilder('u')
-      .where('u.id IN (:...userIds)', { userIds })
-      .getMany();
-
-    const userMap = new Map(users.map((u) => [u.id, u]));
-
-    const results: UserSpiritualSummary[] = [];
-
-    for (const profile of profiles) {
-      const user = userMap.get(profile.userId);
-      if (!user) continue;
-
-      if (query.search) {
-        const s = query.search.toLowerCase();
-        const matchName = user.fullName.toLowerCase().includes(s);
-        const matchEmail = user.email.toLowerCase().includes(s);
-        const matchPhone = user.phone?.toLowerCase().includes(s);
-        if (!matchName && !matchEmail && !matchPhone) continue;
-      }
-
-      results.push({
-        profile,
-        user: {
-          id: user.id,
-          fullName: user.fullName,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-          avatarUrl: user.avatarUrl,
-          campusId: user.campusId,
-        },
-        stageMeta: STAGE_DETAILS[profile.currentStage],
-      });
+    if (query.search?.trim()) {
+      const term = `%${query.search.trim()}%`;
+      qb.andWhere(
+        '(u.full_name LIKE :search OR u.email LIKE :search OR u.phone LIKE :search)',
+        { search: term },
+      );
     }
 
-    return results;
+    return qb.orderBy('p.updated_at', 'DESC');
+  }
+
+  private mapProfilesToSummaries(
+    profiles: Array<SpiritualProfile & { userRef?: User }>,
+  ): UserSpiritualSummary[] {
+    return profiles
+      .filter((p): p is SpiritualProfile & { userRef: User } => Boolean(p.userRef))
+      .map((profile) => {
+        const user = profile.userRef;
+        return {
+          profile,
+          user: {
+            id: user.id,
+            fullName: user.fullName,
+            email: user.email,
+            phone: user.phone,
+            role: user.role,
+            avatarUrl: user.avatarUrl,
+            campusId: user.campusId,
+          },
+          stageMeta: STAGE_DETAILS[profile.currentStage],
+        };
+      });
+  }
+
+  async adminGetCandidates(query: PathwayQueryDto) {
+    const qb = this.buildCandidatesQuery(query);
+
+    if (hasPaginationParams(query)) {
+      const { page, limit, skip } = normalizePagination(query, 20);
+      const [profiles, total] = await qb.skip(skip).take(limit).getManyAndCount();
+      const summaries = this.mapProfilesToSummaries(
+        profiles as Array<SpiritualProfile & { userRef?: User }>,
+      );
+      return buildPaginatedResult(summaries, total, page, limit);
+    }
+
+    const profiles = await qb.getMany();
+    return this.mapProfilesToSummaries(
+      profiles as Array<SpiritualProfile & { userRef?: User }>,
+    );
+  }
+
+  async exportCandidatesExcel(query: PathwayQueryDto): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const profiles = await this.buildCandidatesQuery(query)
+      .take(MAX_PATHWAY_EXPORT_ROWS)
+      .getMany();
+    const summaries = this.mapProfilesToSummaries(
+      profiles as Array<SpiritualProfile & { userRef?: User }>,
+    );
+
+    return this.excelService.buildWorkbookBuffer({
+      sheetName: 'Lo Trinh Mon Do Hoa',
+      title: 'DANH SÁCH HÀNH TRÌNH MÔN ĐỒ HÓA & BÁP-TÊM (SAM)',
+      subtitle: `Tổng số: ${summaries.length} hồ sơ`,
+      columns: [
+        { header: 'Họ và Tên', key: 'fullName', width: 26 },
+        { header: 'Email', key: 'email', width: 28 },
+        { header: 'SĐT', key: 'phone', width: 16 },
+        { header: 'Cơ Sở', key: 'campusId', width: 20 },
+        { header: 'Giai Đoạn Hiện Tại', key: 'stageLabel', width: 28 },
+        { header: 'Trạng Thái Báp-têm', key: 'baptismStatus', width: 18, alignment: 'center' },
+        { header: 'Ngày Báp-têm', key: 'baptismDate', width: 14, alignment: 'center' },
+        { header: 'Dự Tiệc Thánh', key: 'communionLabel', width: 16, alignment: 'center' },
+        { header: 'Người Hướng Dẫn', key: 'mentorName', width: 22 },
+      ],
+      rows: summaries.map((s) => ({
+        fullName: s.user.fullName,
+        email: s.user.email,
+        phone: s.user.phone ?? '',
+        campusId: s.profile.campusId ?? s.user.campusId ?? '',
+        stageLabel: s.stageMeta.titleVi,
+        baptismStatus: s.profile.baptismStatus,
+        baptismDate: s.profile.baptismDate ?? '',
+        communionLabel: s.profile.communionEligible ? 'Đủ điều kiện' : 'Chưa',
+        mentorName: s.profile.mentorName ?? '',
+      })),
+    });
   }
 
   async adminVerifyMilestone(

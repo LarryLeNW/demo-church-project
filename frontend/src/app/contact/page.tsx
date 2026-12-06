@@ -3,20 +3,13 @@
 import React, { useState } from "react";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
-import { FixedWorldMapBackground } from "@/components/fixed-world-map-background";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { TactileInput } from "@/components/ui/tactile-input";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import {
-  Mail,
-  Phone,
-  MapPin,
-  Clock,
-  MessageSquare,
-  CheckCircle2,
-  ExternalLink,
-} from "lucide-react";
+import { Building2, Mail, MessageSquare, CheckCircle2 } from "lucide-react";
+import { FacebookIcon } from "@/components/ui/facebook-icon";
+import { SAM_EMAIL, SAM_FACEBOOK_NAME, SAM_LEGAL_NAME } from "@/lib/sam-contact";
 
 export default function ContactPage() {
   const { bilingual } = useLanguage();
@@ -35,22 +28,14 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col relative text-slate-800 bg-transparent">
-      <FixedWorldMapBackground />
+    <div className="min-h-screen flex flex-col relative text-slate-800 bg-[#FBF9F5]">
       <PublicHeader />
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-14 space-y-12 sm:space-y-16">
-        {/* Breadcrumb Navigation & Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2B277]/40 animate-fade-in text-[#6A2E00]">
-          <Breadcrumb
-            items={[
-              { label: bilingual("Liên Hệ", "Contact") },
-            ]}
-          />
-          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
-            {bilingual("Dallas Main Campus (Hoa Kỳ) & Văn phòng Việt Nam", "Dallas Main Campus (USA) & Vietnam Office")}
-          </span>
-        </div>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-8 pt-5 sm:px-8 sm:pb-14 sm:pt-8">
+        <Breadcrumb
+          items={[{ label: bilingual("Liên Hệ", "Contact") }]}
+          className="mb-4 [&_a]:min-h-12 sm:mb-5"
+        />
 
         {/* ============================================================== */}
         {/* 2. TWO-COLUMN SANCTUARY: Info Directory (Left) + Prayer Form (Right) */}
@@ -68,87 +53,38 @@ export default function ContactPage() {
             </div>
 
             <div className="space-y-5 text-xs font-sans">
-              {/* Dallas Campus */}
               <div className="flex items-start gap-3.5">
                 <div className="w-11 h-11 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
-                  <MapPin className="w-5 h-5" />
+                  <Building2 className="w-5 h-5" />
                 </div>
                 <div>
                   <span className="font-bold text-[#6A2E00] block font-serif text-sm">
-                    {bilingual("Trụ sở Dallas (USA):", "Dallas Headquarters:")}
+                    {bilingual("Tổ chức:", "Organization:")}
                   </span>
-                  <span className="text-slate-700">Dallas Main Campus, Texas, United States</span>
+                  <span className="text-slate-700">{SAM_LEGAL_NAME}</span>
                 </div>
               </div>
 
-              {/* Vietnam Office */}
-              <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
-                  <MapPin className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="font-bold text-[#6A2E00] block font-serif text-sm">
-                    {bilingual("Văn phòng kết nối Việt Nam:", "Vietnam Office:")}
-                  </span>
-                  <span className="text-slate-700">TP. Hồ Chí Minh & mạng lưới mục vụ toàn quốc</span>
-                </div>
-              </div>
-
-              {/* Hotline */}
-              <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
-                  <Phone className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="font-bold text-[#6A2E00] block font-serif text-sm">
-                    {bilingual("Hotline Mục Vụ:", "Pastoral Care Hotline:")}
-                  </span>
-                  <span className="text-[#6A2E00] font-mono font-bold">+1 (214) 555-SAM1 / +84 (028) 3888-SAM</span>
-                </div>
-              </div>
-
-              {/* Email */}
               <div className="flex items-start gap-3.5">
                 <div className="w-11 h-11 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
                   <span className="font-bold text-[#6A2E00] block font-serif text-sm">Email:</span>
-                  <a href="mailto:contact@saministry.org" className="text-[#D96C00] font-semibold hover:underline">
-                    contact@saministry.org
+                  <a href={`mailto:${SAM_EMAIL}`} className="text-[#D96C00] font-semibold hover:underline break-all">
+                    {SAM_EMAIL}
                   </a>
                 </div>
               </div>
 
-              {/* Office Hours */}
               <div className="flex items-start gap-3.5">
                 <div className="w-11 h-11 rounded-full bg-[#FFF5ED] border border-[#F2B277]/40 text-[#D96C00] flex items-center justify-center shrink-0">
-                  <Clock className="w-5 h-5" />
+                  <FacebookIcon className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="font-bold text-[#6A2E00] block font-serif text-sm">
-                    {bilingual("Giờ làm việc & Tương giao:", "Ministry Hours:")}
-                  </span>
-                  <span className="text-slate-700">Thứ Hai – Thứ Bảy: 8:00 AM – 6:00 PM (CST)</span>
+                  <span className="font-bold text-[#6A2E00] block font-serif text-sm">Facebook:</span>
+                  <span className="text-slate-700">{SAM_FACEBOOK_NAME}</span>
                 </div>
-              </div>
-            </div>
-
-            {/* Cathedral Arched Map Frame */}
-            <div className="pt-2">
-              <div className="rounded-t-[32px] rounded-b-2xl bg-[#FFF5ED] border border-[#F2B277]/40 overflow-hidden shadow-xs p-5 text-center space-y-2">
-                <MapPin className="w-6 h-6 text-[#D96C00] mx-auto" />
-                <span className="text-xs font-bold text-[#6A2E00] block font-serif">Spiritual Advance Ministry</span>
-                <span className="text-xs text-slate-500 block">Dallas, TX 75201, United States</span>
-                <a
-                  href="https://maps.google.com/?q=Dallas,Texas"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-[#D96C00] font-bold pt-1 hover:underline"
-                >
-                  <span>{bilingual("Xem trên Google Maps", "Open in Google Maps")}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
               </div>
             </div>
           </div>

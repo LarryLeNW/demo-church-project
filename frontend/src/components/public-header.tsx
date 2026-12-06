@@ -8,7 +8,6 @@ import { SAM_LOGO_DATA_URL } from "@/lib/sam-logo";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { useAuth } from "@/lib/auth-context";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import {
   Menu,
   X,
@@ -18,6 +17,7 @@ import {
   PhoneCall,
   Home,
   GraduationCap,
+  Globe2,
   LogIn,
   LogOut,
   LayoutDashboard,
@@ -32,7 +32,6 @@ export function PublicHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [headerAuthError, setHeaderAuthError] = useState<string | null>(null);
   const pathname = usePathname();
 
   // Desktop Nav sliding underline (đường kẻ active trượt mượt mà khi chuyển page)
@@ -140,6 +139,7 @@ export function PublicHeader() {
     { href: "/", labelVi: "Trang Chủ", labelEn: "Home", icon: Home },
     { href: "/about", labelVi: "Giới Thiệu", labelEn: "About", icon: Info },
     { href: "/courses", labelVi: "Khóa Học", labelEn: "Courses", icon: GraduationCap },
+    { href: "/isomvn", labelVi: "ISOM VN", labelEn: "ISOM VN", icon: Globe2 },
     { href: "/library", labelVi: "Thư Viện", labelEn: "Library", icon: BookOpen },
     { href: "/give", labelVi: "Dâng Hiến", labelEn: "Give", icon: DollarSign },
     { href: "/contact", labelVi: "Liên Hệ", labelEn: "Contact", icon: PhoneCall },
@@ -246,22 +246,13 @@ export function PublicHeader() {
               </button>
             </div>
           ) : (
-            <div className="hidden lg:inline-flex items-center gap-1.5 xl:gap-2">
-              <GoogleSignInButton
-                compact
-                labelVi="Google"
-                labelEn="Google"
-                onError={(msg) => setHeaderAuthError(msg || null)}
-                className="inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full bg-white hover:bg-[#FFF5ED] border border-[#F2B277]/70 hover:border-[#D96C00]/70 text-[#6A2E00] text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-2xs whitespace-nowrap disabled:opacity-55 disabled:cursor-not-allowed"
-              />
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-1.5 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-xs whitespace-nowrap"
-              >
-                <LogIn className="w-3.5 h-3.5 text-white shrink-0" />
-                <span>{bilingual("Đăng Nhập", "Login")}</span>
-              </Link>
-            </div>
+            <Link
+              href="/login"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-1.5 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-xs whitespace-nowrap"
+            >
+              <LogIn className="w-3.5 h-3.5 text-white shrink-0" />
+              <span>{bilingual("Đăng Nhập", "Login")}</span>
+            </Link>
           )}
 
           {/* Mobile Hamburger Toggle */}
@@ -408,25 +399,14 @@ export function PublicHeader() {
                     </div>
                   </>
                 ) : (
-                  <>
-                    <GoogleSignInButton
-                      labelVi="Tiếp tục với Google"
-                      labelEn="Continue with Google"
-                      onSuccess={() => setMobileMenuOpen(false)}
-                      onError={(msg) => {
-                        setHeaderAuthError(msg || null);
-                        if (msg) setMobileMenuOpen(false);
-                      }}
-                    />
-                    <Link
-                      href="/login"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-white font-serif font-bold text-sm shadow-md transition-all cursor-pointer min-h-[46px]"
-                    >
-                      <LogIn className="w-4 h-4 text-white shrink-0" />
-                      <span>{bilingual("Đăng Nhập Thành Viên", "Member Login")}</span>
-                    </Link>
-                  </>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-white font-serif font-bold text-sm shadow-md transition-all cursor-pointer min-h-[46px]"
+                  >
+                    <LogIn className="w-4 h-4 text-white shrink-0" />
+                    <span>{bilingual("Đăng Nhập Thành Viên", "Member Login")}</span>
+                  </Link>
                 )}
 
                 <p className="text-[11px] text-[#6A2E00]/60 text-center font-serif">
@@ -437,21 +417,6 @@ export function PublicHeader() {
           </>,
           document.body
         )}
-
-      {/* Toast thông báo lỗi nếu đăng nhập Google từ Header gặp sự cố */}
-      {headerAuthError && (
-        <div className="fixed top-20 right-4 z-[60] max-w-sm rounded-2xl bg-white/95 backdrop-blur-xl border border-rose-300 shadow-xl px-4 py-3 flex items-start gap-2.5 text-xs text-rose-800 animate-fade-in">
-          <span className="flex-1 font-medium leading-relaxed">{headerAuthError}</span>
-          <button
-            type="button"
-            onClick={() => setHeaderAuthError(null)}
-            aria-label="Close"
-            className="text-rose-500 hover:text-rose-800 p-0.5 cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
     </header>
   );
 }

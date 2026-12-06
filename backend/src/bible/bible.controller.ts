@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -14,8 +15,11 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
+import { OptionalPaginationQueryDto } from '../common/dto/pagination-query.dto.js';
+import { ExcelService } from '../common/excel/excel.service.js';
 import { BibleService } from './bible.service.js';
 import { BiblePlanQueryDto } from './dto/bible-plan-query.dto.js';
 import { CreateJournalDto } from './dto/create-journal.dto.js';
@@ -25,11 +29,14 @@ import { ToggleDayCompletionDto } from './dto/toggle-day-completion.dto.js';
 @ApiBearerAuth()
 @Controller('bible')
 export class BibleController {
-  constructor(private readonly bibleService: BibleService) {}
+  constructor(
+    private readonly bibleService: BibleService,
+    private readonly excelService: ExcelService,
+  ) {}
 
   @Public()
   @Get('plans')
-  @ApiOperation({ summary: 'Xem danh sách các kế hoạch đọc Kinh Thánh' })
+  @ApiOperation({ summary: 'Xem danh sách các kế hoạch đọc Kinh Thánh (hỗ trợ ?page=&limit=)' })
   @ApiResponse({ status: 200, description: 'Danh sách các kế hoạch đọc' })
   getPlans(@Query() query: BiblePlanQueryDto) {
     return this.bibleService.getPlans(query);
@@ -54,10 +61,13 @@ export class BibleController {
   }
 
   @Get('my-plans')
-  @ApiOperation({ summary: 'Xem các kế hoạch đọc Kinh Thánh cá nhân đang tham gia' })
+  @ApiOperation({ summary: 'Xem các kế hoạch đọc Kinh Thánh cá nhân đang tham gia (hỗ trợ ?page=&limit=)' })
   @ApiResponse({ status: 200, description: 'Danh sách kế hoạch cá nhân' })
-  getMySubscriptions(@CurrentUser('id') userId: string) {
-    return this.bibleService.getMySubscriptions(userId);
+  getMySubscriptions(
+    @CurrentUser('id') userId: string,
+    @Query() pagination: OptionalPaginationQueryDto,
+  ) {
+    return this.bibleService.getMySubscriptions(userId, pagination);
   }
 
   @Post('plans/:id/days/:day/toggle-complete')
@@ -78,10 +88,24 @@ export class BibleController {
   }
 
   @Get('journal')
-  @ApiOperation({ summary: 'Xem danh sách nhật ký tĩnh nguyện cá nhân (SOAP Method)' })
+  @ApiOperation({ summary: 'Xem danh sách nhật ký tĩnh nguyện cá nhân (hỗ trợ ?page=&limit=)' })
   @ApiResponse({ status: 200, description: 'Danh sách nhật ký tĩnh nguyện' })
-  getMyJournals(@CurrentUser('id') userId: string) {
-    return this.bibleService.getMyJournals(userId);
+  getMyJournals(
+    @CurrentUser('id') userId: string,
+    @Query() pagination: OptionalPaginationQueryDto,
+  ) {
+    return this.bibleService.getMyJournals(userId, pagination);
+  }
+
+  @Get('journal/export/excel')
+  @ApiOperation({ summary: 'Xuất nhật ký tĩnh nguyện cá nhân ra file Excel (.xlsx)' })
+  @ApiResponse({ status: 200, description: 'File Excel nhật ký tĩnh nguyện' })
+  async exportMyJournalsExcel(
+    @CurrentUser('id') userId: string,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.bibleService.exportMyJournalsExcel(userId);
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-devotional-journals.xlsx');
   }
 
   @Get('journal/:id')
@@ -128,4 +152,3 @@ export class BibleController {
     return this.bibleService.recordDevotionalActivity(userId);
   }
 }
-

@@ -1,7 +1,8 @@
 import { IsEnum, IsOptional, IsString } from 'class-validator';
+import { OptionalPaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { CareStatus, CareType, CareUrgency } from '../enums/pastoral.enums.js';
 
-export class CareQueryDto {
+export class CareQueryDto extends OptionalPaginationQueryDto {
   @IsOptional()
   @IsEnum(CareType)
   requestType?: CareType;

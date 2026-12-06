@@ -1,24 +1,10 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { DonationStatus, FundType } from '../enums/donation.enums.js';
 
-export class DonationQueryDto {
-  @ApiPropertyOptional({ default: 1 })
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @IsOptional()
-  page = 1;
-
-  @ApiPropertyOptional({ default: 20 })
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  @IsOptional()
-  limit = 20;
-
+export class DonationQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: FundType })
   @IsOptional()
   @IsEnum(FundType)
@@ -36,4 +22,9 @@ export class DonationQueryDto {
   @Max(2035)
   @IsOptional()
   year?: number;
+
+  @ApiPropertyOptional({ description: 'Tìm theo tên người dâng, email hoặc mã biên nhận' })
+  @IsOptional()
+  @IsString()
+  search?: string;
 }

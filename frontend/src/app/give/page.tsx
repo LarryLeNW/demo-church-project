@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
-import { FixedWorldMapBackground } from "@/components/fixed-world-map-background";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
@@ -206,19 +205,14 @@ export default function GivePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col relative text-slate-800 bg-transparent max-w-[100vw]">
-      <FixedWorldMapBackground />
+    <div className="min-h-screen flex flex-col relative text-slate-800 bg-[#FBF9F5] max-w-[100vw]">
       <PublicHeader />
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-14 space-y-12 sm:space-y-16">
-        {/* Breadcrumb Navigation & Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2B277]/40 animate-fade-in text-[#6A2E00]">
-          <Breadcrumb
-            items={[
-              { label: bilingual("Dâng Hiến Trực Tuyến", "Online Ministry Giving") },
-            ]}
-          />
-        </div>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-8 pt-5 sm:px-8 sm:pb-14 sm:pt-8">
+        <Breadcrumb
+          items={[{ label: bilingual("Dâng Hiến Trực Tuyến", "Online Ministry Giving") }]}
+          className="mb-4 [&_a]:min-h-12 sm:mb-5"
+        />
 
         {/* ============================================================== */}
         {/* 2. MAIN 2-COLUMN GIVING SANCTUARY: Form (7 cols) + Certificate/Trust (5 cols) */}
@@ -617,7 +611,7 @@ export default function GivePage() {
         {/* ============================================================== */}
         {/* 3. FAQ ACCORDION: Unified Light Frosted Glass Plaque */}
         {/* ============================================================== */}
-        <section className="max-w-4xl mx-auto text-left space-y-6">
+        <section className="mx-auto mt-12 max-w-4xl space-y-6 text-left sm:mt-16">
           <div className="text-center space-y-1">
             <h2 className="font-scripture text-2xl sm:text-3xl font-bold text-[#6A2E00] [text-wrap:balance]">
               {bilingual("Chính Sách & Câu Hỏi Thường Gặp", "Stewardship Policies & Frequently Asked Questions")}

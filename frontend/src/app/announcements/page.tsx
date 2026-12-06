@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
-import { FixedWorldMapBackground } from "@/components/fixed-world-map-background";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import {
@@ -59,11 +58,10 @@ export default function AnnouncementsPage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col relative text-slate-800 bg-transparent">
-      <FixedWorldMapBackground />
+    <div className="min-h-screen flex flex-col relative text-slate-800 bg-[#FBF9F5]">
       <PublicHeader />
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-14 space-y-12 sm:space-y-16">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-14 space-y-12 sm:space-y-16">
         {/* Breadcrumb Navigation & Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2B277]/40 animate-fade-in text-[#6A2E00]">
           <Breadcrumb
@@ -71,7 +69,7 @@ export default function AnnouncementsPage() {
               { label: bilingual("Bản Tin & Thông Báo", "Ministry Bulletin & Announcements") },
             ]}
           />
-          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
+          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline sm:max-w-[45%] sm:shrink-0 px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
             {bilingual("Cập nhật hoạt động & lịch hiệp nguyện", "Latest ministry programs & prayer gatherings")}
           </span>
         </div>

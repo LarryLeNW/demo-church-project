@@ -1,10 +1,21 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import type { OptionalPaginationQueryDto } from '../common/dto/pagination-query.dto.js';
+import { ExcelService } from '../common/excel/excel.service.js';
+import {
+  buildPaginatedResult,
+  hasPaginationParams,
+  normalizePagination,
+  paginateArray,
+  paginateQueryBuilder,
+} from '../common/utils/pagination.util.js';
 import { BiblePlanQueryDto } from './dto/bible-plan-query.dto.js';
 import { CreateJournalDto } from './dto/create-journal.dto.js';
 import { BiblePlan } from './entities/bible-plan.entity.js';
@@ -29,6 +40,8 @@ export class BibleService {
     private readonly journalRepo: Repository<DevotionalJournal>,
     @InjectRepository(DevotionalStreak)
     private readonly streakRepo: Repository<DevotionalStreak>,
+    @Optional()
+    private readonly excelService?: ExcelService,
   ) {}
 
   async getPlans(query: BiblePlanQueryDto) {
@@ -43,10 +56,21 @@ export class BibleService {
       qb.andWhere('plan.category = :category', { category });
     }
 
-    if (search && search.trim()) {
+    if (search?.trim()) {
       qb.andWhere(
         '(plan.title LIKE :search OR plan.description LIKE :search)',
         { search: `%${search.trim()}%` },
+      );
+    }
+
+    if (hasPaginationParams(query)) {
+      const { page, limit, skip } = normalizePagination(query, 20);
+      const [items, total] = await qb.skip(skip).take(limit).getManyAndCount();
+      return buildPaginatedResult(
+        items.map((plan) => ({ ...plan, readingsCount: plan.readings?.length || 0 })),
+        total,
+        page,
+        limit,
       );
     }
 
@@ -98,14 +122,14 @@ export class BibleService {
     return this.subRepo.save(sub);
   }
 
-  async getMySubscriptions(userId: string) {
+  async getMySubscriptions(userId: string, pagination?: OptionalPaginationQueryDto) {
     const subs = await this.subRepo.find({
       where: { userId },
       relations: { plan: { readings: true } },
       order: { createdAt: 'DESC' },
     });
 
-    return subs.map((sub) => {
+    const mapped = subs.map((sub) => {
       const completedCount = sub.completedDays?.length || 0;
       const totalDays = sub.plan?.durationDays || 1;
       const percentComplete = Math.min(
@@ -119,6 +143,8 @@ export class BibleService {
         percentComplete,
       };
     });
+
+    return hasPaginationParams(pagination) ? paginateArray(mapped, pagination, 20) : mapped;
   }
 
   async toggleDayCompletion(
@@ -133,7 +159,6 @@ export class BibleService {
     });
 
     if (!sub) {
-      // Auto subscribe if user reads
       sub = await this.subscribePlan(userId, planId);
     }
 
@@ -146,16 +171,10 @@ export class BibleService {
 
     sub.completedDays = Array.from(completedSet).sort((a, b) => a - b);
     sub.lastReadAt = new Date();
-
-    if (sub.plan && sub.completedDays.length >= sub.plan.durationDays) {
-      sub.isCompleted = true;
-    } else {
-      sub.isCompleted = false;
-    }
+    sub.isCompleted = Boolean(sub.plan && sub.completedDays.length >= sub.plan.durationDays);
 
     const savedSub = await this.subRepo.save(sub);
 
-    // If day was completed, update devotional streak
     if (isCompleted) {
       try {
         await this.recordDevotionalActivity(userId);
@@ -167,10 +186,54 @@ export class BibleService {
     return savedSub;
   }
 
-  async getMyJournals(userId: string) {
+  async getMyJournals(userId: string, pagination?: OptionalPaginationQueryDto) {
+    if (hasPaginationParams(pagination)) {
+      const qb = this.journalRepo
+        .createQueryBuilder('journal')
+        .where('journal.userId = :userId', { userId })
+        .orderBy('journal.createdAt', 'DESC');
+      return paginateQueryBuilder(qb, pagination, 20);
+    }
+
     return this.journalRepo.find({
       where: { userId },
       order: { createdAt: 'DESC' },
+    });
+  }
+
+  async exportMyJournalsExcel(userId: string): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const journals = await this.journalRepo.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+      take: 2000,
+    });
+
+    return this.excelService.buildWorkbookBuffer({
+      sheetName: 'Nhat Ky Tinh Nguyen',
+      title: 'NHẬT KÝ TĨNH NGUYỆN CÁ NHÂN (SOAP DEVOTIONAL JOURNAL)',
+      subtitle: `Tổng số bài ghi chép: ${journals.length}`,
+      columns: [
+        { header: 'Ngày Ghi', key: 'createdAt', width: 14, alignment: 'center' },
+        { header: 'Phân Đoạn Kinh Thánh', key: 'passage', width: 24 },
+        { header: 'Tiêu Đề', key: 'title', width: 28 },
+        { header: 'Lời Chúa Cảm Động (Rhema)', key: 'rhemaWord', width: 34 },
+        { header: 'Quan Sát (Observation)', key: 'observation', width: 34 },
+        { header: 'Áp Dụng (Application)', key: 'application', width: 34 },
+        { header: 'Cầu Nguyện (Prayer)', key: 'prayer', width: 34 },
+      ],
+      rows: journals.map((j) => ({
+        createdAt: j.createdAt ? j.createdAt.toISOString().slice(0, 10) : '',
+        passage: j.passage,
+        title: j.title,
+        rhemaWord: j.rhemaWord,
+        observation: j.observation,
+        application: j.application,
+        prayer: j.prayer,
+      })),
     });
   }
 
@@ -198,7 +261,6 @@ export class BibleService {
 
     const savedJournal = await this.journalRepo.save(journal);
 
-    // Recording a SOAP journal counts towards the daily devotional streak
     try {
       await this.recordDevotionalActivity(userId);
     } catch (err) {
@@ -215,12 +277,11 @@ export class BibleService {
   }
 
   async recordDevotionalActivity(userId: string, inputDateStr?: string) {
-    const todayStr = inputDateStr || new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+    const todayStr = inputDateStr || new Date().toISOString().slice(0, 10);
 
     let streak = await this.streakRepo.findOne({ where: { userId } });
 
     if (!streak) {
-      // Create first streak record
       const unlocked: string[] = [];
       for (const m of SPIRITUAL_MILESTONES) {
         if (1 >= m.requiredDays) {
@@ -239,27 +300,22 @@ export class BibleService {
       return this.streakRepo.save(streak);
     }
 
-    // If already active today, check milestones and return
     if (streak.lastActiveDate === todayStr) {
       this.evaluateMilestones(streak);
       return this.streakRepo.save(streak);
     }
 
-    // Calculate calendar days difference
     const lastDate = new Date(`${streak.lastActiveDate}T00:00:00Z`);
     const currentDate = new Date(`${todayStr}T00:00:00Z`);
     const diffTime = currentDate.getTime() - lastDate.getTime();
     const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
 
     if (diffDays === 1) {
-      // Consecutive day streak continues
       streak.currentStreak += 1;
       streak.longestStreak = Math.max(streak.longestStreak, streak.currentStreak);
     } else if (diffDays > 1) {
-      // Streak broken, reset to 1
       streak.currentStreak = 1;
     }
-    // If diffDays < 0 (earlier date entered), keep current streak
 
     streak.lastActiveDate = todayStr;
     this.evaluateMilestones(streak);
@@ -295,14 +351,12 @@ export class BibleService {
       };
     }
 
-    // Check if streak was broken yesterday
     const lastDate = new Date(`${streak.lastActiveDate}T00:00:00Z`);
     const currentDate = new Date(`${todayStr}T00:00:00Z`);
     const diffTime = currentDate.getTime() - lastDate.getTime();
     const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
 
     const isActiveToday = streak.lastActiveDate === todayStr;
-    // If diffDays > 1, the streak has elapsed unless they act today
     const effectiveStreak = diffDays > 1 && !isActiveToday ? 0 : streak.currentStreak;
 
     return {
@@ -319,5 +373,4 @@ export class BibleService {
       })),
     };
   }
-
 }

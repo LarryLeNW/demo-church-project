@@ -3,10 +3,19 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
+import type { OptionalPaginationQueryDto } from '../common/dto/pagination-query.dto.js';
+import { ExcelService } from '../common/excel/excel.service.js';
+import {
+  hasPaginationParams,
+  normalizePagination,
+  paginateQueryBuilder,
+} from '../common/utils/pagination.util.js';
 import { User } from '../users/entities/user.entity.js';
+import { ActiveRosterQueryDto } from './dto/active-roster-query.dto.js';
 import { CheckinChildrenDto } from './dto/checkin-children.dto.js';
 import { RegisterChildDto } from './dto/register-child.dto.js';
 import { ChildCheckin } from './entities/child-checkin.entity.js';
@@ -24,6 +33,8 @@ export class ChildrenService {
     private readonly checkinRepo: Repository<ChildCheckin>,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
+    @Optional()
+    private readonly excelService?: ExcelService,
   ) {}
 
   private generateSecurityCode(): string {
@@ -48,15 +59,27 @@ export class ChildrenService {
     return this.profileRepo.save(child);
   }
 
-  async getMyChildren(parentId: string) {
+  async getMyChildren(parentId: string, pagination?: OptionalPaginationQueryDto) {
+    if (hasPaginationParams(pagination)) {
+      const qb = this.profileRepo
+        .createQueryBuilder('child')
+        .where('child.parentId = :parentId', { parentId })
+        .orderBy('child.fullName', 'ASC');
+      return paginateQueryBuilder(qb, pagination, 20);
+    }
+
     return this.profileRepo.find({
       where: { parentId },
       order: { fullName: 'ASC' },
     });
   }
 
+  /**
+   * Check-in hàng loạt các bé của gia đình: tải trước các phiên đã check-in hôm nay bằng 1 query IN(...)
+   * và lưu batch để tránh N+1 query.
+   */
   async checkinChildren(parentId: string, checkedInByUserId: string, dto: CheckinChildrenDto) {
-    const todayStr = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+    const todayStr = new Date().toISOString().slice(0, 10);
 
     const children = await this.profileRepo.find({
       where: { id: In(dto.childIds) },
@@ -67,45 +90,53 @@ export class ChildrenService {
       throw new NotFoundException('Không tìm thấy thông tin của các bé được chọn.');
     }
 
-    // Shared family security code for this checkin session
     const securityCode = this.generateSecurityCode();
-    const parent = children[0]?.parent || (await this.userRepo.findOne({ where: { id: parentId } }));
-
-    const savedCheckins: ChildCheckin[] = [];
-    const childBadges = [];
-
-    for (const child of children) {
-      // Check if already checked in today
-      let checkin = await this.checkinRepo.findOne({
+    const [parent, existingCheckins] = await Promise.all([
+      children[0]?.parent
+        ? Promise.resolve(children[0].parent)
+        : this.userRepo.findOne({ where: { id: parentId } }),
+      this.checkinRepo.find({
         where: {
-          childId: child.id,
+          childId: In(children.map((c) => c.id)),
           sessionDate: todayStr,
           status: CheckinStatus.CheckedIn,
         },
-      });
+      }),
+    ]);
 
-      if (!checkin) {
-        checkin = this.checkinRepo.create({
-          childId: child.id,
-          parentId,
-          sessionDate: todayStr,
-          securityCode,
-          classroom: child.classroom,
-          checkinTime: new Date(),
-          checkedInByUserId,
-          status: CheckinStatus.CheckedIn,
-        });
-        checkin = await this.checkinRepo.save(checkin);
-      } else {
-        // Update existing with current code for print sync
-        checkin.securityCode = securityCode;
-        checkin = await this.checkinRepo.save(checkin);
+    const existingByChildId = new Map(existingCheckins.map((c) => [c.childId, c]));
+    const now = new Date();
+
+    const entitiesToSave = children.map((child) => {
+      const existing = existingByChildId.get(child.id);
+      if (existing) {
+        existing.securityCode = securityCode;
+        return existing;
       }
+      return this.checkinRepo.create({
+        childId: child.id,
+        parentId,
+        sessionDate: todayStr,
+        securityCode,
+        classroom: child.classroom,
+        checkinTime: now,
+        checkedInByUserId,
+        status: CheckinStatus.CheckedIn,
+      });
+    });
 
-      savedCheckins.push(checkin);
+    const savedCheckins = await this.checkinRepo.save(entitiesToSave);
+    const savedByChildId = new Map(
+      (Array.isArray(savedCheckins) ? savedCheckins : [savedCheckins]).map((ck, idx) => [
+        ck.childId ?? children[idx]?.id,
+        ck,
+      ]),
+    );
 
-      childBadges.push({
-        checkinId: checkin.id,
+    const childBadges = children.map((child) => {
+      const checkin = savedByChildId.get(child.id);
+      return {
+        checkinId: checkin?.id,
         childId: child.id,
         fullName: child.fullName,
         classroom: child.classroom,
@@ -115,12 +146,12 @@ export class ChildrenService {
         emergencyContactPhone: child.emergencyContactPhone,
         securityCode,
         sessionDate: todayStr,
-        checkinTime: checkin.checkinTime,
-      });
-    }
+        checkinTime: checkin?.checkinTime ?? now,
+      };
+    });
 
     this.logger.log(
-      `[Child Safety Check-in] Đã check-in ${savedCheckins.length} bé cho phụ huynh ${parent?.fullName || parentId} với Mã An Toàn ${securityCode}`,
+      `[Child Safety Check-in] Đã check-in ${children.length} bé cho phụ huynh ${parent?.fullName || parentId} với Mã An Toàn ${securityCode}`,
     );
 
     return {
@@ -143,7 +174,12 @@ export class ChildrenService {
     };
   }
 
-  async getActiveRoster(classroom?: Classroom) {
+  async getActiveRoster(queryOrClassroom?: ActiveRosterQueryDto | Classroom) {
+    const query: ActiveRosterQueryDto =
+      typeof queryOrClassroom === 'string'
+        ? { classroom: queryOrClassroom }
+        : queryOrClassroom ?? {};
+
     const todayStr = new Date().toISOString().slice(0, 10);
     const qb = this.checkinRepo
       .createQueryBuilder('checkin')
@@ -153,8 +189,8 @@ export class ChildrenService {
       .andWhere('checkin.status = :checkedIn', { checkedIn: CheckinStatus.CheckedIn })
       .orderBy('checkin.checkinTime', 'ASC');
 
-    if (classroom) {
-      qb.andWhere('checkin.classroom = :classroom', { classroom });
+    if (query.classroom) {
+      qb.andWhere('checkin.classroom = :classroom', { classroom: query.classroom });
     }
 
     const checkins = await qb.getMany();
@@ -179,10 +215,51 @@ export class ChildrenService {
       }
     }
 
+    const total = checkins.length;
+    const isPaginated = hasPaginationParams(query);
+    const { page, limit, skip } = normalizePagination(query, 20);
+    const items = isPaginated ? checkins.slice(skip, skip + limit) : checkins;
+
     return {
       summary,
-      items: checkins,
+      items,
+      total,
+      page,
+      limit: isPaginated ? limit : total,
+      totalPages: isPaginated ? (total > 0 ? Math.ceil(total / limit) : 0) : total > 0 ? 1 : 0,
     };
+  }
+
+  async exportActiveRosterExcel(classroom?: Classroom): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const roster = await this.getActiveRoster(classroom);
+
+    return this.excelService.buildWorkbookBuffer({
+      sheetName: 'Diem Danh Thieu Nhi',
+      title: 'DANH SÁCH ĐIỂM DANH LỚP THIẾU NHI HÔM NAY (CHILD SAFETY ROSTER)',
+      subtitle: `Ngày ${new Date().toISOString().slice(0, 10)} • Tổng số bé đang trong lớp: ${roster.summary.totalActive} • Cảnh báo dị ứng: ${roster.summary.allergiesCount}`,
+      columns: [
+        { header: 'Mã An Toàn', key: 'securityCode', width: 14, alignment: 'center' },
+        { header: 'Tên Bé', key: 'childName', width: 24 },
+        { header: 'Lớp Học', key: 'classroom', width: 16, alignment: 'center' },
+        { header: 'Dị Ứng / Lưu Ý Y Tế', key: 'allergies', width: 28 },
+        { header: 'Phụ Huynh', key: 'parentName', width: 24 },
+        { header: 'Liên Hệ Khẩn Cấp', key: 'emergencyContact', width: 28 },
+        { header: 'Giờ Check-in', key: 'checkinTime', width: 16, alignment: 'center' },
+      ],
+      rows: roster.items.map((ck) => ({
+        securityCode: ck.securityCode,
+        childName: ck.child?.fullName ?? '',
+        classroom: ck.classroom,
+        allergies: ck.child?.allergies || 'Không',
+        parentName: ck.parent?.fullName ?? ck.child?.emergencyContactName ?? '',
+        emergencyContact: `${ck.child?.emergencyContactName ?? ''} - ${ck.child?.emergencyContactPhone ?? ''}`,
+        checkinTime: ck.checkinTime ? new Date(ck.checkinTime).toLocaleTimeString('vi-VN') : '',
+      })),
+    });
   }
 
   async checkoutChild(checkinId: string, securityCode: string, teacherUserId: string) {
@@ -199,7 +276,6 @@ export class ChildrenService {
       throw new BadRequestException('Bé này đã được phụ huynh đón về trước đó.');
     }
 
-    // Security Verification Check
     const normalizedInput = securityCode.trim().toUpperCase();
     const normalizedExpected = checkin.securityCode.trim().toUpperCase();
 

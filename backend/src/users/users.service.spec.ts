@@ -1,9 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { UsersService } from './users.service.js';
-import { User } from './entities/user.entity.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Role } from '../common/enums/role.enum.js';
+import { ExcelService } from '../common/excel/excel.service.js';
+import { User } from './entities/user.entity.js';
+import { UsersService } from './users.service.js';
 
 describe('UsersService', () => {
   let usersService: UsersService;
@@ -11,6 +12,7 @@ describe('UsersService', () => {
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
     findOne: ReturnType<typeof vi.fn>;
+    find: ReturnType<typeof vi.fn>;
     count: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     createQueryBuilder: ReturnType<typeof vi.fn>;
@@ -19,8 +21,13 @@ describe('UsersService', () => {
   beforeEach(async () => {
     repo = {
       create: vi.fn((dto) => dto),
-      save: vi.fn((user) => Promise.resolve({ id: 'uuid-123', ...user })),
+      save: vi.fn((user) =>
+        Array.isArray(user)
+          ? Promise.resolve(user.map((u, idx) => ({ id: `uuid-${idx + 1}`, ...u })))
+          : Promise.resolve({ id: 'uuid-123', ...user }),
+      ),
       findOne: vi.fn(),
+      find: vi.fn().mockResolvedValue([]),
       count: vi.fn(),
       update: vi.fn(),
       createQueryBuilder: vi.fn(),
@@ -29,6 +36,7 @@ describe('UsersService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
+        ExcelService,
         { provide: getRepositoryToken(User), useValue: repo },
       ],
     }).compile();
@@ -65,6 +73,22 @@ describe('UsersService', () => {
       repo.count.mockResolvedValue(0);
       const exists = await usersService.existsByEmail('none@example.com');
       expect(exists).toBe(false);
+    });
+  });
+
+  describe('Excel Export & Import', () => {
+    it('generates template and imports valid users while skipping duplicates and invalid emails', async () => {
+      const templateBuffer = await usersService.getImportTemplate();
+      expect(Buffer.isBuffer(templateBuffer)).toBe(true);
+
+      repo.find.mockResolvedValueOnce([{ email: 'an.nguyen@example.com' }]);
+
+      const summary = await usersService.importUsersFromExcel(templateBuffer);
+      expect(summary.totalRows).toBe(2);
+      expect(summary.importedCount).toBe(1);
+      expect(summary.skippedCount).toBe(1);
+      expect(summary.errors).toHaveLength(1);
+      expect(summary.errors[0].message).toContain('an.nguyen@example.com');
     });
   });
 });

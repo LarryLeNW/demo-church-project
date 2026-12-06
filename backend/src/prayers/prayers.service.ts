@@ -1,12 +1,20 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, LessThan, Repository } from 'typeorm';
+import { In, LessThan, Repository, type SelectQueryBuilder } from 'typeorm';
+import type { OptionalPaginationQueryDto } from '../common/dto/pagination-query.dto.js';
 import { Role } from '../common/enums/role.enum.js';
+import { ExcelService } from '../common/excel/excel.service.js';
+import {
+  hasPaginationParams,
+  paginateArray,
+  paginateQueryBuilder,
+} from '../common/utils/pagination.util.js';
 import { GroupAttendance } from '../groups/entities/group-attendance.entity.js';
 import { AttendanceStatus } from '../groups/enums/group.enums.js';
 import { User } from '../users/entities/user.entity.js';
@@ -19,10 +27,10 @@ import { PrayerIntercession } from './entities/prayer-intercession.entity.js';
 import { PrayerRequest } from './entities/prayer-request.entity.js';
 import { PrayerStatus } from './enums/prayer.enums.js';
 
+const MAX_PRAYER_EXPORT_ROWS = 5000;
+
 @Injectable()
 export class PrayersService {
-  private readonly logger = new Logger(PrayersService.name);
-
   constructor(
     @InjectRepository(PrayerRequest)
     private readonly prayerRepo: Repository<PrayerRequest>,
@@ -34,12 +42,14 @@ export class PrayersService {
     private readonly userRepo: Repository<User>,
     @InjectRepository(GroupAttendance)
     private readonly attendanceRepo: Repository<GroupAttendance>,
+    @Optional()
+    private readonly excelService?: ExcelService,
   ) {}
 
-  async findAll(user: User | null, query: PrayerQueryDto) {
-    const { page = 1, limit = 20, category, isAnswered, search } = query;
-    const skip = (page - 1) * limit;
-
+  private buildPrayerFilterQuery(
+    user: User | null,
+    query: PrayerQueryDto,
+  ): SelectQueryBuilder<PrayerRequest> {
     const isPastorOrLeader = user?.role === Role.Admin;
 
     const qb = this.prayerRepo
@@ -47,7 +57,6 @@ export class PrayersService {
       .where('prayer.status = :status', { status: PrayerStatus.Approved })
       .orderBy('prayer.createdAt', 'DESC');
 
-    // Confidentiality logic: Only pastors/leaders or the author can see confidential prayers
     if (!isPastorOrLeader) {
       if (user?.id) {
         qb.andWhere(
@@ -59,27 +68,31 @@ export class PrayersService {
       }
     }
 
-    if (category) {
-      qb.andWhere('prayer.category = :category', { category });
+    if (query.category) {
+      qb.andWhere('prayer.category = :category', { category: query.category });
     }
 
-    if (isAnswered !== undefined) {
-      qb.andWhere('prayer.isAnswered = :isAnswered', { isAnswered });
+    if (query.isAnswered !== undefined) {
+      qb.andWhere('prayer.isAnswered = :isAnswered', { isAnswered: query.isAnswered });
     }
 
-    if (search && search.trim()) {
+    if (query.search?.trim()) {
       qb.andWhere(
         '(prayer.title LIKE :search OR prayer.content LIKE :search OR prayer.authorName LIKE :search)',
-        { search: `%${search.trim()}%` },
+        { search: `%${query.search.trim()}%` },
       );
     }
 
-    const [items, total] = await qb.skip(skip).take(limit).getManyAndCount();
+    return qb;
+  }
 
-    // Map whether current user has already prayed for each item
+  async findAll(user: User | null, query: PrayerQueryDto) {
+    const qb = this.buildPrayerFilterQuery(user, query);
+    const paginated = await paginateQueryBuilder(qb, query, 20);
+
     let userIntercessionIds = new Set<string>();
-    if (user?.id && items.length > 0) {
-      const itemIds = items.map((i) => i.id);
+    if (user?.id && paginated.items.length > 0) {
+      const itemIds = paginated.items.map((i) => i.id);
       const intercessions = await this.intercessionRepo.find({
         where: {
           userId: user.id,
@@ -89,18 +102,51 @@ export class PrayersService {
       userIntercessionIds = new Set(intercessions.map((i) => i.prayerRequestId));
     }
 
-    const enrichedItems = items.map((p) => ({
-      ...p,
-      hasInterceded: userIntercessionIds.has(p.id),
-    }));
-
     return {
-      items: enrichedItems,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
+      ...paginated,
+      items: paginated.items.map((p) => ({
+        ...p,
+        hasInterceded: userIntercessionIds.has(p.id),
+      })),
     };
+  }
+
+  async exportPrayersExcel(user: User, query: PrayerQueryDto): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const prayers = await this.buildPrayerFilterQuery(user, query)
+      .take(MAX_PRAYER_EXPORT_ROWS)
+      .getMany();
+
+    return this.excelService.buildWorkbookBuffer({
+      sheetName: 'Tuong Cau Thay',
+      title: 'DANH SÁCH LỜI CẦU THAY & CHỨNG TẠ ƠN CHÚA (SAM)',
+      subtitle: `Tổng số: ${prayers.length} lời cầu thay`,
+      columns: [
+        { header: 'Ngày Gửi', key: 'createdAt', width: 14, alignment: 'center' },
+        { header: 'Người Gửi', key: 'authorName', width: 24 },
+        { header: 'Danh Mục', key: 'category', width: 16, alignment: 'center' },
+        { header: 'Tiêu Đề', key: 'title', width: 32 },
+        { header: 'Nội Dung', key: 'content', width: 44 },
+        { header: 'Lượt Hiệp Nguyện', key: 'prayerCount', width: 16, alignment: 'right', numFmt: '#,##0' },
+        { header: 'Đã Nhậm Lời', key: 'answeredLabel', width: 14, alignment: 'center' },
+        { header: 'Bảo Mật Mục Sư', key: 'confidentialLabel', width: 16, alignment: 'center' },
+        { header: 'Lời Chứng Tạ Ơn', key: 'praiseReport', width: 36 },
+      ],
+      rows: prayers.map((p) => ({
+        createdAt: p.createdAt ? p.createdAt.toISOString().slice(0, 10) : '',
+        authorName: p.authorName,
+        category: p.category,
+        title: p.title,
+        content: p.content,
+        prayerCount: p.prayerCount,
+        answeredLabel: p.isAnswered ? 'Đã nhậm lời' : 'Đang cầu thay',
+        confidentialLabel: p.isConfidential ? 'Kín nhiệm' : 'Công khai',
+        praiseReport: p.praiseReport ?? '',
+      })),
+    });
   }
 
   async findById(id: string, user: User | null) {
@@ -214,16 +260,14 @@ export class PrayersService {
     return this.prayerRepo.save(prayer);
   }
 
-  async getAbsenteeAlerts() {
-    // 1. Tín hữu vắng mặt 2 buổi nhóm tế bào liên tiếp
+  async getAbsenteeAlerts(pagination?: OptionalPaginationQueryDto) {
     const recentAbsences = await this.attendanceRepo.find({
       where: { status: AttendanceStatus.Absent },
       relations: { user: true, group: true },
       order: { sessionDate: 'DESC' },
-      take: 50,
+      take: 100,
     });
 
-    // Group absences by user
     const userAbsenceCount: Record<
       string,
       {
@@ -248,7 +292,6 @@ export class PrayersService {
       userAbsenceCount[uid].absentCount += 1;
     }
 
-    // 2. Tín hữu không đăng nhập / không hoạt động trong 14 ngày
     const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
     const inactiveUsers = await this.userRepo.find({
       where: [
@@ -257,10 +300,9 @@ export class PrayersService {
           lastLoginAt: LessThan(fourteenDaysAgo),
         },
       ],
-      take: 20,
+      take: 50,
     });
 
-    // 3. Tra cứu lịch sử thăm viếng gần nhất
     const allAbsenteeUserIds = [
       ...Object.keys(userAbsenceCount),
       ...inactiveUsers.map((u) => u.id),
@@ -283,7 +325,6 @@ export class PrayersService {
 
     const absenteeList = [];
 
-    // Map group absentees
     for (const [uid, info] of Object.entries(userAbsenceCount)) {
       if (info.absentCount >= 2) {
         absenteeList.push({
@@ -301,7 +342,6 @@ export class PrayersService {
       }
     }
 
-    // Map inactive app users
     for (const user of inactiveUsers) {
       if (!userAbsenceCount[user.id]) {
         absenteeList.push({
@@ -319,6 +359,15 @@ export class PrayersService {
           lastContacted: lastLogByMember[user.id] || null,
         });
       }
+    }
+
+    if (hasPaginationParams(pagination)) {
+      const paginated = paginateArray(absenteeList, pagination, 20);
+      return {
+        totalAlerts: absenteeList.length,
+        absentees: paginated.items,
+        ...paginated,
+      };
     }
 
     return {

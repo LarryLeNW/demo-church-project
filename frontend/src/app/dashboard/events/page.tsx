@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
@@ -15,7 +16,6 @@ import {
   Users,
   CheckCircle2,
   Plus,
-  Sparkles,
   Ticket,
   Search,
   Filter,
@@ -124,10 +124,10 @@ const CAMPUSES = [
 export default function EventsPage() {
   const { user } = useAuth();
   const { bilingual, isEn } = useLanguage();
+  const popup = usePopup();
   const [loading, setLoading] = useState(true);
   const [events, setEvents] = useState<ChurchEventItem[]>([]);
   const [myRegistrations, setMyRegistrations] = useState<MyRegistrationRecord[]>([]);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Filters
   const [selectedCampus, setSelectedCampus] = useState("all");
@@ -168,10 +168,6 @@ export default function EventsPage() {
   const [newCost, setNewCost] = useState(0);
   const [submittingCreate, setSubmittingCreate] = useState(false);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
 
   const fetchEvents = async () => {
     try {
@@ -244,7 +240,7 @@ export default function EventsPage() {
           notes: rsvpNotes || undefined,
         },
       });
-      showToast(
+      popup.success(
         bilingual(
           `Đã đăng ký tham dự thành công sự kiện: ${registeringEvent.title}!`,
           `Successfully registered for: ${registeringEvent.titleEn || registeringEvent.title}!`,
@@ -253,7 +249,7 @@ export default function EventsPage() {
       setRegisteringEvent(null);
       await Promise.all([fetchEvents(), fetchMyRegistrations()]);
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Không thể đăng ký tham gia sự kiện.", "Could not register for event."));
+      popup.error((err as ApiError).message || bilingual("Không thể đăng ký tham gia sự kiện.", "Could not register for event."));
     } finally {
       setSubmittingRsvp(false);
     }
@@ -261,20 +257,21 @@ export default function EventsPage() {
 
   const handleCancelRegistration = async (regId: string) => {
     if (
-      !confirm(
+      !(await popup.confirm(
         bilingual(
           "Bạn có chắc chắn muốn hủy phiếu đăng ký này không?",
           "Are you sure you want to cancel this event registration?",
         ),
-      )
+        { destructive: true, confirmLabel: bilingual("Hủy đăng ký", "Cancel registration") },
+      ))
     )
       return;
     try {
       await apiFetch(`/events/registrations/${regId}`, { method: "DELETE" });
-      showToast(bilingual("Đã hủy phiếu đăng ký tham dự.", "Registration cancelled successfully."));
+      popup.success(bilingual("Đã hủy phiếu đăng ký tham dự.", "Registration cancelled successfully."));
       await Promise.all([fetchEvents(), fetchMyRegistrations()]);
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Không thể hủy đăng ký.", "Could not cancel registration."));
+      popup.error((err as ApiError).message || bilingual("Không thể hủy đăng ký.", "Could not cancel registration."));
     }
   };
 
@@ -312,7 +309,7 @@ export default function EventsPage() {
           isPublished: true,
         },
       });
-      showToast(bilingual("Đã tạo sự kiện Hội Thánh mới thành công!", "New church event created successfully!"));
+      popup.success(bilingual("Đã tạo sự kiện Hội Thánh mới thành công!", "New church event created successfully!"));
       setShowCreateModal(false);
       setNewTitle("");
       setNewTitleEn("");
@@ -320,7 +317,7 @@ export default function EventsPage() {
       setNewDescription("");
       await fetchEvents();
     } catch (err) {
-      alert((err as ApiError).message || bilingual("Không thể tạo sự kiện.", "Could not create event."));
+      popup.error((err as ApiError).message || bilingual("Không thể tạo sự kiện.", "Could not create event."));
     } finally {
       setSubmittingCreate(false);
     }
@@ -348,13 +345,6 @@ export default function EventsPage() {
 
   return (
     <div className="space-y-10 pb-16">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-indigo-950 text-white px-5 py-3 rounded-xl shadow-xl border border-amber-400/50 flex items-center gap-2.5 text-sm animate-bounce">
-          <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
 
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-amber-200/60 pb-6">

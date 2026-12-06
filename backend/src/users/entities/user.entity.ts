@@ -45,15 +45,18 @@ export class User {
   @Column({ type: 'varchar', length: 20, nullable: true })
   phone: string | null;
 
+  @Index()
   @Column({ type: 'varchar', length: 50, default: Role.User })
   role: Role;
 
   @Column({ name: 'avatar_url', type: 'varchar', length: 500, nullable: true })
   avatarUrl: string | null;
 
+  @Index()
   @Column({ name: 'campus_id', type: 'varchar', length: 100, nullable: true })
   campusId: string | null;
 
+  @Index()
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
 

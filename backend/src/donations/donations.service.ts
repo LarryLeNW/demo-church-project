@@ -4,11 +4,15 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import Stripe from 'stripe';
-import { Between, Repository } from 'typeorm';
+import { Between, DataSource, Repository, type SelectQueryBuilder } from 'typeorm';
+import { ExcelService } from '../common/excel/excel.service.js';
+import type { ExcelImportError, ExcelImportSummary } from '../common/excel/excel.types.js';
+import { paginateQueryBuilder } from '../common/utils/pagination.util.js';
 import { EnvironmentVariables } from '../config/env.validation.js';
 import { CreatePaymentIntentDto } from './dto/create-intent.dto.js';
 import { CreateSubscriptionDto } from './dto/create-subscription.dto.js';
@@ -21,6 +25,12 @@ import {
   FundType,
   PaymentMethodType,
 } from './enums/donation.enums.js';
+import {
+  renderAnnualTaxStatementHtml,
+  type AnnualTaxStatementView,
+} from './templates/annual-tax-statement.template.js';
+
+const MAX_DONATION_EXPORT_ROWS = 20000;
 
 @Injectable()
 export class DonationsService {
@@ -32,6 +42,10 @@ export class DonationsService {
     @InjectRepository(Donation)
     private readonly donationRepo: Repository<Donation>,
     private readonly config: ConfigService<EnvironmentVariables, true>,
+    @Optional()
+    private readonly dataSource?: DataSource,
+    @Optional()
+    private readonly excelService?: ExcelService,
   ) {
     const stripeKey = this.config.get<string>('STRIPE_SECRET_KEY');
     this.webhookSecret = this.config.get<string>('STRIPE_WEBHOOK_SECRET') || null;
@@ -47,6 +61,39 @@ export class DonationsService {
   private generateReceiptNumber(year = new Date().getFullYear()): string {
     const randomSuffix = Math.floor(100000 + Math.random() * 900000);
     return `TAX-${year}-${randomSuffix}`;
+  }
+
+  private getYearBounds(year: number): { startDate: Date; endDate: Date } {
+    return {
+      startDate: new Date(year, 0, 1, 0, 0, 0),
+      endDate: new Date(year, 11, 31, 23, 59, 59),
+    };
+  }
+
+  private applyDonationFilters(qb: SelectQueryBuilder<Donation>, query: DonationQueryDto): void {
+    if (query.fundType) {
+      qb.andWhere('donation.fundType = :fundType', { fundType: query.fundType });
+    }
+
+    if (query.status) {
+      qb.andWhere('donation.status = :status', { status: query.status });
+    }
+
+    if (query.year) {
+      const { startDate, endDate } = this.getYearBounds(query.year);
+      qb.andWhere('donation.createdAt BETWEEN :startDate AND :endDate', {
+        startDate,
+        endDate,
+      });
+    }
+
+    if (query.search?.trim()) {
+      const term = `%${query.search.trim()}%`;
+      qb.andWhere(
+        '(donation.donorName LIKE :search OR donation.donorEmail LIKE :search OR donation.receiptNumber LIKE :search)',
+        { search: term },
+      );
+    }
   }
 
   async createPaymentIntent(userId: string | null, dto: CreatePaymentIntentDto) {
@@ -98,21 +145,20 @@ export class DonationsService {
         this.logger.error(`Lỗi tạo Stripe Payment Intent: ${(error as Error).message}`);
         throw new BadRequestException('Không thể kết nối cổng thanh toán Stripe.');
       }
-    } else {
-      // Simulation mode
-      const mockIntentId = `pi_sim_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-      savedDonation.stripePaymentIntentId = mockIntentId;
-      savedDonation.status = DonationStatus.Succeeded;
-      await this.donationRepo.save(savedDonation);
-
-      return {
-        clientSecret: `${mockIntentId}_secret_test`,
-        paymentIntentId: mockIntentId,
-        donationId: savedDonation.id,
-        receiptNumber,
-        donation: savedDonation,
-      };
     }
+
+    const mockIntentId = `pi_sim_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    savedDonation.stripePaymentIntentId = mockIntentId;
+    savedDonation.status = DonationStatus.Succeeded;
+    await this.donationRepo.save(savedDonation);
+
+    return {
+      clientSecret: `${mockIntentId}_secret_test`,
+      paymentIntentId: mockIntentId,
+      donationId: savedDonation.id,
+      receiptNumber,
+      donation: savedDonation,
+    };
   }
 
   async createSubscription(userId: string | null, dto: CreateSubscriptionDto) {
@@ -144,7 +190,6 @@ export class DonationsService {
           invoice_settings: { default_payment_method: dto.paymentMethodId },
         });
 
-        // Create price dynamically or recurring price
         const price = await this.stripe.prices.create({
           unit_amount: Math.round(dto.amount * 100),
           currency: 'usd',
@@ -181,32 +226,36 @@ export class DonationsService {
         this.logger.error(`Lỗi tạo Stripe Subscription: ${(error as Error).message}`);
         throw new BadRequestException('Không thể thiết lập dâng hiến định kỳ qua Stripe.');
       }
-    } else {
-      // Simulation mode
-      const mockSubId = `sub_sim_${Date.now()}`;
-      savedDonation.stripeSubscriptionId = mockSubId;
-      savedDonation.status = DonationStatus.Succeeded;
-      await this.donationRepo.save(savedDonation);
-
-      return {
-        subscriptionId: mockSubId,
-        donationId: savedDonation.id,
-        receiptNumber,
-        donation: savedDonation,
-      };
     }
+
+    const mockSubId = `sub_sim_${Date.now()}`;
+    savedDonation.stripeSubscriptionId = mockSubId;
+    savedDonation.status = DonationStatus.Succeeded;
+    await this.donationRepo.save(savedDonation);
+
+    return {
+      subscriptionId: mockSubId,
+      donationId: savedDonation.id,
+      receiptNumber,
+      donation: savedDonation,
+    };
   }
 
-  async handleStripeWebhook(eventPayload: any, signature?: string) {
-    let event = eventPayload;
+  async handleStripeWebhook(
+    eventPayload: { type?: string; data?: { object?: { id?: string } } } | string | Buffer,
+    signature?: string,
+  ) {
+    let event = typeof eventPayload === 'object' && !Buffer.isBuffer(eventPayload)
+      ? eventPayload
+      : ({} as { type?: string; data?: { object?: { id?: string } } });
 
     if (this.stripe && this.webhookSecret && signature) {
       try {
         event = this.stripe.webhooks.constructEvent(
-          eventPayload,
+          eventPayload as string | Buffer,
           signature,
           this.webhookSecret,
-        );
+        ) as unknown as { type?: string; data?: { object?: { id?: string } } };
       } catch (err) {
         this.logger.warn(`Stripe webhook signature validation failed: ${(err as Error).message}`);
         throw new BadRequestException('Chữ ký Webhook không hợp lệ.');
@@ -214,10 +263,13 @@ export class DonationsService {
     }
 
     const eventType = event.type;
-    const dataObject = event.data?.object;
+    const intentId = event.data?.object?.id;
+
+    if (!intentId) {
+      return { received: true };
+    }
 
     if (eventType === 'payment_intent.succeeded') {
-      const intentId = dataObject.id;
       const donation = await this.donationRepo.findOne({
         where: { stripePaymentIntentId: intentId },
       });
@@ -227,7 +279,6 @@ export class DonationsService {
         this.logger.log(`Khoản dâng hiến ${donation.receiptNumber} ($${donation.amount}) đã thành công.`);
       }
     } else if (eventType === 'payment_intent.payment_failed') {
-      const intentId = dataObject.id;
       const donation = await this.donationRepo.findOne({
         where: { stripePaymentIntentId: intentId },
       });
@@ -242,74 +293,83 @@ export class DonationsService {
   }
 
   async getMyHistory(userId: string, userEmail: string, query: DonationQueryDto) {
-    const { page = 1, limit = 20, fundType, status, year } = query;
-    const skip = (page - 1) * limit;
-
+    const normalizedEmail = userEmail.toLowerCase();
     const qb = this.donationRepo
       .createQueryBuilder('donation')
       .where('(donation.userId = :userId OR donation.donorEmail = :userEmail)', {
         userId,
-        userEmail: userEmail.toLowerCase(),
+        userEmail: normalizedEmail,
       })
       .orderBy('donation.createdAt', 'DESC');
 
-    if (fundType) {
-      qb.andWhere('donation.fundType = :fundType', { fundType });
-    }
+    this.applyDonationFilters(qb, query);
 
-    if (status) {
-      qb.andWhere('donation.status = :status', { status });
-    }
-
-    if (year) {
-      const startDate = new Date(year, 0, 1);
-      const endDate = new Date(year, 11, 31, 23, 59, 59);
-      qb.andWhere('donation.createdAt BETWEEN :startDate AND :endDate', {
-        startDate,
-        endDate,
-      });
-    }
-
-    const [items, total] = await qb.skip(skip).take(limit).getManyAndCount();
-
-    // Calculate total successful giving amount
-    const totalSucceededSum = await this.donationRepo
-      .createQueryBuilder('donation')
-      .select('SUM(donation.amount)', 'sum')
-      .where('(donation.userId = :userId OR donation.donorEmail = :userEmail)', {
-        userId,
-        userEmail: userEmail.toLowerCase(),
-      })
-      .andWhere('donation.status = :succeeded', {
-        succeeded: DonationStatus.Succeeded,
-      })
-      .getRawOne();
-
-    const totalGiven = parseFloat(totalSucceededSum?.sum || '0');
+    const [paginated, totalSucceededSum] = await Promise.all([
+      paginateQueryBuilder(qb, query, 20),
+      this.donationRepo
+        .createQueryBuilder('donation')
+        .select('SUM(donation.amount)', 'sum')
+        .where('(donation.userId = :userId OR donation.donorEmail = :userEmail)', {
+          userId,
+          userEmail: normalizedEmail,
+        })
+        .andWhere('donation.status = :succeeded', {
+          succeeded: DonationStatus.Succeeded,
+        })
+        .getRawOne<{ sum: string | null }>(),
+    ]);
 
     return {
-      items,
-      total,
-      totalGiven,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
+      ...paginated,
+      totalGiven: parseFloat(totalSucceededSum?.sum || '0'),
     };
   }
 
+  /**
+   * Danh sách toàn bộ giao dịch dâng hiến có phân trang & bộ lọc cho Ban Quản Trị.
+   */
+  async getAdminDonations(query: DonationQueryDto) {
+    const qb = this.donationRepo
+      .createQueryBuilder('donation')
+      .orderBy('donation.createdAt', 'DESC');
+
+    this.applyDonationFilters(qb, query);
+    return paginateQueryBuilder(qb, query, 20);
+  }
+
+  /**
+   * Tổng hợp tài chính dâng hiến theo năm bằng SQL aggregation (tránh tải toàn bảng vào RAM).
+   */
   async getAdminSummary(year = new Date().getFullYear()) {
-    const startDate = new Date(year, 0, 1);
-    const endDate = new Date(year, 11, 31, 23, 59, 59);
+    const { startDate, endDate } = this.getYearBounds(year);
 
-    const donations = await this.donationRepo.find({
-      where: {
-        createdAt: Between(startDate, endDate),
-        status: DonationStatus.Succeeded,
-      },
-      order: { createdAt: 'DESC' },
-    });
+    const [totalsRow, fundRows, recentDonations] = await Promise.all([
+      this.donationRepo
+        .createQueryBuilder('donation')
+        .select('COALESCE(SUM(donation.amount), 0)', 'totalAmount')
+        .addSelect('COUNT(donation.id)', 'totalCount')
+        .addSelect('COUNT(DISTINCT donation.donorEmail)', 'uniqueDonors')
+        .where('donation.status = :status', { status: DonationStatus.Succeeded })
+        .andWhere('donation.createdAt BETWEEN :startDate AND :endDate', { startDate, endDate })
+        .getRawOne<{ totalAmount: string; totalCount: string; uniqueDonors: string }>(),
+      this.donationRepo
+        .createQueryBuilder('donation')
+        .select('donation.fundType', 'fundType')
+        .addSelect('COALESCE(SUM(donation.amount), 0)', 'total')
+        .where('donation.status = :status', { status: DonationStatus.Succeeded })
+        .andWhere('donation.createdAt BETWEEN :startDate AND :endDate', { startDate, endDate })
+        .groupBy('donation.fundType')
+        .getRawMany<{ fundType: FundType; total: string }>(),
+      this.donationRepo.find({
+        where: {
+          createdAt: Between(startDate, endDate),
+          status: DonationStatus.Succeeded,
+        },
+        order: { createdAt: 'DESC' },
+        take: 15,
+      }),
+    ]);
 
-    let totalAmount = 0;
     const fundBreakdown: Record<string, number> = {
       [FundType.Tithes]: 0,
       [FundType.Missions]: 0,
@@ -318,24 +378,17 @@ export class DonationsService {
       [FundType.General]: 0,
     };
 
-    const uniqueDonors = new Set<string>();
-
-    for (const d of donations) {
-      const amt = Number(d.amount) || 0;
-      totalAmount += amt;
-      fundBreakdown[d.fundType] = (fundBreakdown[d.fundType] || 0) + amt;
-      if (d.donorEmail) {
-        uniqueDonors.add(d.donorEmail);
-      }
+    for (const row of fundRows) {
+      fundBreakdown[row.fundType] = Number(row.total) || 0;
     }
 
     return {
       year,
-      totalAmount,
-      uniqueDonorsCount: uniqueDonors.size,
-      totalDonationsCount: donations.length,
+      totalAmount: Number(totalsRow?.totalAmount) || 0,
+      uniqueDonorsCount: Number(totalsRow?.uniqueDonors) || 0,
+      totalDonationsCount: Number(totalsRow?.totalCount) || 0,
       fundBreakdown,
-      recentDonations: donations.slice(0, 15),
+      recentDonations,
     };
   }
 
@@ -376,7 +429,7 @@ export class DonationsService {
 
     return {
       churchName: 'Grace Church US (Hội Thánh Ân Điển Hoa Kỳ)',
-      churchEin: '75-3928174', // IRS 501(c)(3) EIN
+      churchEin: '75-3928174',
       churchAddress: '1200 E Spring Creek Pkwy, Plano, TX 75074',
       taxExemptStatus: 'IRS 501(c)(3) Recognized Religious Organization',
       statementClause:
@@ -385,9 +438,12 @@ export class DonationsService {
     };
   }
 
-  async getAnnualTaxStatement(userId: string | null, userEmail: string, year = new Date().getFullYear()) {
-    const startDate = new Date(year, 0, 1, 0, 0, 0);
-    const endDate = new Date(year, 11, 31, 23, 59, 59);
+  async getAnnualTaxStatement(
+    userId: string | null,
+    userEmail: string,
+    year = new Date().getFullYear(),
+  ): Promise<AnnualTaxStatementView> {
+    const { startDate, endDate } = this.getYearBounds(year);
 
     const qb = this.donationRepo
       .createQueryBuilder('donation')
@@ -481,350 +537,228 @@ export class DonationsService {
     };
   }
 
-  renderAnnualTaxStatementHtml(statement: Awaited<ReturnType<typeof this.getAnnualTaxStatement>>): string {
-    const fundLabels: Record<string, string> = {
-      tithes: 'Thập phân (Tithes)',
-      missions: 'Truyền giáo & Mở hội thánh (Missions)',
-      building: 'Xây dựng Cơ sở Nhà Chúa (Building Fund)',
-      benevolence: 'Bác ái & Giúp đỡ (Benevolence)',
-      general: 'Quỹ hoạt động chung (General Ministry)',
+  renderAnnualTaxStatementHtml(statement: AnnualTaxStatementView): string {
+    return renderAnnualTaxStatementHtml(statement);
+  }
+
+  async exportAdminDonationsExcel(query: DonationQueryDto): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const qb = this.donationRepo
+      .createQueryBuilder('donation')
+      .orderBy('donation.createdAt', 'DESC');
+    this.applyDonationFilters(qb, query);
+
+    const donations = await qb.take(MAX_DONATION_EXPORT_ROWS).getMany();
+    const summaryByFund = new Map<string, { count: number; total: number }>();
+
+    for (const d of donations) {
+      if (d.status !== DonationStatus.Succeeded) continue;
+      const entry = summaryByFund.get(d.fundType) ?? { count: 0, total: 0 };
+      entry.count += 1;
+      entry.total += Number(d.amount) || 0;
+      summaryByFund.set(d.fundType, entry);
+    }
+
+    return this.excelService.buildMultiSheetWorkbookBuffer([
+      {
+        sheetName: 'So Quy Dang Hien',
+        title: 'SỔ QUỸ DÂNG HIẾN & CHỨNG TỪ THUẾ IRS 501(c)(3)',
+        subtitle: `Xuất ngày ${new Date().toLocaleDateString('vi-VN')} • Tổng số bản ghi: ${donations.length}`,
+        columns: [
+          { header: 'Ngày Giao Dịch', key: 'createdAt', width: 16, alignment: 'center' },
+          { header: 'Mã Biên Nhận', key: 'receiptNumber', width: 20 },
+          { header: 'Người Dâng', key: 'donorName', width: 26 },
+          { header: 'Email', key: 'donorEmail', width: 28 },
+          { header: 'Quỹ Mục Vụ', key: 'fundType', width: 16, alignment: 'center' },
+          { header: 'Số Tiền (USD)', key: 'amount', width: 16, alignment: 'right', numFmt: '$#,##0.00' },
+          { header: 'Hình Thức', key: 'paymentMethodType', width: 18, alignment: 'center' },
+          { header: 'Tần Suất', key: 'frequency', width: 14, alignment: 'center' },
+          { header: 'Trạng Thái', key: 'status', width: 14, alignment: 'center' },
+          { header: 'Ghi Chú', key: 'notes', width: 32 },
+        ],
+        rows: donations.map((d) => ({
+          createdAt: d.createdAt ? d.createdAt.toISOString().slice(0, 10) : '',
+          receiptNumber: d.receiptNumber ?? '',
+          donorName: d.donorName ?? '',
+          donorEmail: d.donorEmail ?? '',
+          fundType: d.fundType,
+          amount: Number(d.amount) || 0,
+          paymentMethodType: d.paymentMethodType,
+          frequency: d.frequency,
+          status: d.status,
+          notes: d.notes ?? '',
+        })),
+      },
+      {
+        sheetName: 'Tong Hop Theo Quy',
+        title: 'TỔNG HỢP DÂNG HIẾN THÀNH CÔNG THEO QUỸ',
+        columns: [
+          { header: 'Quỹ Mục Vụ', key: 'fundType', width: 24 },
+          { header: 'Số Giao Dịch', key: 'count', width: 16, alignment: 'right', numFmt: '#,##0' },
+          { header: 'Tổng Số Tiền (USD)', key: 'total', width: 22, alignment: 'right', numFmt: '$#,##0.00' },
+        ],
+        rows: Array.from(summaryByFund.entries()).map(([fundType, info]) => ({
+          fundType,
+          count: info.count,
+          total: info.total,
+        })),
+      },
+    ]);
+  }
+
+  async getImportTemplate(): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    return this.excelService.buildMultiSheetWorkbookBuffer([
+      {
+        sheetName: 'Manual_Donations',
+        title: 'MẪU IMPORT SỔ QUỸ DÂNG HIẾN TIỀN MẶT / SÉC (OFFERING)',
+        subtitle: 'Dùng cho Thủ quỹ nhập hàng loạt phong bì dâng hiến Chúa Nhật.',
+        columns: [
+          { header: 'Người Dâng (*)', key: 'donorName', width: 26 },
+          { header: 'Email', key: 'donorEmail', width: 28 },
+          { header: 'Số Tiền USD (*)', key: 'amount', width: 16, alignment: 'right', numFmt: '#,##0.00' },
+          { header: 'Quỹ Mục Vụ (*)', key: 'fundType', width: 18, alignment: 'center' },
+          { header: 'Hình Thức (*)', key: 'paymentMethodType', width: 18, alignment: 'center' },
+          { header: 'Địa Chỉ', key: 'donorAddress', width: 30 },
+          { header: 'Ghi Chú', key: 'notes', width: 32 },
+        ],
+        rows: [
+          {
+            donorName: 'Gia đình Chấp sự Lê Minh',
+            donorEmail: 'minh.le@example.com',
+            amount: 350,
+            fundType: FundType.Tithes,
+            paymentMethodType: PaymentMethodType.Check,
+            donorAddress: '1200 Plano Pkwy, Plano, TX',
+            notes: 'Check #1042 - Chúa Nhật tuần 1',
+          },
+          {
+            donorName: 'Tín hữu ẩn danh (Hòm dâng)',
+            donorEmail: '',
+            amount: 120,
+            fundType: FundType.Missions,
+            paymentMethodType: PaymentMethodType.Cash,
+            donorAddress: '',
+            notes: 'Dâng truyền giáo buổi thờ phượng sáng',
+          },
+        ],
+      },
+      {
+        sheetName: 'Gia_Tri_Hop_Le',
+        title: 'DANH SÁCH MÃ HỢP LỆ',
+        columns: [
+          { header: 'Cột', key: 'column', width: 22 },
+          { header: 'Giá Trị Cho Phép', key: 'values', width: 55 },
+        ],
+        rows: [
+          { column: 'Quỹ Mục Vụ (*)', values: Object.values(FundType).join(', ') },
+          { column: 'Hình Thức (*)', values: Object.values(PaymentMethodType).join(', ') },
+        ],
+      },
+    ]);
+  }
+
+  async importManualDonationsExcel(
+    recordedByUserId: string,
+    fileBuffer: Buffer,
+  ): Promise<ExcelImportSummary> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const parsedRows = await this.excelService.parseExcelBuffer(fileBuffer, {
+      headerMap: {
+        'Nguoi Dang': 'donorName',
+        'Donor Name': 'donorName',
+        'Email': 'donorEmail',
+        'So Tien USD': 'amount',
+        'So Tien': 'amount',
+        'Amount': 'amount',
+        'Quy Muc Vu': 'fundType',
+        'Fund Type': 'fundType',
+        'Hinh Thuc': 'paymentMethodType',
+        'Payment Method': 'paymentMethodType',
+        'Dia Chi': 'donorAddress',
+        'Address': 'donorAddress',
+        'Ghi Chu': 'notes',
+        'Notes': 'notes',
+      },
+      requiredKeys: ['donorName', 'amount'],
+    });
+
+    const validFunds = new Set<string>(Object.values(FundType));
+    const validMethods = new Set<string>(Object.values(PaymentMethodType));
+    const errors: ExcelImportError[] = [];
+    const entities: Donation[] = [];
+    const currentYear = new Date().getFullYear();
+
+    for (const row of parsedRows) {
+      const donorName = row.values.donorName?.trim() ?? '';
+      const rawAmount = (row.values.amount ?? '').replace(/[$,\s]/g, '');
+      const amount = Number(rawAmount);
+      const fundType = (row.values.fundType ?? FundType.Tithes).trim().toLowerCase();
+      const paymentMethod = (row.values.paymentMethodType ?? PaymentMethodType.Cash).trim().toLowerCase();
+
+      if (donorName.length < 2) {
+        errors.push({ row: row.rowNumber, message: 'Tên người dâng không được để trống.' });
+        continue;
+      }
+      if (!Number.isFinite(amount) || amount <= 0) {
+        errors.push({ row: row.rowNumber, message: `Số tiền không hợp lệ: "${row.values.amount ?? ''}"` });
+        continue;
+      }
+      if (!validFunds.has(fundType)) {
+        errors.push({ row: row.rowNumber, message: `Quỹ mục vụ không hợp lệ: "${fundType}"` });
+        continue;
+      }
+      if (!validMethods.has(paymentMethod)) {
+        errors.push({ row: row.rowNumber, message: `Hình thức thanh toán không hợp lệ: "${paymentMethod}"` });
+        continue;
+      }
+
+      const rawNotes = row.values.notes?.trim();
+      entities.push(
+        this.donationRepo.create({
+          userId: null,
+          amount,
+          currency: 'USD',
+          fundType: fundType as FundType,
+          frequency: DonationFrequency.OneTime,
+          status: DonationStatus.Succeeded,
+          paymentMethodType: paymentMethod as PaymentMethodType,
+          donorName,
+          donorEmail: row.values.donorEmail?.trim().toLowerCase() || 'cash-giver@church.local',
+          donorAddress: row.values.donorAddress?.trim() || null,
+          notes: rawNotes
+            ? `${rawNotes} (Import Excel bởi ${recordedByUserId})`
+            : `Import Excel bởi ${recordedByUserId}`,
+          receiptNumber: this.generateReceiptNumber(currentYear),
+          taxDeductible: true,
+        }),
+      );
+    }
+
+    if (entities.length > 0) {
+      if (this.dataSource) {
+        await this.dataSource.transaction(async (manager) => {
+          await manager.save(Donation, entities);
+        });
+      } else {
+        await this.donationRepo.save(entities);
+      }
+    }
+
+    return {
+      totalRows: parsedRows.length,
+      importedCount: entities.length,
+      skippedCount: parsedRows.length - entities.length,
+      errors,
     };
-
-    const methodLabels: Record<string, string> = {
-      card: 'Thẻ tín dụng / Stripe Card',
-      ach_bank_transfer: 'Chuyển khoản trực tiếp ACH (US Bank)',
-      check: 'Séc (Check)',
-      cash: 'Tiền mặt (Cash)',
-    };
-
-    const itemRows = statement.contributions
-      .map(
-        (c) => `
-        <tr>
-          <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${c.date}</td>
-          <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 12px; font-family: monospace; color: #475569;">${c.receiptNumber || '—'}</td>
-          <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${fundLabels[c.fundType] || c.fundType}</td>
-          <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #64748b;">${methodLabels[c.paymentMethodType] || c.paymentMethodType}</td>
-          <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: 600; text-align: right; color: #1e293b;">$${c.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-        </tr>`,
-      )
-      .join('');
-
-    const breakdownRows = Object.entries(statement.summary.fundBreakdown)
-      .filter(([, amount]) => amount > 0)
-      .map(
-        ([fund, amount]) => `
-        <div style="display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; border-bottom: 1px dashed #cbd5e1;">
-          <span style="color: #475569;">${fundLabels[fund] || fund}</span>
-          <span style="font-weight: 600; color: #0f172a;">$${amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-        </div>`,
-      )
-      .join('');
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>IRS 501(c)(3) Annual Giving Statement - ${statement.taxYear} - ${statement.donor.fullName}</title>
-  <style>
-    @page {
-      size: letter portrait;
-      margin: 15mm;
-    }
-    body {
-      font-family: 'Times New Roman', Times, serif, 'Be Vietnam Pro', sans-serif;
-      color: #1e293b;
-      background: #fbf9f5;
-      margin: 0;
-      padding: 30px;
-      line-height: 1.5;
-    }
-    .container {
-      max-width: 800px;
-      margin: 0 auto;
-      background: #ffffff;
-      padding: 40px;
-      border: 2px solid #b45309;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-      position: relative;
-    }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 2px solid #312e81;
-      padding-bottom: 20px;
-      margin-bottom: 25px;
-    }
-    .church-info h1 {
-      margin: 0;
-      font-size: 24px;
-      color: #312e81;
-      font-weight: bold;
-      letter-spacing: 0.5px;
-    }
-    .church-info h2 {
-      margin: 4px 0 0 0;
-      font-size: 15px;
-      color: #b45309;
-      font-style: italic;
-    }
-    .church-meta {
-      font-size: 12px;
-      color: #475569;
-      margin-top: 6px;
-      line-height: 1.4;
-    }
-    .badge-501c3 {
-      border: 1.5px solid #15803d;
-      background: #f0fdf4;
-      color: #15803d;
-      padding: 6px 12px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: bold;
-      text-align: right;
-      letter-spacing: 0.5px;
-    }
-    .statement-title-box {
-      text-align: center;
-      background: #f8fafc;
-      border-top: 1px solid #e2e8f0;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 12px;
-      margin-bottom: 25px;
-    }
-    .statement-title-box h3 {
-      margin: 0;
-      font-size: 18px;
-      color: #0f172a;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-    .statement-title-box p {
-      margin: 4px 0 0 0;
-      font-size: 12px;
-      color: #64748b;
-    }
-    .info-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-      margin-bottom: 25px;
-    }
-    .info-card {
-      background: #fafaf9;
-      border: 1px solid #e7e5e4;
-      padding: 14px;
-      border-radius: 4px;
-    }
-    .info-card h4 {
-      margin: 0 0 8px 0;
-      font-size: 12px;
-      text-transform: uppercase;
-      color: #78716c;
-      letter-spacing: 0.5px;
-    }
-    .info-card p {
-      margin: 2px 0;
-      font-size: 13px;
-    }
-    .summary-box {
-      background: #fdfbf7;
-      border: 1px solid #fde68a;
-      padding: 16px;
-      border-radius: 4px;
-      margin-bottom: 25px;
-    }
-    .total-banner {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 2px solid #b45309;
-    }
-    .total-banner span.label {
-      font-size: 15px;
-      font-weight: bold;
-      color: #1e293b;
-    }
-    .total-banner span.amount {
-      font-size: 22px;
-      font-weight: bold;
-      color: #b45309;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 25px;
-    }
-    th {
-      background: #f1f5f9;
-      color: #334155;
-      text-align: left;
-      padding: 8px 12px;
-      font-size: 12px;
-      text-transform: uppercase;
-      border-bottom: 2px solid #cbd5e1;
-    }
-    .disclaimer {
-      background: #f8fafc;
-      border-left: 4px solid #312e81;
-      padding: 12px 16px;
-      font-size: 11px;
-      color: #475569;
-      margin-bottom: 30px;
-      line-height: 1.5;
-    }
-    .signatures {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 40px;
-      margin-top: 40px;
-      padding-top: 20px;
-    }
-    .sig-line {
-      border-top: 1px solid #94a3b8;
-      padding-top: 8px;
-      text-align: center;
-    }
-    .sig-name {
-      font-size: 13px;
-      font-weight: bold;
-      color: #0f172a;
-    }
-    .sig-title {
-      font-size: 11px;
-      color: #64748b;
-    }
-    .actions-bar {
-      margin-top: 25px;
-      text-align: center;
-    }
-    .print-btn {
-      background: #312e81;
-      color: #ffffff;
-      border: none;
-      padding: 10px 24px;
-      font-size: 14px;
-      font-weight: bold;
-      border-radius: 6px;
-      cursor: pointer;
-      box-shadow: 0 2px 8px rgba(49, 46, 129, 0.3);
-    }
-    .print-btn:hover {
-      background: #1e1b4b;
-    }
-    @media print {
-      body {
-        background: #ffffff;
-        padding: 0;
-      }
-      .container {
-        border: none;
-        box-shadow: none;
-        padding: 0;
-        width: 100%;
-        max-width: 100%;
-      }
-      .actions-bar {
-        display: none;
-      }
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <div class="church-info">
-        <h1>${statement.church.name}</h1>
-        <h2>${statement.church.vietnameseName}</h2>
-        <div class="church-meta">
-          <div>${statement.church.address}</div>
-          <div>Tel: ${statement.church.phone} | Email: ${statement.church.email}</div>
-          <div>Website: ${statement.church.website}</div>
-        </div>
-      </div>
-      <div>
-        <div class="badge-501c3">
-          ${statement.church.status}<br>
-          IRS EIN: <strong>${statement.church.ein}</strong>
-        </div>
-        <div style="font-size: 11px; text-align: right; color: #64748b; margin-top: 6px;">
-          Statement #: ${statement.statementNumber}<br>
-          Issued: ${new Date(statement.generatedDate).toLocaleDateString('en-US')}
-        </div>
-      </div>
-    </div>
-
-    <div class="statement-title-box">
-      <h3>Annual Contribution Statement — Tax Year ${statement.taxYear}</h3>
-      <p>Chứng Từ Dâng Hiến Khấu Trừ Thuế Thường Niên (IRS Form 1040 Schedule A)</p>
-    </div>
-
-    <div class="info-grid">
-      <div class="info-card">
-        <h4>Donor Information (Thông Tin Tín Hữu)</h4>
-        <p><strong>${statement.donor.fullName}</strong></p>
-        <p>${statement.donor.email}</p>
-        <p style="color: #64748b;">${statement.donor.address}</p>
-      </div>
-      <div class="info-card">
-        <h4>Period & Verification (Thời Kỳ Khai Thuế)</h4>
-        <p>Period: <strong>Jan 1, ${statement.taxYear} — Dec 31, ${statement.taxYear}</strong></p>
-        <p>Total Transactions: <strong>${statement.summary.contributionsCount}</strong></p>
-        <p>Filing Classification: <strong>Charitable Contribution</strong></p>
-      </div>
-    </div>
-
-    <div class="summary-box">
-      <h4 style="margin: 0 0 10px 0; font-size: 13px; text-transform: uppercase; color: #78716c;">Summary of Contributions by Fund (Tổng Hợp Theo Quỹ)</h4>
-      ${breakdownRows}
-      <div class="total-banner">
-        <span class="label">Total Tax-Deductible Contribution (Tổng Dâng Hiến Khấu Trừ Thuế):</span>
-        <span class="amount">$${statement.summary.totalContributions.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-      </div>
-    </div>
-
-    <h4 style="margin: 0 0 8px 0; font-size: 12px; text-transform: uppercase; color: #475569;">Itemized Contribution Records (Chi Tiết Các Lần Dâng Hiến)</h4>
-    <table>
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Receipt #</th>
-          <th>Fund Purpose</th>
-          <th>Method</th>
-          <th style="text-align: right;">Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${itemRows || '<tr><td colspan="5" style="text-align: center; padding: 20px; color: #94a3b8;">Không có giao dịch dâng hiến nào trong năm tính thuế này.</td></tr>'}
-      </tbody>
-    </table>
-
-    <div class="disclaimer">
-      <strong>IRS Legal Written Acknowledgment Notice:</strong><br>
-      ${statement.legalDisclaimer}
-    </div>
-
-    <div class="signatures">
-      <div class="sig-line">
-        <div class="sig-name">${statement.signatories.seniorPastor.name}</div>
-        <div class="sig-title">${statement.signatories.seniorPastor.title}</div>
-      </div>
-      <div class="sig-line">
-        <div class="sig-name">${statement.signatories.treasurer.name}</div>
-        <div class="sig-title">${statement.signatories.treasurer.title}</div>
-      </div>
-    </div>
-
-    <div class="actions-bar">
-      <button onclick="window.print()" class="print-btn">🖨️ In / Tải PDF (Print or Save as PDF)</button>
-    </div>
-  </div>
-</body>
-</html>`;
   }
 }
-

@@ -13,6 +13,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import { validateEnv } from './config/env.validation.js';
+import { ExcelModule } from './common/excel/excel.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { GroupsModule } from './groups/groups.module.js';
 import { CoursesModule } from './courses/courses.module.js';
@@ -30,6 +31,7 @@ import { SermonsModule } from './sermons/sermons.module.js';
 import { PastoralModule } from './pastoral/pastoral.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { FacilitiesModule } from './facilities/facilities.module.js';
+import { LibraryModule } from './library/library.module.js';
 
 function validationErrorPaths(errors: ValidationError[], parent = ''): string[] {
   return errors.flatMap((error) => {
@@ -47,6 +49,7 @@ function validationErrorPaths(errors: ValidationError[], parent = ''): string[] 
       envFilePath: ['.env'],
       validate: validateEnv,
     }),
+    ExcelModule,
     DatabaseModule,
     UsersModule,
     AuthModule,
@@ -65,6 +68,7 @@ function validationErrorPaths(errors: ValidationError[], parent = ''): string[] 
     PastoralModule,
     AnalyticsModule,
     FacilitiesModule,
+    LibraryModule,
   ],
   controllers: [AppController],
   providers: [

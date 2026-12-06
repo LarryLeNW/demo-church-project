@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -34,6 +35,7 @@ export class PrayerRequest {
   @Column({ type: 'text' })
   content: string;
 
+  @Index()
   @Column({
     type: 'enum',
     enum: PrayerCategory,
@@ -41,6 +43,7 @@ export class PrayerRequest {
   })
   category: PrayerCategory;
 
+  @Index()
   @Column({
     name: 'is_confidential',
     type: 'boolean',
@@ -52,6 +55,7 @@ export class PrayerRequest {
   @Column({ name: 'is_anonymous', type: 'boolean', default: false })
   isAnonymous: boolean;
 
+  @Index()
   @Column({ name: 'is_answered', type: 'boolean', default: false })
   isAnswered: boolean;
 
@@ -66,6 +70,7 @@ export class PrayerRequest {
   @Column({ name: 'prayer_count', type: 'int', default: 0 })
   prayerCount: number;
 
+  @Index()
   @Column({
     type: 'enum',
     enum: PrayerStatus,

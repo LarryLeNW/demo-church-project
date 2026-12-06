@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
@@ -14,7 +15,6 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   Plus,
   Users,
   Utensils,
@@ -132,10 +132,10 @@ const CAMPUSES = [
 export default function FacilitiesPage() {
   const { user } = useAuth();
   const { bilingual, isEn } = useLanguage();
+  const popup = usePopup();
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"reservations" | "rooms" | "equipment" | "my">("reservations");
   const [selectedCampus, setSelectedCampus] = useState("all");
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Data State
   const [stats, setStats] = useState<FacilitiesOverviewStats>({
@@ -186,10 +186,6 @@ export default function FacilitiesPage() {
     user?.role === "admin" ||
     user?.role === "ministry_leader";
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
 
   const loadData = async () => {
     try {
@@ -233,7 +229,7 @@ export default function FacilitiesPage() {
   const handleCreateReservation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resRoomId || !resEventName.trim() || !resMinistryName.trim() || !resStartTime || !resEndTime) {
-      showToast(
+      popup.warning(
         bilingual(
           "Vui lòng điền đầy đủ phòng, tên sự kiện, ban ngành và khung giờ.",
           "Please fill in room, event name, ministry, and time slots."
@@ -257,7 +253,7 @@ export default function FacilitiesPage() {
         }),
       });
 
-      showToast(
+      popup.success(
         bilingual(
           "Đã gửi đơn đặt phòng nhóm thành công!",
           "Room reservation submitted successfully!"
@@ -271,7 +267,7 @@ export default function FacilitiesPage() {
       setResSetupNotes("");
       await loadData();
     } catch (err: any) {
-      showToast(
+      popup.error(
         err?.message ||
           bilingual(
             "Không thể đặt phòng. Vui lòng kiểm tra lại khung giờ.",
@@ -297,7 +293,7 @@ export default function FacilitiesPage() {
         }),
       });
 
-      showToast(
+      popup.success(
         reviewStatus === "approved"
           ? bilingual(
               "Đã duyệt và xác nhận lịch đặt phòng!",
@@ -309,7 +305,7 @@ export default function FacilitiesPage() {
       setRejectionReason("");
       await loadData();
     } catch (err: any) {
-      showToast(
+      popup.error(
         err?.message ||
           bilingual("Không thể cập nhật phê duyệt.", "Could not update reservation approval.")
       );
@@ -321,7 +317,7 @@ export default function FacilitiesPage() {
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newRoomName.trim() || !newRoomCapacity) {
-      showToast(
+      popup.warning(
         bilingual(
           "Vui lòng điền tên phòng và sức chứa.",
           "Please enter room name and capacity."
@@ -350,7 +346,7 @@ export default function FacilitiesPage() {
         }),
       });
 
-      showToast(
+      popup.success(
         bilingual(
           "Đã thêm phòng nhóm mới vào cơ sở vật chất Hội Thánh!",
           "New facility room successfully added to church directory!"
@@ -361,7 +357,7 @@ export default function FacilitiesPage() {
       setNewRoomNotes("");
       await loadData();
     } catch (err: any) {
-      showToast(
+      popup.error(
         err?.message ||
           bilingual("Không thể tạo phòng.", "Could not create new room.")
       );
@@ -404,13 +400,6 @@ export default function FacilitiesPage() {
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-16">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-indigo-950 text-amber-200 px-5 py-3 rounded-xl shadow-xl border border-amber-400/40 flex items-center gap-3 animate-fade-in font-serif">
-          <Sparkles className="w-5 h-5 text-amber-400 shrink-0" />
-          <span className="text-sm">{toastMessage}</span>
-        </div>
-      )}
 
       {/* Header Banner - Sacred Grace & Psalm 26:8 */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-950 via-slate-900 to-amber-950 text-white p-8 md:p-10 shadow-lg border border-amber-400/30">

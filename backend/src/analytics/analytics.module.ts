@@ -10,6 +10,10 @@ import { SundayRoster } from '../volunteers/entities/sunday-roster.entity.js';
 import { Household } from '../pastoral/entities/household.entity.js';
 import { AnalyticsService } from './analytics.service.js';
 import { AnalyticsController } from './analytics.controller.js';
+import { DailyUserActivity } from './entities/daily-user-activity.entity.js';
+import { PageView } from './entities/page-view.entity.js';
+import { TrafficController } from './traffic.controller.js';
+import { TrafficService } from './traffic.service.js';
 
 @Module({
   imports: [
@@ -22,10 +26,12 @@ import { AnalyticsController } from './analytics.controller.js';
       PastoralCareRequest,
       SundayRoster,
       Household,
+      PageView,
+      DailyUserActivity,
     ]),
   ],
-  controllers: [AnalyticsController],
-  providers: [AnalyticsService],
+  controllers: [AnalyticsController, TrafficController],
+  providers: [AnalyticsService, TrafficService],
   exports: [AnalyticsService],
 })
 export class AnalyticsModule {}

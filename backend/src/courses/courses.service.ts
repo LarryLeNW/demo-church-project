@@ -2,9 +2,13 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, Repository, type SelectQueryBuilder } from 'typeorm';
+import { ExcelService } from '../common/excel/excel.service.js';
+import type { ExcelImportError, ExcelImportSummary } from '../common/excel/excel.types.js';
+import { paginateQueryBuilder } from '../common/utils/pagination.util.js';
 import { CourseQueryDto } from './dto/course-query.dto.js';
 import { CreateCourseDto } from './dto/create-course.dto.js';
 import { CreateLessonDto } from './dto/create-lesson.dto.js';
@@ -14,6 +18,7 @@ import { UpdateLessonDto } from './dto/update-lesson.dto.js';
 import { Course } from './entities/course.entity.js';
 import { LessonProgress } from './entities/lesson-progress.entity.js';
 import { Lesson } from './entities/lesson.entity.js';
+import { CourseCategory, CourseLanguage } from './enums/course.enums.js';
 
 export function slugify(text: string): string {
   return text
@@ -28,6 +33,8 @@ export function slugify(text: string): string {
     .replace(/-+/g, '-');
 }
 
+const MAX_COURSE_EXPORT_ROWS = 2000;
+
 @Injectable()
 export class CoursesService {
   constructor(
@@ -37,12 +44,11 @@ export class CoursesService {
     private readonly lessonRepo: Repository<Lesson>,
     @InjectRepository(LessonProgress)
     private readonly progressRepo: Repository<LessonProgress>,
+    @Optional()
+    private readonly excelService?: ExcelService,
   ) {}
 
-  async findAll(query: CourseQueryDto) {
-    const { page = 1, limit = 20, search, category, language } = query;
-    const skip = (page - 1) * limit;
-
+  private buildFilterQuery(query: CourseQueryDto): SelectQueryBuilder<Course> {
     const qb = this.courseRepo
       .createQueryBuilder('course')
       .leftJoinAndSelect('course.lessons', 'lesson')
@@ -50,25 +56,28 @@ export class CoursesService {
       .addOrderBy('course.createdAt', 'DESC')
       .addOrderBy('lesson.orderIndex', 'ASC');
 
-    if (category) {
-      qb.andWhere('course.category = :category', { category });
+    if (query.category) {
+      qb.andWhere('course.category = :category', { category: query.category });
     }
 
-    if (language) {
-      qb.andWhere('course.language = :language', { language });
+    if (query.language) {
+      qb.andWhere('course.language = :language', { language: query.language });
     }
 
-    if (search && search.trim()) {
+    if (query.search?.trim()) {
       qb.andWhere(
         '(course.title LIKE :search OR course.description LIKE :search OR course.instructorName LIKE :search)',
-        { search: `%${search.trim()}%` },
+        { search: `%${query.search.trim()}%` },
       );
     }
 
-    const [items, total] = await qb.skip(skip).take(limit).getManyAndCount();
+    return qb;
+  }
 
-    // Map lessons count and total duration
-    const enrichedItems = items.map((course) => {
+  async findAll(query: CourseQueryDto) {
+    const paginated = await paginateQueryBuilder(this.buildFilterQuery(query), query, 20);
+
+    const enrichedItems = paginated.items.map((course) => {
       const lessons = course.lessons || [];
       const totalDuration = lessons.reduce((sum, l) => sum + (l.duration || 0), 0);
       return {
@@ -79,11 +88,8 @@ export class CoursesService {
     });
 
     return {
+      ...paginated,
       items: enrichedItems,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
     };
   }
 
@@ -129,7 +135,6 @@ export class CoursesService {
       slug = `khoa-hoc-${Date.now()}`;
     }
 
-    // Check duplicate slug
     const existing = await this.courseRepo.findOne({ where: { slug } });
     if (existing) {
       slug = `${slug}-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -291,6 +296,235 @@ export class CoursesService {
       totalLessonsCount: lessons.length,
       percentComplete,
       progressMap,
+    };
+  }
+
+  async exportCoursesExcel(query: CourseQueryDto): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const courses = await this.buildFilterQuery(query).take(MAX_COURSE_EXPORT_ROWS).getMany();
+    const lessonRows: Array<Record<string, unknown>> = [];
+
+    for (const course of courses) {
+      for (const lesson of course.lessons || []) {
+        lessonRows.push({
+          courseTitle: course.title,
+          lessonOrder: lesson.orderIndex,
+          title: lesson.title,
+          scriptureReference: lesson.scriptureReference ?? '',
+          durationMinutes: Math.round((lesson.duration || 0) / 60),
+          videoUrl: lesson.videoUrl ?? '',
+        });
+      }
+    }
+
+    return this.excelService.buildMultiSheetWorkbookBuffer([
+      {
+        sheetName: 'Khoa Hoc',
+        title: 'DANH MỤC KHÓA HỌC & MÔN ĐỒ HÓA (SAM)',
+        subtitle: `Tổng số: ${courses.length} khóa học`,
+        columns: [
+          { header: 'Thứ Tự', key: 'orderIndex', width: 10, alignment: 'center', numFmt: '#,##0' },
+          { header: 'Tên Khóa Học', key: 'title', width: 34 },
+          { header: 'Slug', key: 'slug', width: 28 },
+          { header: 'Chuyên Mục', key: 'category', width: 18, alignment: 'center' },
+          { header: 'Ngôn Ngữ', key: 'language', width: 12, alignment: 'center' },
+          { header: 'Giảng Viên / Mục Sư', key: 'instructorName', width: 24 },
+          { header: 'Số Bài Học', key: 'lessonsCount', width: 14, alignment: 'right', numFmt: '#,##0' },
+          { header: 'Trạng Thái', key: 'publishedLabel', width: 14, alignment: 'center' },
+          { header: 'Mô Tả', key: 'description', width: 42 },
+        ],
+        rows: courses.map((c) => ({
+          orderIndex: c.orderIndex ?? 0,
+          title: c.title,
+          slug: c.slug,
+          category: c.category,
+          language: c.language,
+          instructorName: c.instructorName ?? '',
+          lessonsCount: c.lessons?.length ?? 0,
+          publishedLabel: c.isPublished ? 'Đã xuất bản' : 'Bản nháp',
+          description: c.description ?? '',
+        })),
+      },
+      {
+        sheetName: 'Bai Hoc Chi Tiet',
+        title: 'DANH SÁCH BÀI HỌC CHI TIẾT',
+        columns: [
+          { header: 'Khóa Học', key: 'courseTitle', width: 32 },
+          { header: 'STT', key: 'lessonOrder', width: 10, alignment: 'center', numFmt: '#,##0' },
+          { header: 'Tên Bài Học', key: 'title', width: 36 },
+          { header: 'Phân Đoạn Kinh Thánh', key: 'scriptureReference', width: 24 },
+          { header: 'Thời Lượng (Phút)', key: 'durationMinutes', width: 16, alignment: 'right', numFmt: '#,##0' },
+          { header: 'Video URL', key: 'videoUrl', width: 38 },
+        ],
+        rows: lessonRows,
+      },
+    ]);
+  }
+
+  async getImportTemplate(): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    return this.excelService.buildMultiSheetWorkbookBuffer([
+      {
+        sheetName: 'Courses_Template',
+        title: 'MẪU IMPORT KHÓA HỌC & GIÁO TRÌNH TRƯỜNG CHÚA NHẬT',
+        columns: [
+          { header: 'Tên Khóa Học (*)', key: 'title', width: 34 },
+          { header: 'Slug (Tùy chọn)', key: 'slug', width: 24 },
+          { header: 'Chuyên Mục (*)', key: 'category', width: 18, alignment: 'center' },
+          { header: 'Ngôn Ngữ (*)', key: 'language', width: 14, alignment: 'center' },
+          { header: 'Giảng Viên', key: 'instructorName', width: 24 },
+          { header: 'Thứ Tự', key: 'orderIndex', width: 12, alignment: 'right', numFmt: '#,##0' },
+          { header: 'Xuất Bản (true|false)', key: 'isPublished', width: 18, alignment: 'center' },
+          { header: 'Mô Tả', key: 'description', width: 42 },
+        ],
+        rows: [
+          {
+            title: 'Khám Phá Thư Tín Rô-ma',
+            slug: 'kham-pha-thu-tin-ro-ma',
+            category: CourseCategory.Theology,
+            language: CourseLanguage.Vietnamese,
+            instructorName: 'Mục Sư David Nguyen',
+            orderIndex: 10,
+            isPublished: 'true',
+            description: 'Loạt bài giải kinh chuyên sâu về ân điển và sự công bình bởi đức tin.',
+          },
+        ],
+      },
+      {
+        sheetName: 'Gia_Tri_Hop_Le',
+        title: 'DANH SÁCH MÃ HỢP LỆ',
+        columns: [
+          { header: 'Cột', key: 'column', width: 22 },
+          { header: 'Giá Trị Cho Phép', key: 'values', width: 60 },
+        ],
+        rows: [
+          { column: 'Chuyên Mục (*)', values: Object.values(CourseCategory).join(', ') },
+          { column: 'Ngôn Ngữ (*)', values: Object.values(CourseLanguage).join(', ') },
+        ],
+      },
+    ]);
+  }
+
+  async importCoursesFromExcel(fileBuffer: Buffer): Promise<ExcelImportSummary> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const parsedRows = await this.excelService.parseExcelBuffer(fileBuffer, {
+      headerMap: {
+        'Ten Khoa Hoc': 'title',
+        'Title': 'title',
+        'Slug': 'slug',
+        'Chuyen Muc': 'category',
+        'Category': 'category',
+        'Ngon Ngu': 'language',
+        'Language': 'language',
+        'Giang Vien': 'instructorName',
+        'Instructor': 'instructorName',
+        'Thu Tu': 'orderIndex',
+        'Order': 'orderIndex',
+        'Xuat Ban': 'isPublished',
+        'Published': 'isPublished',
+        'Mo Ta': 'description',
+        'Description': 'description',
+      },
+      requiredKeys: ['title'],
+    });
+
+    const validCategories = new Set<string>(Object.values(CourseCategory));
+    const validLanguages = new Set<string>(Object.values(CourseLanguage));
+    const errors: ExcelImportError[] = [];
+    const candidates: Array<{
+      title: string;
+      slug: string;
+      category: CourseCategory;
+      language: CourseLanguage;
+      instructorName: string;
+      orderIndex: number;
+      isPublished: boolean;
+      description: string;
+    }> = [];
+
+    const seenSlugs = new Set<string>();
+
+    for (const row of parsedRows) {
+      const title = row.values.title?.trim() ?? '';
+      if (title.length < 3) {
+        errors.push({ row: row.rowNumber, message: 'Tên khóa học phải có ít nhất 3 ký tự.' });
+        continue;
+      }
+
+      const rawCategory = (row.values.category ?? CourseCategory.Discipleship).trim().toLowerCase();
+      if (!validCategories.has(rawCategory)) {
+        errors.push({ row: row.rowNumber, message: `Chuyên mục không hợp lệ: "${rawCategory}"` });
+        continue;
+      }
+
+      const rawLanguage = (row.values.language ?? CourseLanguage.Vietnamese).trim().toLowerCase();
+      if (!validLanguages.has(rawLanguage)) {
+        errors.push({ row: row.rowNumber, message: `Ngôn ngữ không hợp lệ: "${rawLanguage}"` });
+        continue;
+      }
+
+      let slug = row.values.slug?.trim() ? slugify(row.values.slug) : slugify(title);
+      if (!slug) slug = `khoa-hoc-${Date.now()}-${row.rowNumber}`;
+      if (seenSlugs.has(slug)) {
+        slug = `${slug}-${row.rowNumber}`;
+      }
+      seenSlugs.add(slug);
+
+      const parsedOrder = Number(row.values.orderIndex || '0');
+      const isPublished = (row.values.isPublished ?? 'true').trim().toLowerCase() !== 'false';
+
+      candidates.push({
+        title,
+        slug,
+        category: rawCategory as CourseCategory,
+        language: rawLanguage as CourseLanguage,
+        instructorName: row.values.instructorName?.trim() || 'Ban Giảng Huấn SAM',
+        orderIndex: Number.isFinite(parsedOrder) ? parsedOrder : 0,
+        isPublished,
+        description: row.values.description?.trim() || title,
+      });
+    }
+
+    if (candidates.length === 0) {
+      return {
+        totalRows: parsedRows.length,
+        importedCount: 0,
+        skippedCount: parsedRows.length,
+        errors,
+      };
+    }
+
+    const existingCourses = await this.courseRepo.find({
+      where: { slug: In(candidates.map((c) => c.slug)) },
+      select: { slug: true },
+    });
+    const existingSlugSet = new Set(existingCourses.map((c) => c.slug));
+
+    const entities = candidates.map((c) =>
+      this.courseRepo.create({
+        ...c,
+        slug: existingSlugSet.has(c.slug)
+          ? `${c.slug}-${Math.floor(1000 + Math.random() * 9000)}`
+          : c.slug,
+      }),
+    );
+
+    const saved = await this.courseRepo.save(entities);
+
+    return {
+      totalRows: parsedRows.length,
+      importedCount: saved.length,
+      skippedCount: parsedRows.length - saved.length,
+      errors,
     };
   }
 }

@@ -21,7 +21,6 @@ import {
   LogOut,
   Menu,
   X,
-  ChevronRight,
   ShieldCheck,
 } from "lucide-react";
 
@@ -100,8 +99,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <span className="text-amber-700 font-serif text-3xl animate-spin select-none">†</span>
         <span className="text-xs font-serif italic text-slate-600">
           {bilingual(
-            '"Đang chuẩn bị không gian quản trị tài nguyên..."',
-            '"Preparing the resource administration console..."'
+            "Đang tải...",
+            "Loading..."
           )}
         </span>
       </div>
@@ -162,96 +161,48 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     },
   };
 
-  // Dedicated Resource Administration Navigation
   const navSections: NavSection[] = [
     {
-      titleVi: "Tổng Quan Quản Trị",
-      titleEn: "Executive Overview",
+      titleVi: "Tổng quan",
+      titleEn: "Overview",
       items: [
-        {
-          href: "/dashboard",
-          labelVi: "Bảng Điều Khiển Quản Trị",
-          labelEn: "Admin Dashboard",
-          icon: LayoutDashboard,
-        },
-        {
-          href: "/dashboard/analytics",
-          labelVi: "Báo Cáo Sức Khỏe & Thống Kê",
-          labelEn: "Analytics & Health Cockpit",
-          icon: LineChart,
-        },
+        { href: "/dashboard", labelVi: "Bảng điều khiển", labelEn: "Dashboard", icon: LayoutDashboard },
       ],
     },
     {
-      titleVi: "Quản Lý Tài Nguyên",
-      titleEn: "Resource Management",
+      titleVi: "Nội dung",
+      titleEn: "Content",
       items: [
-        {
-          href: "/dashboard/courses",
-          labelVi: "Quản Lý Khóa Học & Đào Tạo",
-          labelEn: "Courses & Training",
-          icon: BookOpen,
-        },
-        {
-          href: "/dashboard/library",
-          labelVi: "Quản Lý Thư Viện & Sách",
-          labelEn: "Library & Spiritual Books",
-          icon: Library,
-          badgeVi: "Mới",
-          badgeEn: "New",
-          badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
-        },
-        {
-          href: "/dashboard/sermons",
-          labelVi: "Kho Bài Giảng & Video",
-          labelEn: "Sermon Vault & Media",
-          icon: Video,
-        },
+        { href: "/dashboard/courses", labelVi: "Khóa học", labelEn: "Courses", icon: BookOpen },
+        { href: "/dashboard/library", labelVi: "Thư viện", labelEn: "Library", icon: Library },
       ],
     },
     {
-      titleVi: "Người Dùng & Tài Chính",
+      titleVi: "Người dùng & Tài chính",
       titleEn: "Users & Finance",
       items: [
-        {
-          href: "/dashboard/users",
-          labelVi: "Quản Lý Người Dùng & Quyền",
-          labelEn: "Users & Role Permissions",
-          icon: UserCheck,
-          badgeVi: "RBAC",
-          badgeEn: "RBAC",
-          badgeColor: "bg-amber-100 text-amber-900 border-amber-300",
-        },
-        {
-          href: "/dashboard/giving",
-          labelVi: "Dâng Hiến & Báo Cáo Thuế 501(c)(3)",
-          labelEn: "Giving & 501(c)(3) Tax",
-          icon: DollarSign,
-        },
+        { href: "/dashboard/users", labelVi: "Người dùng", labelEn: "Users", icon: UserCheck },
+        { href: "/dashboard/giving", labelVi: "Dâng hiến", labelEn: "Giving", icon: DollarSign },
       ],
     },
     {
-      titleVi: "Cài Đặt Website",
-      titleEn: "Website & CMS",
+      titleVi: "Hệ thống",
+      titleEn: "System",
       items: [
-        {
-          href: "/dashboard/website-settings",
-          labelVi: "Cấu Hình Trang Chủ (CMS)",
-          labelEn: "Homepage Content (CMS)",
-          icon: Globe,
-          badgeVi: "CMS",
-          badgeEn: "CMS",
-          badgeColor: "bg-primary-100 text-primary-900 border-primary-300",
-        },
-        {
-          href: "/dashboard/settings",
-          labelVi: "Cài Đặt Hệ Thống & Bảo Mật",
-          labelEn: "System Settings & Security",
-          icon: Settings,
-        },
+        { href: "/dashboard/traffic", labelVi: "Lượt truy cập", labelEn: "Website traffic", icon: LineChart, roles: ["admin"] },
+        { href: "/dashboard/website-settings", labelVi: "Trang chủ (CMS)", labelEn: "Website (CMS)", icon: Globe },
+        { href: "/dashboard/settings", labelVi: "Cài đặt", labelEn: "Settings", icon: Settings },
       ],
     },
   ];
+
+  // Mục menu khớp route hiện tại (khớp dài nhất để /dashboard/courses/[slug] vẫn ra "Khóa học")
+  const currentNavItem = navSections
+    .flatMap((sec) => sec.items)
+    .filter((item) => !item.roles || item.roles.includes(currentRole))
+    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const CurrentViewTitle = currentNavItem?.href === pathname ? "h1" : "span";
 
   const getFontSizeClass = () => {
     switch (fontScale) {
@@ -292,14 +243,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   alt="SAM - Spiritual Advance Ministry"
                   className="w-8 h-8 object-contain shrink-0"
                 />
-                <div className="flex flex-col">
-                  <span className="font-scripture text-base font-bold text-slate-900 tracking-tight leading-none">
-                    SAM <span className="text-xs font-serif font-normal text-amber-900">• Admin Console</span>
-                  </span>
-                  <span className="text-xs tracking-wider uppercase text-amber-900 font-serif mt-1">
-                    Quản Trị Tài Nguyên Mục Vụ
-                  </span>
-                </div>
+                <span className="font-scripture text-base font-bold text-slate-900 tracking-tight">
+                  SAM <span className="text-xs font-serif font-normal text-amber-900">Admin</span>
+                </span>
               </Link>
 
               {/* Close button on mobile */}
@@ -324,9 +270,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   </div>
 
                   <div className="space-y-0.5">
-                    {sec.items.map((item) => {
+                    {sec.items.filter((item) => !item.roles || item.roles.includes(currentRole)).map((item) => {
                       const Icon = item.icon;
-                      const isActive = pathname === item.href;
+                      const isActive = currentNavItem?.href === item.href;
                       const label = isEn ? item.labelEn : item.labelVi;
                       const badge = isEn ? (item.badgeEn || item.badgeVi) : item.badgeVi;
 
@@ -395,10 +341,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <LogOut className="w-4 h-4" />
               </button>
             </div>
-
-            <div className="text-center text-[11px] text-amber-950/70 font-serif italic">
-              {isEn ? "Soli Deo Gloria • Glory to God Alone" : "Soli Deo Gloria • Vinh Hiển Thuộc Về Chúa"}
-            </div>
           </div>
         </aside>
       </>
@@ -408,28 +350,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* ============================================================== */}
       <div className="flex-1 flex flex-col min-w-0 lg:pl-72">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 bg-[#FCFBF8]/95 backdrop-blur-md border-b border-amber-200/70 shadow-xs h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 bg-[#FCFBF8]/95 backdrop-blur-md border-b border-amber-200/70 shadow-xs h-16 flex items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {/* Mobile Hamburger Menu Toggle */}
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-amber-200/80 bg-white text-slate-700 hover:bg-amber-50 cursor-pointer"
+              className="lg:hidden shrink-0 p-2 rounded-xl border border-amber-200/80 bg-white text-slate-700 hover:bg-amber-50 cursor-pointer"
             >
               <Menu className="w-5 h-5 text-amber-900" />
             </button>
 
             {/* Breadcrumb / Current View */}
-            <div className="hidden sm:flex items-center gap-2 text-xs font-serif text-slate-600">
-              <span className="font-semibold text-slate-900">SAM Admin</span>
-              <ChevronRight className="w-3 h-3 text-slate-400" />
-              <span className="text-amber-900 font-semibold">
-                {isEn ? "Resource Administration" : "Bảng Quản Trị Tài Nguyên"}
-              </span>
-            </div>
+            {currentNavItem && (
+              <CurrentViewTitle className="min-w-0 break-words font-serif text-sm font-semibold leading-tight text-slate-900">
+                {isEn ? currentNavItem.labelEn : currentNavItem.labelVi}
+              </CurrentViewTitle>
+            )}
           </div>
 
           {/* Right Header Utilities */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {/* Senior-Friendly Font Size Adjuster (A- / A / A+) */}
             <div
               className="flex items-center rounded-xl bg-amber-50/80 border border-amber-200/80 p-0.5 text-xs font-serif"

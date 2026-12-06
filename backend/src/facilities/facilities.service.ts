@@ -2,17 +2,27 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { FacilityRoom } from './entities/facility-room.entity.js';
-import { FacilityReservation } from './entities/facility-reservation.entity.js';
-import { EquipmentItem } from './entities/equipment-item.entity.js';
-import { ReservationStatus } from './enums/facility.enums.js';
+import { Repository, type SelectQueryBuilder } from 'typeorm';
+import type { OptionalPaginationQueryDto } from '../common/dto/pagination-query.dto.js';
+import { ExcelService } from '../common/excel/excel.service.js';
+import {
+  hasPaginationParams,
+  paginateQueryBuilder,
+} from '../common/utils/pagination.util.js';
+import { CampusListQueryDto } from './dto/campus-list-query.dto.js';
 import { CreateReservationDto } from './dto/create-reservation.dto.js';
-import { ReviewReservationDto } from './dto/review-reservation.dto.js';
-import { ReservationQueryDto } from './dto/reservation-query.dto.js';
 import { CreateRoomDto } from './dto/create-room.dto.js';
+import { ReservationQueryDto } from './dto/reservation-query.dto.js';
+import { ReviewReservationDto } from './dto/review-reservation.dto.js';
+import { EquipmentItem } from './entities/equipment-item.entity.js';
+import { FacilityReservation } from './entities/facility-reservation.entity.js';
+import { FacilityRoom } from './entities/facility-room.entity.js';
+import { ReservationStatus } from './enums/facility.enums.js';
+
+const MAX_FACILITY_EXPORT_ROWS = 5000;
 
 @Injectable()
 export class FacilitiesService {
@@ -23,14 +33,26 @@ export class FacilitiesService {
     private readonly reservationRepo: Repository<FacilityReservation>,
     @InjectRepository(EquipmentItem)
     private readonly equipmentRepo: Repository<EquipmentItem>,
+    @Optional()
+    private readonly excelService?: ExcelService,
   ) {}
 
-  async getRooms(campusId?: string): Promise<FacilityRoom[]> {
+  async getRooms(queryOrCampus?: CampusListQueryDto | string) {
+    const query: CampusListQueryDto =
+      typeof queryOrCampus === 'string'
+        ? { campusId: queryOrCampus }
+        : queryOrCampus ?? {};
+
     const qb = this.roomRepo.createQueryBuilder('r');
-    if (campusId && campusId !== 'all') {
-      qb.andWhere('r.campus_id = :campusId', { campusId });
+    if (query.campusId && query.campusId !== 'all') {
+      qb.andWhere('r.campus_id = :campusId', { campusId: query.campusId });
     }
-    return qb.orderBy('r.capacity', 'DESC').getMany();
+    qb.orderBy('r.capacity', 'DESC');
+
+    if (hasPaginationParams(query)) {
+      return paginateQueryBuilder(qb, query, 20);
+    }
+    return qb.getMany();
   }
 
   async getRoomById(id: string): Promise<FacilityRoom> {
@@ -74,7 +96,6 @@ export class FacilitiesService {
       throw new BadRequestException('Thời gian kết thúc phải diễn ra sau thời gian bắt đầu.');
     }
 
-    // Conflict Check: Check overlapping approved reservations
     const conflicts = await this.reservationRepo
       .createQueryBuilder('res')
       .where('res.room_id = :roomId', { roomId: dto.roomId })
@@ -114,7 +135,16 @@ export class FacilitiesService {
     return this.reservationRepo.save(reservation);
   }
 
-  async getMyReservations(userId: string): Promise<FacilityReservation[]> {
+  async getMyReservations(userId: string, pagination?: OptionalPaginationQueryDto) {
+    if (hasPaginationParams(pagination)) {
+      const qb = this.reservationRepo
+        .createQueryBuilder('res')
+        .leftJoinAndSelect('res.room', 'room')
+        .where('res.requestedByUserId = :userId', { userId })
+        .orderBy('res.startTime', 'DESC');
+      return paginateQueryBuilder(qb, pagination, 20);
+    }
+
     return this.reservationRepo.find({
       where: { requestedByUserId: userId },
       relations: { room: true },
@@ -122,7 +152,7 @@ export class FacilitiesService {
     });
   }
 
-  async getAllReservations(query: ReservationQueryDto): Promise<FacilityReservation[]> {
+  private buildReservationsQuery(query: ReservationQueryDto): SelectQueryBuilder<FacilityReservation> {
     const qb = this.reservationRepo
       .createQueryBuilder('res')
       .leftJoinAndSelect('res.room', 'room');
@@ -140,7 +170,53 @@ export class FacilitiesService {
       qb.andWhere('res.start_time LIKE :date', { date: `${query.date}%` });
     }
 
-    return qb.orderBy('res.start_time', 'ASC').getMany();
+    return qb.orderBy('res.start_time', 'ASC');
+  }
+
+  async getAllReservations(query: ReservationQueryDto) {
+    const qb = this.buildReservationsQuery(query);
+    if (hasPaginationParams(query)) {
+      return paginateQueryBuilder(qb, query, 20);
+    }
+    return qb.getMany();
+  }
+
+  async exportReservationsExcel(query: ReservationQueryDto): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const reservations = await this.buildReservationsQuery(query)
+      .take(MAX_FACILITY_EXPORT_ROWS)
+      .getMany();
+
+    return this.excelService.buildWorkbookBuffer({
+      sheetName: 'Lich Dat Phong',
+      title: 'DANH SÁCH ĐẶT PHÒNG & CƠ SỞ VẬT CHẤT HỘI THÁNH (SAM)',
+      subtitle: `Tổng số đơn đặt phòng: ${reservations.length}`,
+      columns: [
+        { header: 'Phòng / Hội Trường', key: 'roomName', width: 26 },
+        { header: 'Cơ Sở', key: 'campusId', width: 20 },
+        { header: 'Sự Kiện', key: 'eventName', width: 28 },
+        { header: 'Ban Ngành', key: 'ministryName', width: 22 },
+        { header: 'Người Đặt', key: 'requestedBy', width: 22 },
+        { header: 'Bắt Đầu', key: 'startTime', width: 20, alignment: 'center' },
+        { header: 'Kết Thúc', key: 'endTime', width: 20, alignment: 'center' },
+        { header: 'Trạng Thái', key: 'status', width: 14, alignment: 'center' },
+        { header: 'Ghi Chú Setup', key: 'setupNotes', width: 30 },
+      ],
+      rows: reservations.map((r) => ({
+        roomName: r.room?.name ?? r.roomId,
+        campusId: r.campusId,
+        eventName: r.eventName,
+        ministryName: r.ministryName,
+        requestedBy: r.requestedByUserName,
+        startTime: r.startTime,
+        endTime: r.endTime,
+        status: r.status,
+        setupNotes: r.setupNotes ?? '',
+      })),
+    });
   }
 
   async reviewReservation(
@@ -157,7 +233,6 @@ export class FacilitiesService {
       throw new NotFoundException('Không tìm thấy đơn đặt phòng nhóm.');
     }
 
-    // If approving, re-check conflict in case another was approved in between
     if (dto.status === ReservationStatus.APPROVED) {
       const conflicts = await this.reservationRepo
         .createQueryBuilder('r')
@@ -183,46 +258,64 @@ export class FacilitiesService {
     return this.reservationRepo.save(res);
   }
 
-  async getEquipment(campusId?: string): Promise<EquipmentItem[]> {
+  async getEquipment(queryOrCampus?: CampusListQueryDto | string) {
+    const query: CampusListQueryDto =
+      typeof queryOrCampus === 'string'
+        ? { campusId: queryOrCampus }
+        : queryOrCampus ?? {};
+
     const qb = this.equipmentRepo.createQueryBuilder('eq');
-    if (campusId && campusId !== 'all') {
-      qb.andWhere('eq.campus_id = :campusId', { campusId });
+    if (query.campusId && query.campusId !== 'all') {
+      qb.andWhere('eq.campus_id = :campusId', { campusId: query.campusId });
     }
-    return qb.orderBy('eq.name', 'ASC').getMany();
+    qb.orderBy('eq.name', 'ASC');
+
+    if (hasPaginationParams(query)) {
+      return paginateQueryBuilder(qb, query, 20);
+    }
+    return qb.getMany();
   }
 
+  /**
+   * Tổng quan cơ sở vật chất dùng SQL COUNT/SUM thay vì tải toàn bảng vào RAM.
+   */
   async getFacilitiesOverview(campusId?: string) {
-    const roomQb = this.roomRepo.createQueryBuilder('r');
+    const roomQb = this.roomRepo
+      .createQueryBuilder('r')
+      .select('COUNT(r.id)', 'totalRooms')
+      .addSelect('SUM(CASE WHEN r.is_available = true THEN 1 ELSE 0 END)', 'availableRooms');
+
+    const resQb = this.reservationRepo
+      .createQueryBuilder('res')
+      .select('SUM(CASE WHEN res.status = :pending THEN 1 ELSE 0 END)', 'pendingReservations')
+      .addSelect('SUM(CASE WHEN res.status = :approved THEN 1 ELSE 0 END)', 'approvedReservations')
+      .setParameters({
+        pending: ReservationStatus.PENDING,
+        approved: ReservationStatus.APPROVED,
+      });
+
+    const eqQb = this.equipmentRepo
+      .createQueryBuilder('eq')
+      .select('COALESCE(SUM(eq.quantity), 0)', 'totalEquipmentCount');
+
     if (campusId && campusId !== 'all') {
       roomQb.andWhere('r.campus_id = :campusId', { campusId });
-    }
-    const rooms = await roomQb.getMany();
-
-    const resQb = this.reservationRepo.createQueryBuilder('res');
-    if (campusId && campusId !== 'all') {
       resQb.andWhere('res.campus_id = :campusId', { campusId });
-    }
-    const allRes = await resQb.getMany();
-
-    const eqQb = this.equipmentRepo.createQueryBuilder('eq');
-    if (campusId && campusId !== 'all') {
       eqQb.andWhere('eq.campus_id = :campusId', { campusId });
     }
-    const equipments = await eqQb.getMany();
 
-    let pendingCount = 0;
-    let approvedCount = 0;
-    for (const r of allRes) {
-      if (r.status === ReservationStatus.PENDING) pendingCount++;
-      if (r.status === ReservationStatus.APPROVED) approvedCount++;
-    }
+    const [roomStats, resStats, eqStats] = await Promise.all([
+      roomQb.getRawOne<{ totalRooms: string; availableRooms: string }>(),
+      resQb.getRawOne<{ pendingReservations: string; approvedReservations: string }>(),
+      eqQb.getRawOne<{ totalEquipmentCount: string }>(),
+    ]);
 
     return {
-      totalRooms: rooms.length,
-      availableRooms: rooms.filter((r) => r.isAvailable).length,
-      pendingReservations: pendingCount,
-      approvedReservations: approvedCount,
-      totalEquipmentCount: equipments.reduce((sum, e) => sum + e.quantity, 0),
+      totalRooms: Number(roomStats?.totalRooms) || 0,
+      availableRooms: Number(roomStats?.availableRooms) || 0,
+      pendingReservations: Number(resStats?.pendingReservations) || 0,
+      approvedReservations: Number(resStats?.approvedReservations) || 0,
+      totalEquipmentCount: Number(eqStats?.totalEquipmentCount) || 0,
     };
   }
 }

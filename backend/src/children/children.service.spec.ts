@@ -19,6 +19,7 @@ describe('ChildrenService', () => {
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
     findOne: ReturnType<typeof vi.fn>;
+    find: ReturnType<typeof vi.fn>;
     createQueryBuilder: ReturnType<typeof vi.fn>;
   };
   let userRepo: {
@@ -34,8 +35,13 @@ describe('ChildrenService', () => {
 
     checkinRepo = {
       create: vi.fn((dto) => dto),
-      save: vi.fn((c) => Promise.resolve({ id: 'checkin-uuid-1', ...c })),
+      save: vi.fn((c) =>
+        Array.isArray(c)
+          ? Promise.resolve(c.map((item, idx) => ({ id: `checkin-uuid-${idx + 1}`, ...item })))
+          : Promise.resolve({ id: 'checkin-uuid-1', ...c }),
+      ),
       findOne: vi.fn(),
+      find: vi.fn().mockResolvedValue([]),
       createQueryBuilder: vi.fn(),
     };
 
@@ -91,7 +97,7 @@ describe('ChildrenService', () => {
           parent: { fullName: 'David Tran' },
         },
       ]);
-      checkinRepo.findOne.mockResolvedValueOnce(null);
+      checkinRepo.find.mockResolvedValueOnce([]);
 
       const result = await service.checkinChildren('parent-1', 'parent-1', {
         childIds: ['child-1'],

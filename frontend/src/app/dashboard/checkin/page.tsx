@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { TactileSelect, type TactileSelectOption } from "@/components/ui/tactile-select";
@@ -20,7 +21,6 @@ import {
   Phone,
   Lock,
   Heart,
-  Sparkles,
   X,
   Search,
 } from "lucide-react";
@@ -80,6 +80,7 @@ interface CheckinResult {
 export default function CheckinPage() {
   const { user } = useAuth();
   const { bilingual, isEn } = useLanguage();
+  const popup = usePopup();
   const [activeTab, setActiveTab] = useState<"parent" | "roster">("parent");
 
   // Parent state
@@ -136,8 +137,6 @@ export default function CheckinPage() {
   const [loadingRoster, setLoadingRoster] = useState(false);
   const [checkoutCheckinId, setCheckoutCheckinId] = useState<string | null>(null);
   const [checkoutCodeInput, setCheckoutCodeInput] = useState("");
-  const [checkoutError, setCheckoutError] = useState("");
-  const [checkoutSuccess, setCheckoutSuccess] = useState("");
 
   const isTeacherOrStaff =
     user?.role === "senior_pastor" ||
@@ -242,14 +241,12 @@ export default function CheckinPage() {
     if (!checkoutCheckinId || !checkoutCodeInput.trim()) return;
 
     try {
-      setCheckoutError("");
-      setCheckoutSuccess("");
       await apiFetch(`/children/checkout/${checkoutCheckinId}`, {
         method: "POST",
         body: JSON.stringify({ securityCode: checkoutCodeInput.trim() }),
       });
 
-      setCheckoutSuccess(
+      popup.success(
         bilingual(
           "Đã đối chiếu mã bảo mật chính xác! Bàn giao bé ra về an toàn.",
           "Security code verified successfully! Child safely dismissed."
@@ -259,7 +256,7 @@ export default function CheckinPage() {
       setCheckoutCheckinId(null);
       loadRoster();
     } catch (err) {
-      setCheckoutError(
+      popup.error(
         (err as Error).message ||
           bilingual("Mã bảo mật không trùng khớp!", "Security code does not match!")
       );
@@ -629,19 +626,7 @@ export default function CheckinPage() {
             </div>
           </div>
 
-          {checkoutSuccess && (
-            <div className="p-3.5 bg-emerald-100 text-emerald-900 border border-emerald-400 rounded-xl text-xs font-semibold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
-              <span>{checkoutSuccess}</span>
-            </div>
-          )}
 
-          {checkoutError && (
-            <div className="p-3.5 bg-rose-100 text-rose-900 border border-rose-400 rounded-xl text-xs font-semibold flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-700" />
-              <span>{checkoutError}</span>
-            </div>
-          )}
 
           {/* Roster Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -690,8 +675,6 @@ export default function CheckinPage() {
                       onClick={() => {
                         setCheckoutCheckinId(item.id);
                         setCheckoutCodeInput("");
-                        setCheckoutError("");
-                        setCheckoutSuccess("");
                       }}
                       className="px-2.5 py-1 bg-indigo-950 text-white rounded-lg text-xs font-semibold hover:bg-indigo-900 transition-all cursor-pointer"
                     >
@@ -746,11 +729,6 @@ export default function CheckinPage() {
                 />
               </div>
 
-              {checkoutError && (
-                <div className="text-xs text-rose-700 font-semibold p-2 bg-rose-50 rounded-lg border border-rose-200">
-                  {checkoutError}
-                </div>
-              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

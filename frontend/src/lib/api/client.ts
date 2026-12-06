@@ -190,3 +190,47 @@ function defaultMessage(status: number) {
         : (isEn ? `System error (${status})` : `Lỗi hệ thống (${status})`);
   }
 }
+
+/**
+ * Tải file nhị phân (ví dụ Excel .xlsx) có đính kèm Bearer token và tự động refresh nếu gặp 401.
+ */
+export async function apiDownloadBlob(path: string, fallbackFilename: string): Promise<void> {
+  const cleanPath = path.startsWith("/api/") ? path.slice(4) : path.startsWith("/") ? path : `/${path}`;
+  const requestUrl = `${API_URL}${cleanPath}`;
+
+  const performFetch = async () => {
+    const tokens = getTokens();
+    return fetch(requestUrl, {
+      method: "GET",
+      headers: {
+        ...(tokens ? { Authorization: `Bearer ${tokens.accessToken}` } : {}),
+      },
+      cache: "no-store",
+    });
+  };
+
+  let response = await performFetch();
+  if (response.status === 401 && getTokens()?.refreshToken) {
+    if (await refreshSession()) {
+      response = await performFetch();
+    }
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^"]+)"?/i.exec(disposition);
+  const filename = match?.[1] || fallbackFilename;
+
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.URL.revokeObjectURL(url);
+}

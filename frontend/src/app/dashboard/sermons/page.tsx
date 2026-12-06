@@ -9,8 +9,6 @@ export default function AdminSermonsPage() {
     <AdminDevPlaceholder
       titleVi="Kho Bài Giảng & Video Mục Vụ"
       titleEn="Sermon Vault & Media Management"
-      descriptionVi="Quản trị kho lưu trữ video bài giảng Chúa Nhật, ghi chú dàn ý tương tác và tư liệu truyền thông của Hội Thánh."
-      descriptionEn="Management console for Sunday sermon video archives, interactive outline notes, and church media assets."
       icon={Video}
     />
   );

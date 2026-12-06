@@ -2,14 +2,20 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, type SelectQueryBuilder } from 'typeorm';
+import { ExcelService } from '../common/excel/excel.service.js';
+import {
+  hasPaginationParams,
+  paginateQueryBuilder,
+} from '../common/utils/pagination.util.js';
+import { CreateOutlineDto } from './dto/create-outline.dto.js';
+import { OutlineQueryDto } from './dto/outline-query.dto.js';
+import { SaveMyNoteDto } from './dto/save-my-note.dto.js';
 import { SermonOutline } from './entities/sermon-outline.entity.js';
 import { UserSermonNote } from './entities/user-sermon-note.entity.js';
-import { CreateOutlineDto } from './dto/create-outline.dto.js';
-import { SaveMyNoteDto } from './dto/save-my-note.dto.js';
-import { OutlineQueryDto } from './dto/outline-query.dto.js';
 
 @Injectable()
 export class SermonsService {
@@ -18,9 +24,11 @@ export class SermonsService {
     private readonly outlineRepo: Repository<SermonOutline>,
     @InjectRepository(UserSermonNote)
     private readonly noteRepo: Repository<UserSermonNote>,
+    @Optional()
+    private readonly excelService?: ExcelService,
   ) {}
 
-  async findAllOutlines(query: OutlineQueryDto): Promise<SermonOutline[]> {
+  private buildOutlinesQuery(query: OutlineQueryDto): SelectQueryBuilder<SermonOutline> {
     const qb = this.outlineRepo
       .createQueryBuilder('o')
       .where('o.is_published = :isPublished', { isPublished: true });
@@ -33,14 +41,54 @@ export class SermonsService {
       qb.andWhere('o.service_date = :serviceDate', { serviceDate: query.serviceDate });
     }
 
-    if (query.search) {
+    if (query.search?.trim()) {
       qb.andWhere(
-        '(LOWER(o.title) LIKE :s OR LOWER(o.title_en) LIKE :s OR LOWER(o.series_name) LIKE :s OR LOWER(o.preacher_name) LIKE :s)',
-        { s: `%${query.search.toLowerCase()}%` },
+        '(o.title LIKE :s OR o.title_en LIKE :s OR o.series_name LIKE :s OR o.preacher_name LIKE :s)',
+        { s: `%${query.search.trim()}%` },
       );
     }
 
-    return qb.orderBy('o.service_date', 'DESC').getMany();
+    return qb.orderBy('o.service_date', 'DESC');
+  }
+
+  async findAllOutlines(query: OutlineQueryDto) {
+    const qb = this.buildOutlinesQuery(query);
+    if (hasPaginationParams(query)) {
+      return paginateQueryBuilder(qb, query, 20);
+    }
+    return qb.getMany();
+  }
+
+  async exportOutlinesExcel(query: OutlineQueryDto): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const outlines = await this.buildOutlinesQuery(query).take(5000).getMany();
+
+    return this.excelService.buildWorkbookBuffer({
+      sheetName: 'Dan Y Bai Giang',
+      title: 'KHO DÀN Ý BÀI GIẢNG CHÚA NHẬT (SERMON OUTLINES)',
+      subtitle: `Tổng số bài giảng: ${outlines.length}`,
+      columns: [
+        { header: 'Ngày Lễ', key: 'serviceDate', width: 14, alignment: 'center' },
+        { header: 'Tiêu Đề (VI)', key: 'title', width: 34 },
+        { header: 'Tiêu Đề (EN)', key: 'titleEn', width: 32 },
+        { header: 'Loạt Bài', key: 'seriesName', width: 26 },
+        { header: 'Diễn Giả', key: 'preacherName', width: 24 },
+        { header: 'Cơ Sở', key: 'campusId', width: 20 },
+        { header: 'Kinh Thánh Nền Tảng', key: 'mainScriptureRef', width: 22 },
+      ],
+      rows: outlines.map((o) => ({
+        serviceDate: o.serviceDate,
+        title: o.title,
+        titleEn: o.titleEn,
+        seriesName: o.seriesName,
+        preacherName: o.preacherName,
+        campusId: o.campusId,
+        mainScriptureRef: o.mainScriptureRef,
+      })),
+    });
   }
 
   async findLatestOutline(campusId?: string): Promise<SermonOutline> {
@@ -54,7 +102,6 @@ export class SermonsService {
 
     const latest = await qb.orderBy('o.service_date', 'DESC').getOne();
     if (!latest) {
-      // Fallback to any latest outline
       const anyLatest = await this.outlineRepo.findOne({
         where: { isPublished: true },
         order: { serviceDate: 'DESC' },

@@ -6,6 +6,7 @@ interface TactileInputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   error?: string;
   hint?: string;
   variant?: "default" | "glass" | "dark";
+  inputSize?: "default" | "compact";
 }
 
 export const TactileInput: React.FC<TactileInputProps> = ({
@@ -13,6 +14,7 @@ export const TactileInput: React.FC<TactileInputProps> = ({
   error,
   hint,
   variant = "default",
+  inputSize = "default",
   className,
   id,
   ...props
@@ -41,7 +43,10 @@ export const TactileInput: React.FC<TactileInputProps> = ({
       <input
         id={inputId}
         className={cn(
-          "w-full px-4 py-3 min-h-[48px] text-base sm:text-sm rounded-xl transition-all duration-200 shadow-xs",
+          "w-full transition-all duration-200 shadow-xs",
+          inputSize === "compact"
+            ? "min-h-12 rounded-lg px-3 py-1.5 text-base md:pointer-fine:min-h-9 md:pointer-fine:text-xs"
+            : "min-h-[48px] rounded-xl px-4 py-3 text-base sm:text-sm",
           isGlass
             ? "bg-white/10 text-white border border-white/20 placeholder:text-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 focus:bg-white/15"
             : "bg-white text-[#2B1200] border border-[#F2B277]/50 placeholder:text-slate-500 focus:outline-none focus:border-[#D96C00] focus:ring-2 focus:ring-[#D96C00]/20",

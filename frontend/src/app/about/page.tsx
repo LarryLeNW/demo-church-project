@@ -1,238 +1,376 @@
 "use client";
 
-import React from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
-import { FixedWorldMapBackground } from "@/components/fixed-world-map-background";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { Compass, Award } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 
+// Nội dung theo tài liệu "SAM Vision.Mission.Core Beliefs&Values" & "CẤU TRÚC & NỘI DUNG WEBSITE SAM"
 export default function AboutPage() {
-  const { isEn, bilingual } = useLanguage();
+  const { bilingual } = useLanguage();
 
-  const leadership = [
+  const missionAims = [
+    bilingual(
+      "Dẫn dắt tín hữu vào mối tương giao sâu nhiệm hơn với Đức Thánh Linh.",
+      "Lead believers into deeper intimacy with the Holy Spirit.",
+    ),
+    bilingual(
+      "Trang bị tín hữu kinh nghiệm sự đột phá và tấn tới thuộc linh trong mọi lĩnh vực đời sống.",
+      "Equip believers to experience spiritual breakthrough and advancement in every area of life.",
+    ),
+    bilingual(
+      "Hợp tác với Good Shepherd Ministries International để mở rộng chương trình Trường Mục Vụ Quốc Tế (ISOM) tại Việt Nam và đến cộng đồng người Việt khắp thế giới.",
+      "Partner with Good Shepherd Ministries International to expand the International School of Ministry (ISOM) program in Vietnam and to Vietnamese communities around the world.",
+    ),
+  ];
+
+  const coreBeliefs = [
     {
-      name: "Tabitha Nguyen",
-      roleVi: "Chủ Tịch & Người Sáng Lập SAM",
-      roleEn: "Founding President, Spiritual Advance Ministry",
-      bioVi: "Khởi xướng Spiritual Advance Ministry với khải tượng trang bị và nâng tầm các tôi tớ Chúa, kết nối Hội Thánh và mở mang Nước Đức Chúa Trời.",
-      bioEn: "Founder of Spiritual Advance Ministry with a vision to equip, elevate servants of God, connect churches, and advance God's Kingdom.",
-      image: "/people/instructor-1.jpg",
+      text: bilingual(
+        "Có một Đức Chúa Trời duy nhất, hằng hữu trong ba thân vị: Đức Cha, Đức Con (Chúa Jesus Christ) và Đức Thánh Linh.",
+        "There is one God, eternally existing in three persons: Father, Son (Jesus Christ), and Holy Spirit.",
+      ),
+      ref: bilingual("Ma-thi-ơ 28:19", "Matthew 28:19"),
     },
     {
-      name: "Mục sư Jack Lee",
-      roleVi: "Cố Vấn Mục Vụ & Giảng Huấn Thần Học",
-      roleEn: "Lead Biblical Scholar & Pastoral Advisor",
-      bioVi: "Học giả Kinh Thánh với hơn 15 năm kinh nghiệm giải kinh lịch sử - ngữ pháp và đào tạo lãnh đạo mục vụ tại các viện thần học quốc tế.",
-      bioEn: "Biblical scholar with 15+ years of expository preaching and ministerial leadership training across global theological institutions.",
-      image: "/people/instructor-3.jpg",
+      text: bilingual(
+        "Kinh Thánh là Lời được Đức Chúa Trời soi dẫn và có thẩm quyền.",
+        "The Bible is the inspired and authoritative Word of God.",
+      ),
+      ref: bilingual("2 Ti-mô-thê 3:16", "2 Timothy 3:16"),
     },
     {
-      name: "Cô Zoya Hank",
-      roleVi: "Cố Vấn Kỷ Luật Thuộc Linh & Gia Đình",
-      roleEn: "Spiritual Formation & Discipleship Mentor",
-      bioVi: "Chuyên sâu về đào tạo môn đồ hóa, phục hưng gia đình Cơ Đốc và các thực hành kỷ luật tĩnh nguyện hằng ngày.",
-      bioEn: "Specializes in discipleship coaching, Christian family restoration, and lifelong spiritual disciplines.",
-      image: "/people/instructor-2.jpg",
+      text: bilingual(
+        "Sự cứu rỗi là bởi ân điển, qua đức tin nơi một mình Chúa Jesus Christ.",
+        "Salvation is by grace through faith in Jesus Christ alone.",
+      ),
+      ref: bilingual("Ê-phê-sô 2:8", "Ephesians 2:8"),
+    },
+    {
+      text: bilingual(
+        "Sự chữa lành và giải cứu là một phần trong công tác cứu chuộc của Đức Chúa Trời qua Đấng Christ.",
+        "Healing and deliverance are part of God's redemptive work through Christ.",
+      ),
+      ref: bilingual("Ê-sai 53:5", "Isaiah 53:5"),
+    },
+    {
+      text: bilingual(
+        "Đức Thánh Linh ban năng lực để tín hữu sống đời sống đầy quyền năng, được Thánh Linh dẫn dắt vì mục đích Nước Trời.",
+        "The Holy Spirit empowers believers to live a powerful Spirit-led life for Kingdom purpose.",
+      ),
+      ref: bilingual("Công vụ 1:8", "Acts 1:8"),
     },
   ];
 
   const coreValues = [
     {
-      roman: "I",
-      titleVi: "Trung Tín Với Lời Đức Chúa Trời",
-      titleEn: "Biblical Inerrancy & Integrity",
-      descVi: "Kinh Thánh là Lời Đức Chúa Trời trọn vẹn, chân lý bất biến và kim chỉ nam duy nhất cho mọi hoạt động thuộc linh và chức vụ.",
-      descEn: "The Holy Scripture is the infallible Word of God, our supreme authority and compass for faith and ministry.",
+      title: bilingual("Nương cậy Đức Thánh Linh", "Dependence on the Holy Spirit"),
+      desc: bilingual(
+        "Chúng tôi nương cậy Đức Thánh Linh trong mọi việc, vì biết rằng sự biến đổi thật và chức vụ đến từ quyền năng của Ngài, không phải sức người.",
+        "We rely on the Holy Spirit in everything we do, knowing that true transformation and ministry flow from His power, not human strength.",
+      ),
+      ref: bilingual("Xa-cha-ri 4:6", "Zechariah 4:6"),
     },
     {
-      roman: "II",
-      titleVi: "Môn Đồ Hóa Tận Tâm & Bền Bỉ",
-      titleEn: "Passionate Discipleship",
-      descVi: "Môn đồ hóa không chỉ là một khóa học ngắn hạn, mà là lối sống đồng đi trọn đời với Đấng Cứu Thế Jesus.",
-      descEn: "Discipleship is not a brief program, but a lifelong journey of walking closely with our Lord Jesus Christ.",
+      title: bilingual("Tương giao mật thiết với Chúa", "Intimacy with God"),
+      desc: bilingual(
+        "Chúng tôi quý trọng mối liên hệ sâu nhiệm, riêng tư với Chúa Jesus Christ và Đức Thánh Linh hơn mọi hoạt động và thành công trong chức vụ.",
+        "We value a deep, personal relationship with Jesus Christ and the Holy Spirit above all ministry activity and success.",
+      ),
+      ref: bilingual("Giăng 15:4-5", "John 15:4-5"),
     },
     {
-      roman: "III",
-      titleVi: "Tinh Thần Người Đầy Tớ Khiêm Nhường",
-      titleEn: "Servant Leadership",
-      descVi: "Lãnh đạo Cơ Đốc noi gương Chúa Jesus rửa chân cho môn đồ, phục sự cộng đồng trong yêu thương và hy sinh.",
-      descEn: "Christian leadership follows Jesus's example of washing disciples' feet, serving communities in sacrificial love.",
+      title: bilingual("Biến đổi", "Transformation"),
+      desc: bilingual(
+        "Chúng tôi tin Đức Chúa Trời làm mới tâm linh, chữa lành tấm lòng và thay đổi đời sống bởi Thánh Linh Ngài.",
+        "We believe God renews spirit, heals heart and changes life by His Spirit.",
+      ),
+      ref: bilingual("Rô-ma 8:11", "Romans 8:11"),
     },
     {
-      roman: "IV",
-      titleVi: "Hiệp Một Thân Thể Đấng Christ",
-      titleEn: "Kingdom Unity in Christ",
-      descVi: "Nối kết các Hội Thánh địa phương, vượt qua ranh giới giáo phái để hiệp sức gây dựng Nước Trời tại Mỹ và toàn cầu.",
-      descEn: "Uniting local congregations across denominational lines to co-labor for the advance of God's Kingdom.",
+      title: bilingual("Chính trực", "Integrity"),
+      desc: bilingual(
+        "Chúng tôi cam kết sống và phục vụ với sự trung thực, khiêm nhường và chân lý Kinh Thánh.",
+        "We commit to live and minister with honesty, humility, and biblical truth.",
+      ),
+      ref: bilingual("Châm ngôn 11:3", "Proverbs 11:3"),
+    },
+    {
+      title: bilingual("Hiệp một trong phục vụ", "Unity in Serving"),
+      desc: bilingual(
+        "Chúng tôi quý trọng sự thông công, môn đồ hóa và cùng nhau phục vụ để giữ sự hiệp một của Thánh Linh và mở mang Nước Đức Chúa Trời.",
+        "We value fellowship, discipleship, and serving together to keep the unity of the Holy Spirit and advance God's Kingdom.",
+      ),
+      ref: bilingual("Ê-phê-sô 4:1-6", "Ephesians 4:1-6"),
+    },
+  ];
+
+  // Hình ảnh minh họa tạm cho President & Partners (sẽ thay bằng ảnh chính thức do SAM cung cấp)
+  const ministryPartners = [
+    {
+      role: bilingual("Cố Vấn & Mục Sư Đồng Hành", "Pastoral Advisors & Mentors"),
+      subtitle: bilingual("Đồng hành thuộc linh 1-kèm-1", "One-on-One Spiritual Mentoring"),
+      desc: bilingual(
+        "Các mục sư và người cố vấn giàu kinh nghiệm nâng đỡ, cầu thay và đồng hành cùng tín hữu trên hành trình tăng trưởng trong Chúa.",
+        "Seasoned pastors and mentors encouraging, praying with, and guiding believers toward spiritual maturity.",
+      ),
+      image: "/ministry/coaching.jpg",
+    },
+    {
+      role: bilingual("Ban Giảng Huấn & Điều Phối ISOMVN", "ISOMVN Faculty & Coordinators"),
+      subtitle: bilingual("Đào tạo Trường Mục Vụ Quốc Tế", "International School of Ministry"),
+      desc: bilingual(
+        "Đội ngũ giảng dạy Kinh Thánh và điều phối các lớp học ISOM tiếng Việt, trang bị kiến thức Thánh Kinh vững vàng cho tôi tớ Chúa.",
+        "Dedicated biblical teachers and coordinators leading Vietnamese ISOM classes to equip faithful servants of Christ.",
+      ),
+      image: "/ministry/practical-training.jpg",
+    },
+    {
+      role: bilingual("Đối Tác Truyền Giáo & Phục Vụ", "Outreach & Ministry Partners"),
+      subtitle: bilingual("Good Shepherd Ministries International", "Good Shepherd Ministries International"),
+      desc: bilingual(
+        "Hiệp tác mở rộng chương trình ISOM và phục vụ cộng đồng người Việt tại Việt Nam cũng như khắp nơi trên thế giới.",
+        "Partnering together to expand ISOM and serve Vietnamese communities in Vietnam and around the globe.",
+      ),
+      image: "/ministry/outreach.jpg",
     },
   ];
 
   return (
-    <div className="min-h-screen flex flex-col relative text-slate-800 bg-transparent">
-      <FixedWorldMapBackground />
+    <div className="flex min-h-screen flex-col bg-[#FBF9F5] text-slate-900">
       <PublicHeader />
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-10 sm:py-16 space-y-16 sm:space-y-20">
-        {/* Breadcrumb Navigation & Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#F2B277]/40 animate-fade-in text-[#6A2E00]">
+      <main className="w-full flex-1">
+        <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-8 sm:pt-8">
           <Breadcrumb
-            items={[
-              { label: bilingual("Giới Thiệu Về SAM", "About SAM Ministry") },
-            ]}
+            items={[{ label: bilingual("Giới Thiệu", "About") }]}
+            className="mb-4 [&_a]:min-h-12 sm:mb-5"
           />
-          <span className="text-xs font-serif text-[#6A2E00] font-semibold hidden sm:inline px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 shadow-2xs">
-            {bilingual("Khải tượng, sứ mạng & ban giảng huấn", "Calling, mandate & servant leadership")}
-          </span>
+
+          <header className="grid overflow-hidden rounded-3xl bg-[#212334] text-[#FBF9F5] lg:grid-cols-[0.95fr_1.05fr] lg:grid-rows-[1fr_auto]">
+            <div className="px-6 pb-7 pt-9 sm:px-10 sm:pb-9 sm:pt-12 lg:col-start-1 lg:row-start-1 xl:px-14 xl:pt-16">
+              <h1 className="max-w-[13ch] text-[clamp(2.5rem,5.1vw,4.5rem)] font-semibold leading-[1.06] tracking-[-0.035em]">
+                Spiritual Advance Ministry
+              </h1>
+              <p className="mt-5 flex items-center gap-3 text-xs font-semibold uppercase leading-relaxed tracking-[0.12em] text-soft-apricot">
+                <span aria-hidden="true" className="h-px w-6 shrink-0 bg-soft-apricot" />
+                {bilingual("Về Chúng Tôi • Bản Sắc Mục Vụ", "About Us • Ministry Identity")}
+              </p>
+              <p className="mt-5 max-w-[49ch] text-base leading-[1.8] text-[#F0EBE6] sm:text-lg">
+                {bilingual(
+                  "Mục vụ trang bị và tiếp sức cho các tín hữu sống đời sống đầy quyền năng Thánh Linh qua sự giảng dạy Kinh Thánh, huấn luyện thực hành và cơ hội phục vụ.",
+                  "A ministry equipping and empowering believers to live a Spirit-empowered life through biblical teaching, practical training, and ministry opportunities.",
+                )}
+              </p>
+            </div>
+
+            <div className="relative aspect-[16/10] bg-slate-800 sm:aspect-[2/1] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:aspect-auto">
+              <Image
+                src="/church-service-photo.jpg"
+                alt="Spiritual Advance Ministry Congregation"
+                fill
+                fetchPriority="high"
+                sizes="(min-width: 1280px) 640px, (min-width: 1024px) 53vw, 100vw"
+                className="object-cover object-[72%_63%]"
+              />
+            </div>
+
+            <blockquote className="mx-6 mb-8 mt-6 border-t border-[#FAE2CF]/25 pt-5 sm:mx-10 sm:mb-10 lg:col-start-1 lg:row-start-2 lg:mt-0 xl:mx-14 xl:mb-12">
+              <p className="max-w-[44ch] font-scripture text-lg italic leading-relaxed text-[#FBF9F5]">
+                {bilingual(
+                  "“Ấy chẳng phải là bởi quyền thế, cũng chẳng phải là bởi năng lực, bèn là bởi Thần Ta.”",
+                  "“Not by might nor by power, but by My Spirit.”",
+                )}
+              </p>
+              <p className="mt-2 text-xs font-semibold uppercase tracking-[0.12em] text-soft-apricot">
+                {bilingual("Xa-cha-ri 4:6", "Zechariah 4:6 (NKJV)")}
+              </p>
+            </blockquote>
+          </header>
         </div>
 
-        {/* ============================================================== */}
-        {/* 1. CÂU CHUYỆN KHỞI SỰ (Editorial Narrative - Không Hộp Chữ Nhật) */}
-        {/* ============================================================== */}
-        <section className="space-y-6 text-left animate-fade-up">
-          <div className="border-b border-[#F2B277]/40 pb-4">
-            <p className="text-xs font-bold text-[#6A2E00] font-serif uppercase tracking-widest">
-              {bilingual("Lịch Sử Hình Thành & Tâm Tình Phục Vụ", "Origin & Ministry Heartbeat")}
+        <div className="mx-auto grid max-w-7xl gap-7 px-4 py-10 sm:px-8 sm:py-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 xl:gap-16">
+          <section aria-labelledby="about-vision">
+            <h2 id="about-vision" className="text-3xl font-semibold tracking-tight sm:text-4xl">
+              {bilingual("Tầm Nhìn", "Vision")}
+            </h2>
+            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.12em] text-burnt-orange">
+              {bilingual("Khải Tượng", "Our Vision")}
             </p>
-            <h1 className="font-scripture text-3xl sm:text-4xl lg:text-5xl font-bold text-[#6A2E00] [text-wrap:balance] mt-1">
+            <p className="mt-4 max-w-[54ch] text-base leading-[1.8] text-slate-700">
               {bilingual(
-                "Một Khát Vọng Được Nuôi Dưỡng Từ Tình Yêu Với Công Việc Chúa",
-                "A Ministerial Journey Rooted in Faithful Kingdom Service"
-              )}
-            </h1>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm sm:text-base text-slate-800 leading-relaxed font-serif [text-wrap:pretty]">
-            <p className="border-l-4 border-[#D96C00] pl-4 sm:pl-5 italic bg-white/90 backdrop-blur-xs py-3 rounded-r-2xl border-y border-r border-[#F2B277]/40 text-[#6A2E00] shadow-sm">
-              {bilingual(
-                "Spiritual Advance Ministry (SAM) được thai nghén từ khát vọng thấy các tôi tớ Chúa, tín hữu và lãnh đạo mục vụ tại Hoa Kỳ cũng như cộng đồng người Việt khắp năm châu được tiếp cận nền giáo dục thần học thực tiễn, tài liệu bồi linh vững chắc và công cụ đồng hành đức tin mỗi ngày.",
-                "Spiritual Advance Ministry (SAM) was birthed from the deep desire to see servants of God, disciples, and ministry leaders across the United States and global Vietnamese communities access practical theological education, solid devotional literature, and daily discipleship habits."
+                "Chúng tôi mong thấy các tín hữu không ngừng được Đức Thánh Linh làm mới, chữa lành và biến đổi để trở nên giống Đấng Christ và sống cho mục đích Nước Trời.",
+                "We envision believers continually renewed, healed and transformed by the Holy Spirit into Christlikeness and Kingdom purpose.",
               )}
             </p>
-            <p className="text-slate-800 font-serif leading-relaxed">
-              {bilingual(
-                "Trụ sở tại Dallas, Texas, SAM phối hợp với các học giả Kinh Thánh và viện thần học quốc tế để xây dựng hệ thống môn đồ hóa toàn diện. Chúng tôi không chỉ cung cấp giáo trình mà còn tạo dựng một môi trường thông công nâng đỡ, giúp con cái Chúa duy trì kỷ luật tĩnh nguyện, ghi nhớ Lời Chúa và nhân rộng thêm nhiều tôi tớ trung tín.",
-                "Headquartered in Dallas, Texas, SAM collaborates with biblical scholars and seminaries to build a comprehensive discipleship ecosystem, fostering persistent spiritual disciplines and multiplying faithful servants of Christ."
-              )}
-            </p>
-          </div>
-        </section>
-
-        {/* ============================================================== */}
-        {/* 2. TẦM NHÌN & SỨ MẠNG (Tấm Phù Điêu Kính Sáng Asymmetrical Plaque) */}
-        {/* ============================================================== */}
-        <section className="bg-white/95 backdrop-blur-xl rounded-3xl sm:rounded-[48px] p-5 sm:p-10 lg:p-14 border border-[#F2B277]/40 text-[#2B1200] shadow-xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#F2B277]/30 text-left">
-            <div className="pb-6 md:pb-0 md:pr-10 space-y-3">
-              <div className="flex items-center gap-2.5 text-[#D96C00]">
-                <Compass className="w-5 h-5 shrink-0" />
-                <h2 className="font-scripture text-2xl font-bold text-[#6A2E00]">
-                  {bilingual("Tầm Nhìn Nước Trời", "Our Kingdom Vision")}
-                </h2>
+            <figure className="mt-4">
+              <div className="relative aspect-[16/8] overflow-hidden rounded-2xl bg-[#EEE6DB]">
+                <Image
+                  src="/ministry/small-group-hands.jpg"
+                  alt=""
+                  fill
+                  sizes="(min-width: 1280px) 510px, (min-width: 1024px) 45vw, 100vw"
+                  className="object-cover object-[50%_64%]"
+                />
               </div>
-              <p className="text-sm text-slate-700 leading-relaxed font-serif [text-wrap:pretty]">
-                {bilingual(
-                  "Trở thành trung tâm huấn luyện thuộc linh đáng tin cậy, thắp sáng ngọn lửa phục hưng và đào tạo hàng ngàn người lãnh đạo Cơ Đốc trung kiên, tận hiến và kết quả cho Hội Thánh Đấng Christ.",
-                  "To be a trusted global spiritual equipping hub, igniting revival and raising thousands of faithful, fruit-bearing Christian leaders for the Body of Christ."
-                )}
+              <figcaption className="mt-2 font-scripture text-base italic text-burnt-orange">
+                {bilingual("Trở nên giống Đấng Christ", "Christlikeness & Kingdom Purpose")}
+              </figcaption>
+            </figure>
+          </section>
+
+          <section aria-labelledby="about-mission" className="border-t border-[#DFD1C1] pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 xl:pl-12">
+            <h2 id="about-mission" className="text-3xl font-semibold tracking-tight sm:text-4xl">
+              {bilingual("Sứ Mạng", "Mission")}
+            </h2>
+            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.12em] text-burnt-orange">
+              {bilingual("Sứ Điệp Hành Động", "Our Mission")}
+            </p>
+            <p className="mt-4 max-w-[65ch] text-base leading-[1.8] text-slate-700">
+              {bilingual(
+                "Trang bị và tiếp sức cho các tín hữu sống đời sống đầy quyền năng Thánh Linh qua sự giảng dạy Kinh Thánh, huấn luyện thực hành và cơ hội phục vụ.",
+                "Our mission is to equip and empower believers to live a Spirit-empowered life through biblical teaching, practical training, and ministry opportunities.",
+              )}
+            </p>
+            <p className="mt-5 text-sm font-semibold text-burnt-orange">
+              {bilingual("Chúng tôi hướng đến:", "We aim to:")}
+            </p>
+            <ul role="list" className="mt-2 divide-y divide-[#DFD1C1]">
+              {missionAims.map((aim) => (
+                <li key={aim} className="flex items-start gap-3 py-2.5 text-base leading-relaxed text-slate-700">
+                  <CheckCircle2 aria-hidden="true" className="mt-1 size-4 shrink-0 text-burnt-orange" />
+                  <span>{aim}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        <section aria-labelledby="about-beliefs" className="bg-[#F3EBE0]">
+          <div className="mx-auto grid max-w-7xl gap-7 px-4 py-14 sm:px-8 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 xl:gap-24">
+            <div>
+              <h2 id="about-beliefs" className="text-3xl font-semibold tracking-tight sm:text-5xl">
+                {bilingual("Niềm Tin Cốt Lõi", "Core Beliefs")}
+              </h2>
+              <p className="mt-3 text-xs font-semibold uppercase leading-relaxed tracking-[0.12em] text-burnt-orange">
+                {bilingual("Đức Tin Nền Tảng • Chúng Tôi Tin", "Foundational Doctrine • We Believe")}
               </p>
+              <div className="relative mt-6 aspect-[2/1] overflow-hidden rounded-2xl bg-[#DFD1C1] lg:mt-8 lg:aspect-[5/4]">
+                <Image
+                  src="/ministry/devotional-bible.jpg"
+                  alt=""
+                  fill
+                  sizes="(min-width: 1280px) 450px, (min-width: 1024px) 40vw, 100vw"
+                  className="object-cover object-[50%_46%]"
+                />
+              </div>
             </div>
 
-            <div className="pt-6 md:pt-0 md:pl-10 space-y-3">
-              <div className="flex items-center gap-2.5 text-[#D96C00]">
-                <Award className="w-5 h-5 shrink-0" />
-                <h2 className="font-scripture text-2xl font-bold text-[#6A2E00]">
-                  {bilingual("Sứ Mạng Trang Bị", "Our Equipping Mission")}
-                </h2>
-              </div>
-              <p className="text-sm text-slate-700 leading-relaxed font-serif [text-wrap:pretty]">
-                {bilingual(
-                  "Trang bị kiến thức Kinh Thánh chuẩn mực, huấn luyện kỹ năng mục vụ thực tế, tạo dựng môi trường thông công nâng đỡ và duy trì thói quen tĩnh nguyện - cầu thay bền bỉ.",
-                  "Equipping sound biblical knowledge, training practical ministerial skills, fostering supportive fellowship, and nurturing persistent prayer and devotional habits."
-                )}
-              </p>
-            </div>
+            <ul role="list" className="min-w-0 self-start divide-y divide-[#D8C8B5] border-y border-[#D8C8B5]">
+              {coreBeliefs.map((belief) => (
+                <li key={belief.ref} className="py-4 sm:grid sm:grid-cols-[minmax(0,1fr)_9rem] sm:items-baseline sm:gap-6">
+                  <p className="text-base leading-relaxed text-slate-800">{belief.text}</p>
+                  <p className="mt-1.5 font-scripture text-base italic leading-snug text-burnt-orange sm:mt-0 sm:text-right">
+                    {belief.ref}
+                  </p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        {/* ============================================================== */}
-        {/* 3. BỐN GIÁ TRỊ CỐT LÕI (Bố Cục Số La Mã Mở - Không Đóng Hộp)   */}
-        {/* ============================================================== */}
-        <section className="space-y-8 text-left">
-          <div className="border-b border-[#F2B277]/40 pb-4">
-            <p className="text-xs font-bold text-[#6A2E00] font-serif uppercase tracking-widest">
-              {bilingual("Nguyên Tắc Nền Tảng Dẫn Dắt Mục Vụ", "Foundational Principles Guiding Our Ministry")}
-            </p>
-            <h2 className="font-scripture text-3xl sm:text-4xl font-bold text-[#6A2E00] [text-wrap:balance] mt-1">
-              {bilingual("Bốn Giá Trị Cốt Lõi Của SAM", "The Four Core Values of SAM")}
+        <section aria-labelledby="about-values" className="mx-auto max-w-7xl px-4 py-10 sm:px-8 sm:py-14">
+          <div className="sm:text-center">
+            <h2 id="about-values" className="text-3xl font-semibold tracking-tight sm:text-5xl">
+              {bilingual("Giá Trị Cốt Lõi", "Core Values")}
             </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
-            {coreValues.map((val, idx) => (
-              <div key={idx} className="space-y-2 border-t border-[#F2B277]/30 pt-5">
-                <div className="flex items-baseline gap-3">
-                  <span className="font-scripture text-3xl font-black text-[#D96C00]">
-                    {val.roman}.
-                  </span>
-                  <h3 className="font-scripture font-bold text-[#6A2E00] text-lg">
-                    {isEn ? val.titleEn : val.titleVi}
-                  </h3>
-                </div>
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-sans pl-8 [text-wrap:pretty]">
-                  {isEn ? val.descEn : val.descVi}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ============================================================== */}
-        {/* 4. BAN ĐIỀU HÀNH & GIẢNG HUẤN (Khung Vòm Thánh Đường Đỉnh Cong) */}
-        {/* ============================================================== */}
-        <section className="space-y-8 text-left">
-          <div className="border-b border-[#F2B277]/40 pb-4">
-            <p className="text-xs font-bold text-[#6A2E00] font-serif uppercase tracking-widest">
-              {bilingual("Đội Ngũ Tôi Tớ Chúa Tận Tụy", "Dedicated Servants of the Lord")}
+            <p className="mt-3 text-xs font-semibold uppercase tracking-[0.12em] text-burnt-orange">
+              {bilingual("Nguyên Tắc Phục Sự", "Ministry Ethos")}
             </p>
-            <h2 className="font-scripture text-3xl sm:text-4xl font-bold text-[#6A2E00] [text-wrap:balance] mt-1">
-              {bilingual("Ban Điều Hành & Giảng Huấn SAM", "Our Leadership & Faculty")}
-            </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {leadership.map((person, idx) => (
-              <div
-                key={idx}
-                className="group flex flex-col justify-between overflow-hidden rounded-t-[48px] rounded-b-3xl bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 p-6 sm:p-7 shadow-xl hover:-translate-y-2 hover:border-[#D96C00]/60 transition-all duration-300 text-[#2B1200]"
+          <ul role="list" className="mt-6 grid gap-x-6 gap-y-4 sm:mt-8 sm:auto-rows-fr sm:grid-cols-4 sm:gap-y-5 lg:grid-cols-6 lg:gap-x-8">
+            {coreValues.map(({ title, desc, ref }) => (
+              <li
+                key={ref}
+                className="flex min-w-0 flex-col border-t border-[#DFD1C1] pt-4 sm:col-span-2 sm:last:col-start-2 lg:[&:nth-child(4)]:col-start-2 lg:last:col-start-4"
               >
-                <div className="space-y-4">
-                  {/* Khung Vòm Thánh Đường bo cong tròn đỉnh */}
-                  <div className="relative aspect-square w-full rounded-t-[40px] rounded-b-2xl overflow-hidden border-2 border-[#D96C00]/50 shadow-sm bg-[#FFF5ED]">
+                <h3 className="text-xl font-semibold leading-snug">{title}</h3>
+                <p className="mt-2 text-base leading-relaxed text-slate-700">{desc}</p>
+                <p className="mt-auto pt-2 font-scripture text-base italic text-burnt-orange">{ref}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="about-leadership" className="border-t border-[#E6D9C9] bg-[#F6EFE6]">
+          <div className="mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-20">
+            <h2 id="about-leadership" className="text-3xl font-semibold tracking-tight sm:text-5xl">
+              {bilingual("Chủ Tịch & Đối Tác Mục Vụ", "President & Partners")}
+            </h2>
+            <p className="mt-3 text-xs font-semibold uppercase leading-relaxed tracking-[0.12em] text-burnt-orange">
+              {bilingual("Những Người Đồng Công Phục Sự", "Co-Laborers for Kingdom Purpose")}
+            </p>
+
+            <article className="mt-7 grid overflow-hidden rounded-3xl bg-[#FEFCF8] sm:mt-9 md:grid-cols-[0.82fr_1.18fr]">
+              <div className="relative aspect-[4/3] bg-[#EEE6DB] md:aspect-auto md:min-h-80">
+                <Image
+                  src="/people/sam-president.jpg"
+                  alt={bilingual("Chủ Tịch Spiritual Advance Ministry", "President of Spiritual Advance Ministry")}
+                  fill
+                  sizes="(min-width: 1280px) 500px, (min-width: 768px) 41vw, 100vw"
+                  className="object-cover object-[46%_22%]"
+                />
+              </div>
+
+              <div className="self-center px-6 py-7 sm:p-9 xl:p-12">
+                <h3 className="text-2xl font-semibold leading-tight sm:text-3xl">
+                  Spiritual Advance Ministry Inc.
+                </h3>
+                <p className="mt-3 text-xs font-semibold uppercase tracking-[0.12em] text-burnt-orange">
+                  {bilingual("Chủ Tịch & Người Sáng Lập", "Founder & President")}
+                </p>
+                <p className="mt-2 font-scripture text-base italic text-slate-700">
+                  {bilingual(
+                    "Lãnh đạo mục vụ & định hướng khải tượng",
+                    "Ministry Leadership & Vision Stewardship",
+                  )}
+                </p>
+                <p className="mt-4 max-w-[64ch] text-base leading-[1.8] text-slate-700">
+                  {bilingual(
+                    "Mang khải tượng dẫn dắt các tín hữu vào mối tương giao sâu nhiệm hơn với Đức Thánh Linh, đồng thời kết nối các Hội thánh, ban giảng huấn và đối tác mục vụ để trang bị tôi tớ Chúa tại Việt Nam và cộng đồng người Việt khắp thế giới.",
+                    "Carrying a vision to lead believers into deeper intimacy with the Holy Spirit while connecting churches, faculty, and ministry partners to equip servants of Christ in Vietnam and Vietnamese communities worldwide.",
+                  )}
+                </p>
+                <blockquote className="mt-5 border-t border-[#DFD1C1] pt-4 font-scripture text-lg italic leading-relaxed text-burnt-orange">
+                  {bilingual(
+                    "“Mọi điều chúng tôi phục vụ đều nương cậy nơi quyền năng và sự dẫn dắt của Đức Thánh Linh.”",
+                    "“Everything we serve flows from dependence on the power and guidance of the Holy Spirit.”",
+                  )}
+                </blockquote>
+              </div>
+            </article>
+
+            <div className="mt-9 grid gap-x-7 gap-y-9 md:grid-cols-3">
+              {ministryPartners.map((partner) => (
+                <article key={partner.role}>
+                  <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-[#EEE6DB]">
                     <Image
-                      src={person.image}
-                      alt={person.name}
+                      src={partner.image}
+                      alt={partner.role}
                       fill
-                      className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                      sizes="(min-width: 1280px) 390px, (min-width: 768px) 33vw, 100vw"
+                      className="object-cover"
                     />
                   </div>
-                  <div>
-                    <h3 className="font-scripture font-bold text-[#6A2E00] text-xl">
-                      {person.name}
-                    </h3>
-                    <p className="text-xs font-bold text-[#6A2E00] font-serif mt-0.5">
-                      {isEn ? person.roleEn : person.roleVi}
-                    </p>
-                  </div>
-                  <p className="text-xs text-slate-700 leading-relaxed font-sans [text-wrap:pretty]">
-                    {isEn ? person.bioEn : person.bioVi}
-                  </p>
-                </div>
-              </div>
-            ))}
+                  <h3 className="mt-4 text-xl font-semibold leading-snug">{partner.role}</h3>
+                  <p className="mt-2 text-sm font-semibold leading-relaxed text-burnt-orange">{partner.subtitle}</p>
+                  <p className="mt-2 max-w-[64ch] text-base leading-relaxed text-slate-700">{partner.desc}</p>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
       </main>

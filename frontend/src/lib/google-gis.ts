@@ -2,41 +2,11 @@ import { apiFetch } from "./api/client";
 
 export const GSI_SCRIPT_ID = "google-identity-services-script";
 export const GSI_SCRIPT_SRC = "https://accounts.google.com/gsi/client";
-export const ONETAP_SUPPRESSED_KEY = "sam_onetap_suppressed";
-
-export interface GoogleCredentialResponse {
-  credential?: string;
-  select_by?: string;
-}
-
-export interface GooglePromptMomentNotification {
-  isDisplayMoment?: () => boolean;
-  isDisplayed?: () => boolean;
-  isNotDisplayed?: () => boolean;
-  getNotDisplayedReason?: () => string;
-  isSkippedMoment?: () => boolean;
-  getSkippedReason?: () => string;
-  isDismissedMoment?: () => boolean;
-  getDismissedReason?: () => string;
-}
 
 declare global {
   interface Window {
     google?: {
       accounts?: {
-        id?: {
-          initialize: (config: {
-            client_id: string;
-            callback: (response: GoogleCredentialResponse) => void;
-            auto_select?: boolean;
-            cancel_on_tap_outside?: boolean;
-            use_fedcm_for_prompt?: boolean;
-            itp_support?: boolean;
-          }) => void;
-          prompt: (momentListener?: (notification: GooglePromptMomentNotification) => void) => void;
-          cancel: () => void;
-          disableAutoSelect: () => void;
-        };
         oauth2?: {
           initTokenClient: (config: {
             client_id: string;
@@ -125,7 +95,7 @@ export async function resolveGoogleClientId(): Promise<string | null> {
 }
 
 /**
- * Mở popup chọn tài khoản Google (OAuth2 Token Client) dùng chung cho cả Header và trang Login/Register.
+ * Mở popup chọn tài khoản Google (OAuth2 Token Client) từ trang đăng nhập hoặc đăng ký.
  */
 export function openGoogleAccountPopup(options: {
   clientId: string;

@@ -41,6 +41,7 @@ export class ChildCheckin {
   @Column({ name: 'security_code', type: 'varchar', length: 12 })
   securityCode: string; // e.g. "K-8392"
 
+  @Index()
   @Column({
     type: 'enum',
     enum: Classroom,
@@ -59,6 +60,7 @@ export class ChildCheckin {
   @Column({ name: 'checked_out_by_user_id', type: 'varchar', length: 36, nullable: true })
   checkedOutByUserId: string | null;
 
+  @Index()
   @Column({
     type: 'enum',
     enum: CheckinStatus,

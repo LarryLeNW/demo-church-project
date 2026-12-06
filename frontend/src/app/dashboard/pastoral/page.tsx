@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
@@ -146,6 +147,7 @@ const CAMPUSES = [
 export default function PastoralCarePage() {
   const { user } = useAuth();
   const { bilingual, isEn } = useLanguage();
+  const popup = usePopup();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<PastoralOverviewStats>({
     totalRequests: 0,
@@ -157,7 +159,6 @@ export default function PastoralCarePage() {
   });
 
   const [activeTab, setActiveTab] = useState<"care" | "households" | "my_requests">("care");
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Filters
   const [selectedCampus, setSelectedCampus] = useState("all");
@@ -301,10 +302,6 @@ export default function PastoralCarePage() {
     user?.role === "admin" ||
     user?.role === "ministry_leader";
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
 
   const fetchOverview = async () => {
     try {
@@ -384,7 +381,7 @@ export default function PastoralCarePage() {
   const handleCreateCareRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPatientName.trim() || !newHospitalAddress.trim() || !newContactPhone.trim()) {
-      showToast(
+      popup.warning(
         bilingual(
           "Vui lòng điền họ tên, địa chỉ bệnh viện/nơi ở và số điện thoại liên lạc.",
           "Please enter member name, hospital/address, and contact phone."
@@ -408,7 +405,7 @@ export default function PastoralCarePage() {
         }),
       });
 
-      showToast(
+      popup.success(
         bilingual(
           "Đã gửi yêu cầu chăm sóc mục vụ đến Ban Mục Sư thành công!",
           "Pastoral care request sent to pastoral ministry successfully!"
@@ -421,7 +418,7 @@ export default function PastoralCarePage() {
       setNewDescription("");
       await loadAll();
     } catch (err: any) {
-      showToast(
+      popup.error(
         err?.message ||
           bilingual(
             "Không thể gửi yêu cầu chăm sóc mục vụ.",
@@ -437,7 +434,7 @@ export default function PastoralCarePage() {
     e.preventDefault();
     if (!showAssignModal) return;
     if (!assignPastorName.trim()) {
-      showToast(
+      popup.warning(
         bilingual(
           "Vui lòng chọn hoặc nhập tên Mục sư phụ trách.",
           "Please select or enter the assigned pastor."
@@ -457,7 +454,7 @@ export default function PastoralCarePage() {
         }),
       });
 
-      showToast(
+      popup.success(
         bilingual(
           `Đã xếp lịch và phân công cho ${assignPastorName}!`,
           `Scheduled and assigned to ${assignPastorName}!`
@@ -466,7 +463,7 @@ export default function PastoralCarePage() {
       setShowAssignModal(null);
       await loadAll();
     } catch (err: any) {
-      showToast(
+      popup.error(
         err?.message ||
           bilingual("Không thể phân công mục sư.", "Could not assign pastor.")
       );
@@ -479,7 +476,7 @@ export default function PastoralCarePage() {
     e.preventDefault();
     if (!showCompleteModal) return;
     if (!pastoralReportText.trim()) {
-      showToast(
+      popup.warning(
         bilingual(
           "Vui lòng ghi chép tóm tắt buổi thăm viếng và tình hình người bệnh.",
           "Please write down pastoral visit notes and member condition."
@@ -497,7 +494,7 @@ export default function PastoralCarePage() {
         }),
       });
 
-      showToast(
+      popup.success(
         bilingual(
           "Đã hoàn tất buổi thăm viếng và lưu sổ mục vụ!",
           "Pastoral care visit completed and logged into church records!"
@@ -507,7 +504,7 @@ export default function PastoralCarePage() {
       setPastoralReportText("");
       await loadAll();
     } catch (err: any) {
-      showToast(
+      popup.error(
         err?.message ||
           bilingual("Không thể lưu báo cáo thăm viếng.", "Could not save pastoral care report.")
       );
@@ -519,7 +516,7 @@ export default function PastoralCarePage() {
   const handleCreateHousehold = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!houseName.trim() || !housePhone.trim() || !houseAddress.trim()) {
-      showToast(
+      popup.warning(
         bilingual(
           "Vui lòng nhập tên hộ gia đình, số điện thoại và địa chỉ.",
           "Please provide household name, phone number, and address."
@@ -555,7 +552,7 @@ export default function PastoralCarePage() {
         }),
       });
 
-      showToast(
+      popup.success(
         bilingual(
           "Đã tạo hồ sơ hộ gia đình vào danh bạ Hội Thánh!",
           "Household profile successfully added to church directory!"
@@ -569,7 +566,7 @@ export default function PastoralCarePage() {
       await fetchHouseholds();
       await fetchOverview();
     } catch (err: any) {
-      showToast(
+      popup.error(
         err?.message ||
           bilingual("Không thể tạo hộ gia đình.", "Could not create household profile.")
       );
@@ -634,13 +631,6 @@ export default function PastoralCarePage() {
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-16">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-indigo-950 text-amber-200 px-5 py-3 rounded-xl shadow-xl border border-amber-400/40 flex items-center gap-3 animate-fade-in font-serif">
-          <Sparkles className="w-5 h-5 text-amber-400 shrink-0" />
-          <span className="text-sm">{toastMessage}</span>
-        </div>
-      )}
 
       {/* Header Banner - Sacred Grace & Scripture */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-950 via-indigo-900 to-amber-950 text-white p-8 md:p-10 shadow-lg border border-amber-300/30">

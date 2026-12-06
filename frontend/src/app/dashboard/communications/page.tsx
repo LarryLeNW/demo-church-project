@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { TactileSelect } from "@/components/ui/tactile-select";
@@ -16,7 +17,6 @@ import {
   Printer,
   Calendar,
   Sparkles,
-  CheckCircle2,
   Send,
   Users2,
   FileText,
@@ -72,6 +72,7 @@ interface ChurchCommunication {
 export default function CommunicationsPage() {
   const { user } = useAuth();
   const { bilingual, isEn } = useLanguage();
+  const popup = usePopup();
   const [activeTab, setActiveTab] = useState<"bulletin" | "broadcast">("bulletin");
 
   // Bulletin states
@@ -87,10 +88,6 @@ export default function CommunicationsPage() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
-  const [broadcastFeedback, setBroadcastFeedback] = useState<{
-    success: boolean;
-    message: string;
-  } | null>(null);
 
   const isPastorOrAdmin = user?.role === "senior_pastor" || user?.role === "admin";
 
@@ -133,7 +130,6 @@ export default function CommunicationsPage() {
 
     try {
       setSending(true);
-      setBroadcastFeedback(null);
       const res = await apiFetch<{ message: string; recipientsCount: number }>(
         "/communications/broadcast",
         {
@@ -148,27 +144,24 @@ export default function CommunicationsPage() {
         },
       );
 
-      setBroadcastFeedback({
-        success: true,
-        message:
-          res.message ||
+      popup.success(
+        res.message ||
           bilingual(
             "Đã gửi thông điệp mục vụ thành công!",
             "Ministry broadcast sent successfully!",
           ),
-      });
+      );
 
       setTitle("");
       setContent("");
       loadBroadcastHistory();
     } catch (err) {
-      setBroadcastFeedback({
-        success: false,
-        message: bilingual(
+      popup.error(
+        bilingual(
           "Không thể phát sóng thông điệp. Xin thử lại.",
           "Could not send broadcast. Please try again.",
         ),
-      });
+      );
     } finally {
       setSending(false);
     }
@@ -435,19 +428,6 @@ export default function CommunicationsPage() {
                   {bilingual("Phát Sóng Thông Điệp Mục Vụ", "Broadcast Ministry Message")}
                 </h3>
               </div>
-
-              {broadcastFeedback && (
-                <div
-                  className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
-                    broadcastFeedback.success
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-300"
-                      : "bg-rose-50 text-rose-800 border border-rose-300"
-                  }`}
-                >
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>{broadcastFeedback.message}</span>
-                </div>
-              )}
 
               <form onSubmit={handleSendBroadcast} className="space-y-4 text-xs">
                 {/* Channel Selector */}

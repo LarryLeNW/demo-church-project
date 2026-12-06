@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { TactileSelect, type TactileSelectOption } from "@/components/ui/tactile-select";
@@ -72,6 +73,7 @@ const TOPIC_LABELS: Record<string, { vi: string; en: string }> = {
 export default function ScriptureMemoryPage() {
   const { user } = useAuth();
   const { bilingual, isEn } = useLanguage();
+  const popup = usePopup();
 
   // Active view: 'review' | 'library' | 'all'
   const [activeTab, setActiveTab] = useState<"review" | "library" | "all">("review");
@@ -104,7 +106,6 @@ export default function ScriptureMemoryPage() {
   const [customTopic, setCustomTopic] = useState("salvation");
   const [customTrans, setCustomTrans] = useState("rvv11");
   const [addingCustom, setAddingCustom] = useState(false);
-  const [addError, setAddError] = useState("");
 
   const translationOptions: TactileSelectOption[] = [
     {
@@ -276,7 +277,7 @@ export default function ScriptureMemoryPage() {
   const handleAddCustom = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customRef.trim() || !customText.trim()) {
-      setAddError(
+      popup.warning(
         bilingual(
           "Vui lòng nhập phân đoạn và nội dung câu gốc.",
           "Please enter scripture reference and verse text."
@@ -286,7 +287,6 @@ export default function ScriptureMemoryPage() {
     }
 
     setAddingCustom(true);
-    setAddError("");
     try {
       await apiFetch("/scripture/memories", {
         method: "POST",
@@ -305,9 +305,9 @@ export default function ScriptureMemoryPage() {
       setActiveTab("review");
     } catch (err) {
       if (err instanceof ApiError) {
-        setAddError(err.message);
+        popup.error(err.message);
       } else {
-        setAddError(
+        popup.error(
           bilingual("Không thể thêm câu gốc.", "Could not add scripture memory verse.")
         );
       }
@@ -898,11 +898,6 @@ export default function ScriptureMemoryPage() {
               </button>
             </div>
 
-            {addError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700">
-                {addError}
-              </div>
-            )}
 
             <form onSubmit={handleAddCustom} className="space-y-4 text-xs">
               <div>

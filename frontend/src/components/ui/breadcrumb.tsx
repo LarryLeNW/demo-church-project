@@ -23,12 +23,12 @@ export function Breadcrumb({ items, className = "", variant = "sacred" }: Breadc
   return (
     <nav
       aria-label="Breadcrumb"
-      className={`flex items-center text-xs font-medium animate-fade-in ${
+      className={`flex w-full min-w-0 items-center text-xs font-medium animate-fade-in ${
         isSacred ? "text-[#6A2E00]" : "text-slate-600"
       } ${className}`}
     >
       <ol className="flex items-center flex-wrap gap-1.5 sm:gap-2">
-        <li className="flex items-center">
+        <li className="flex shrink-0 items-center">
           <Link
             href="/"
             className={`flex items-center gap-1.5 transition-colors ${
@@ -43,7 +43,7 @@ export function Breadcrumb({ items, className = "", variant = "sacred" }: Breadc
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
-            <li key={index} className="flex items-center gap-1.5 sm:gap-2">
+            <li key={index} className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <ChevronRight
                 className={`w-3.5 h-3.5 shrink-0 ${
                   isSacred ? "text-[#D96C00]" : "text-amber-700/60"

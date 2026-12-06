@@ -4,10 +4,12 @@ import React from "react";
 import Link from "next/link";
 import { SAM_LOGO_DATA_URL } from "@/lib/sam-logo";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { Mail, MapPin } from "lucide-react";
+import { Mail } from "lucide-react";
+import { FacebookIcon } from "@/components/ui/facebook-icon";
+import { SAM_EMAIL, SAM_FACEBOOK_NAME } from "@/lib/sam-contact";
 
 export function PublicFooter() {
-  const { isEn, bilingual } = useLanguage();
+  const { bilingual } = useLanguage();
 
   return (
     <footer className="bg-[#FFF6EE]/95 backdrop-blur-xl border-t border-[#F2B277]/30 py-4 sm:py-5 text-[#6A2E00]/80 text-xs mt-auto">
@@ -30,22 +32,18 @@ export function PublicFooter() {
           </span>
         </div>
 
-        {/* Right: Quick Contact & Soli Deo Gloria */}
+        {/* Right: Thông tin liên hệ chính thức */}
         <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 sm:gap-4 text-[11px]">
-          <span className="inline-flex items-center gap-1 text-[#6A2E00]/70">
-            <MapPin className="w-3.5 h-3.5 text-[#D96C00] shrink-0" />
-            <span>Dallas, TX & VN</span>
-          </span>
           <a
-            href="mailto:contact@saministry.org"
-            className="inline-flex items-center gap-1 text-[#6A2E00]/80 hover:text-[#D96C00] transition-colors"
+            href={`mailto:${SAM_EMAIL}`}
+            className="inline-flex items-center gap-1 min-h-[44px] text-[#6A2E00]/80 hover:text-[#D96C00] transition-colors"
           >
             <Mail className="w-3.5 h-3.5 text-[#D96C00] shrink-0" />
-            <span>contact@saministry.org</span>
+            <span>{SAM_EMAIL}</span>
           </a>
-          <span className="text-[#F2B277] hidden sm:inline">•</span>
-          <span className="text-[#9C3F00] font-serif font-semibold italic">
-            Soli Deo Gloria
+          <span className="inline-flex items-center gap-1 text-[#6A2E00]/80">
+            <FacebookIcon className="w-3.5 h-3.5 text-[#D96C00] shrink-0" />
+            <span>{SAM_FACEBOOK_NAME}</span>
           </span>
         </div>
       </div>

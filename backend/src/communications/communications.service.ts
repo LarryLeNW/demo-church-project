@@ -1,7 +1,15 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import type { OptionalPaginationQueryDto } from '../common/dto/pagination-query.dto.js';
 import { Role } from '../common/enums/role.enum.js';
+import { ExcelService } from '../common/excel/excel.service.js';
+import {
+  buildPaginatedResult,
+  hasPaginationParams,
+  normalizePagination,
+  paginateQueryBuilder,
+} from '../common/utils/pagination.util.js';
 import { User } from '../users/entities/user.entity.js';
 import { CreateBulletinDto } from './dto/create-bulletin.dto.js';
 import { SendBroadcastDto } from './dto/send-broadcast.dto.js';
@@ -24,11 +32,11 @@ export class CommunicationsService {
     private readonly bulletinRepo: Repository<ChurchBulletin>,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
+    @Optional()
+    private readonly excelService?: ExcelService,
   ) {}
 
   async sendBroadcast(senderId: string, dto: SendBroadcastDto) {
-    // 1. Resolve recipients based on target audience
-    let recipientsCount = 0;
     const qb = this.userRepo.createQueryBuilder('user').where('user.isActive = true');
 
     if (dto.targetAudience === TargetAudience.LeadersOnly) {
@@ -44,10 +52,8 @@ export class CommunicationsService {
     }
 
     const matchedUsers = await qb.getMany();
-    // Default to at least matched count, or simulation minimum of 1
-    recipientsCount = Math.max(matchedUsers.length, 1);
+    const recipientsCount = Math.max(matchedUsers.length, 1);
 
-    // 2. Dispatch message through Twilio SMS or Email Provider (with simulation logger)
     const providerMetadata: Record<string, unknown> = {
       simulated: true,
       timestamp: new Date().toISOString(),
@@ -72,7 +78,6 @@ export class CommunicationsService {
       );
     }
 
-    // 3. Save communication log
     const communication = this.commRepo.create({
       senderId,
       channel: dto.channel,
@@ -100,8 +105,8 @@ export class CommunicationsService {
     };
   }
 
-  async getBroadcastHistory(page = 1, limit = 20) {
-    const skip = (page - 1) * limit;
+  async getBroadcastHistory(rawPage = 1, rawLimit = 20) {
+    const { page, limit, skip } = normalizePagination({ page: rawPage, limit: rawLimit }, 20);
     const [items, total] = await this.commRepo.findAndCount({
       relations: { sender: true },
       order: { sentAt: 'DESC' },
@@ -109,13 +114,45 @@ export class CommunicationsService {
       take: limit,
     });
 
-    return {
-      items,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    };
+    return buildPaginatedResult(items, total, page, limit);
+  }
+
+  async exportBroadcastsExcel(): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const items = await this.commRepo.find({
+      relations: { sender: true },
+      order: { sentAt: 'DESC' },
+      take: 5000,
+    });
+
+    return this.excelService.buildWorkbookBuffer({
+      sheetName: 'Lich Su Truyen Thong',
+      title: 'LỊCH SỬ PHÁT SÓNG SMS & EMAIL MỤC VỤ (SAM)',
+      subtitle: `Tổng số bản tin: ${items.length}`,
+      columns: [
+        { header: 'Thời Gian Gửi', key: 'sentAt', width: 20, alignment: 'center' },
+        { header: 'Kênh', key: 'channel', width: 12, alignment: 'center' },
+        { header: 'Loại Tin', key: 'type', width: 16, alignment: 'center' },
+        { header: 'Đối Tượng Nhận', key: 'targetAudience', width: 18, alignment: 'center' },
+        { header: 'Số Người Nhận', key: 'recipientCount', width: 14, alignment: 'right', numFmt: '#,##0' },
+        { header: 'Người Gửi', key: 'senderName', width: 22 },
+        { header: 'Tiêu Đề', key: 'title', width: 32 },
+        { header: 'Nội Dung', key: 'content', width: 46 },
+      ],
+      rows: items.map((c) => ({
+        sentAt: c.sentAt ? c.sentAt.toISOString().slice(0, 16).replace('T', ' ') : '',
+        channel: c.channel,
+        type: c.type,
+        targetAudience: c.targetAudience,
+        recipientCount: c.recipientCount,
+        senderName: c.sender?.fullName ?? '',
+        title: c.title,
+        content: c.content,
+      })),
+    });
   }
 
   async getLatestBulletin() {
@@ -131,7 +168,14 @@ export class CommunicationsService {
     return bulletin;
   }
 
-  async getAllBulletins() {
+  async getAllBulletins(pagination?: OptionalPaginationQueryDto) {
+    if (hasPaginationParams(pagination)) {
+      const qb = this.bulletinRepo
+        .createQueryBuilder('b')
+        .orderBy('b.bulletinDate', 'DESC');
+      return paginateQueryBuilder(qb, pagination, 20);
+    }
+
     return this.bulletinRepo.find({
       order: { bulletinDate: 'DESC' },
     });

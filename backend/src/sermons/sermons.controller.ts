@@ -8,6 +8,7 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -15,24 +16,29 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
-import { SermonsService } from './sermons.service.js';
+import { ExcelService } from '../common/excel/excel.service.js';
 import { CreateOutlineDto } from './dto/create-outline.dto.js';
-import { SaveMyNoteDto } from './dto/save-my-note.dto.js';
 import { OutlineQueryDto } from './dto/outline-query.dto.js';
+import { SaveMyNoteDto } from './dto/save-my-note.dto.js';
+import { SermonsService } from './sermons.service.js';
 
 @ApiTags('Interactive Sermon Notes (Ghi Chú Bài Giảng Tương Tác Chúa Nhật)')
 @ApiBearerAuth()
 @Controller('sermons')
 export class SermonsController {
-  constructor(private readonly sermonsService: SermonsService) {}
+  constructor(
+    private readonly sermonsService: SermonsService,
+    private readonly excelService: ExcelService,
+  ) {}
 
   @Public()
   @Get('outlines')
-  @ApiOperation({ summary: 'Lấy danh sách các dàn ý bài giảng Chúa Nhật' })
+  @ApiOperation({ summary: 'Lấy danh sách các dàn ý bài giảng Chúa Nhật (hỗ trợ ?page=&limit=)' })
   @ApiResponse({ status: 200, description: 'Danh sách dàn ý bài giảng' })
   findAllOutlines(@Query() query: OutlineQueryDto) {
     return this.sermonsService.findAllOutlines(query);
@@ -44,6 +50,15 @@ export class SermonsController {
   @ApiResponse({ status: 200, description: 'Dàn ý bài giảng mới nhất' })
   findLatestOutline(@Query('campusId') campusId?: string) {
     return this.sermonsService.findLatestOutline(campusId);
+  }
+
+  @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)
+  @Get('outlines/export/excel')
+  @ApiOperation({ summary: 'Xuất danh sách dàn ý bài giảng ra file Excel (.xlsx)' })
+  @ApiResponse({ status: 200, description: 'File Excel dàn ý bài giảng' })
+  async exportOutlinesExcel(@Query() query: OutlineQueryDto, @Res() res: Response) {
+    const buffer = await this.sermonsService.exportOutlinesExcel(query);
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-sermon-outlines.xlsx');
   }
 
   @Public()

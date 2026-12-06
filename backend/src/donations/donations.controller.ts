@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -8,9 +9,14 @@ import {
   Query,
   Req,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -20,6 +26,8 @@ import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
+import { EXCEL_UPLOAD_OPTIONS, type UploadedExcelFile } from '../common/excel/excel-upload.util.js';
+import { ExcelService } from '../common/excel/excel.service.js';
 import { User } from '../users/entities/user.entity.js';
 import { DonationsService } from './donations.service.js';
 import { CreatePaymentIntentDto } from './dto/create-intent.dto.js';
@@ -31,7 +39,10 @@ import { RecordManualDonationDto } from './dto/record-manual-donation.dto.js';
 @ApiBearerAuth()
 @Controller('donations')
 export class DonationsController {
-  constructor(private readonly donationsService: DonationsService) {}
+  constructor(
+    private readonly donationsService: DonationsService,
+    private readonly excelService: ExcelService,
+  ) {}
 
   @Public()
   @Post('create-intent')
@@ -112,11 +123,61 @@ export class DonationsController {
   }
 
   @Roles(Role.Admin)
+  @Get('admin/list')
+  @ApiOperation({ summary: 'Danh sách toàn bộ giao dịch dâng hiến có phân trang & bộ lọc (Admin)' })
+  @ApiResponse({ status: 200, description: 'Danh sách phân trang giao dịch dâng hiến' })
+  getAdminDonations(@Query() query: DonationQueryDto) {
+    return this.donationsService.getAdminDonations(query);
+  }
+
+  @Roles(Role.Admin)
   @Get('admin/summary')
   @ApiOperation({ summary: 'Báo cáo tổng hợp tài chính dâng hiến (Chỉ Mục sư & Ban Trị Sự)' })
   @ApiResponse({ status: 200, description: 'Thống kê tổng dâng hiến theo từng quỹ' })
   getAdminSummary(@Query('year') year?: number) {
-    return this.donationsService.getAdminSummary(year);
+    const targetYear = year ? Number(year) : new Date().getFullYear();
+    return this.donationsService.getAdminSummary(targetYear);
+  }
+
+  @Roles(Role.Admin)
+  @Get('admin/export/excel')
+  @ApiOperation({ summary: 'Xuất sổ quỹ dâng hiến & tổng hợp theo quỹ ra Excel (.xlsx)' })
+  @ApiResponse({ status: 200, description: 'File Excel sổ quỹ dâng hiến' })
+  async exportAdminExcel(@Query() query: DonationQueryDto, @Res() res: Response) {
+    const buffer = await this.donationsService.exportAdminDonationsExcel(query);
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-donations-ledger.xlsx');
+  }
+
+  @Roles(Role.Admin)
+  @Get('admin/import/template')
+  @ApiOperation({ summary: 'Tải file Excel mẫu để nhập giao dịch dâng hiến tiền mặt / séc' })
+  @ApiResponse({ status: 200, description: 'File mẫu Excel (.xlsx)' })
+  async downloadImportTemplate(@Res() res: Response) {
+    const buffer = await this.donationsService.getImportTemplate();
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-donations-import-template.xlsx');
+  }
+
+  @Roles(Role.Admin)
+  @Post('admin/import/excel')
+  @UseInterceptors(FileInterceptor('file', EXCEL_UPLOAD_OPTIONS))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+      required: ['file'],
+    },
+  })
+  @ApiOperation({ summary: 'Import hàng loạt khoản dâng hiến tiền mặt / séc từ Excel (.xlsx)' })
+  @ApiResponse({ status: 201, description: 'Kết quả import sổ quỹ dâng hiến' })
+  importManualExcel(
+    @CurrentUser('id') adminId: string,
+    @UploadedFile() file?: UploadedExcelFile,
+  ) {
+    if (!file) {
+      throw new BadRequestException('Vui lòng chọn file Excel (.xlsx) để tải lên.');
+    }
+    return this.donationsService.importManualDonationsExcel(adminId, file.buffer);
   }
 
   @Roles(Role.Admin)
@@ -158,4 +219,3 @@ export class DonationsController {
     return this.donationsService.recordManualDonation(adminId, dto);
   }
 }
-

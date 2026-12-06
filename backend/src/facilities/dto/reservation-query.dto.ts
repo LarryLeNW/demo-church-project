@@ -1,7 +1,8 @@
 import { IsEnum, IsOptional, IsString } from 'class-validator';
+import { OptionalPaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { ReservationStatus } from '../enums/facility.enums.js';
 
-export class ReservationQueryDto {
+export class ReservationQueryDto extends OptionalPaginationQueryDto {
   @IsOptional()
   @IsString()
   campusId?: string;

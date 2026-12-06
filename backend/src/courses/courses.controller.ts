@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -7,17 +8,27 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { Role } from '../common/enums/role.enum.js';
+import { EXCEL_UPLOAD_OPTIONS, type UploadedExcelFile } from '../common/excel/excel-upload.util.js';
+import { ExcelService } from '../common/excel/excel.service.js';
+import { UploadMedia } from '../common/media/media-upload.interceptor.js';
 import { CoursesService } from './courses.service.js';
 import { CourseQueryDto } from './dto/course-query.dto.js';
 import { CreateCourseDto } from './dto/create-course.dto.js';
@@ -26,11 +37,17 @@ import { SaveLessonProgressDto } from './dto/lesson-progress.dto.js';
 import { UpdateCourseDto } from './dto/update-course.dto.js';
 import { UpdateLessonDto } from './dto/update-lesson.dto.js';
 
+const COURSE_MEDIA = { thumbnailUrl: 'image' } as const;
+const LESSON_MEDIA = { videoUrl: 'video', studyGuidePdfUrl: 'pdf' } as const;
+
 @ApiTags('Discipleship Courses & Sermon Vault (Khóa Học & Kho Bài Giảng)')
 @ApiBearerAuth()
 @Controller('courses')
 export class CoursesController {
-  constructor(private readonly coursesService: CoursesService) {}
+  constructor(
+    private readonly coursesService: CoursesService,
+    private readonly excelService: ExcelService,
+  ) {}
 
   @Public()
   @Get()
@@ -38,6 +55,44 @@ export class CoursesController {
   @ApiResponse({ status: 200, description: 'Danh sách khóa học' })
   findAll(@Query() query: CourseQueryDto) {
     return this.coursesService.findAll(query);
+  }
+
+  @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
+  @Get('export/excel')
+  @ApiOperation({ summary: 'Xuất danh mục khóa học & bài học ra file Excel (.xlsx)' })
+  @ApiResponse({ status: 200, description: 'File Excel khóa học' })
+  async exportExcel(@Query() query: CourseQueryDto, @Res() res: Response) {
+    const buffer = await this.coursesService.exportCoursesExcel(query);
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-courses-catalog.xlsx');
+  }
+
+  @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
+  @Get('import/template')
+  @ApiOperation({ summary: 'Tải file Excel mẫu để import khóa học' })
+  @ApiResponse({ status: 200, description: 'File mẫu Excel (.xlsx)' })
+  async downloadImportTemplate(@Res() res: Response) {
+    const buffer = await this.coursesService.getImportTemplate();
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-courses-import-template.xlsx');
+  }
+
+  @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
+  @Post('import/excel')
+  @UseInterceptors(FileInterceptor('file', EXCEL_UPLOAD_OPTIONS))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+      required: ['file'],
+    },
+  })
+  @ApiOperation({ summary: 'Import danh sách khóa học hàng loạt từ file Excel (.xlsx)' })
+  @ApiResponse({ status: 201, description: 'Kết quả import khóa học' })
+  importExcel(@UploadedFile() file?: UploadedExcelFile) {
+    if (!file) {
+      throw new BadRequestException('Vui lòng chọn file Excel (.xlsx) để tải lên.');
+    }
+    return this.coursesService.importCoursesFromExcel(file.buffer);
   }
 
   @Public()
@@ -50,6 +105,7 @@ export class CoursesController {
 
   @Post()
   @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
+  @UploadMedia(COURSE_MEDIA)
   @ApiOperation({ summary: 'Tạo khóa học / chuỗi bài giảng mới' })
   @ApiResponse({ status: 201, description: 'Khóa học đã tạo' })
   create(@Body() dto: CreateCourseDto) {
@@ -58,6 +114,7 @@ export class CoursesController {
 
   @Patch(':id')
   @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
+  @UploadMedia(COURSE_MEDIA)
   @ApiOperation({ summary: 'Cập nhật thông tin khóa học' })
   @ApiResponse({ status: 200, description: 'Khóa học đã cập nhật' })
   update(@Param('id') id: string, @Body() dto: UpdateCourseDto) {
@@ -74,6 +131,7 @@ export class CoursesController {
 
   @Post(':id/lessons')
   @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
+  @UploadMedia(LESSON_MEDIA)
   @ApiOperation({ summary: 'Thêm bài học mới vào khóa học' })
   @ApiResponse({ status: 201, description: 'Bài học đã tạo' })
   addLesson(@Param('id') id: string, @Body() dto: CreateLessonDto) {
@@ -82,6 +140,7 @@ export class CoursesController {
 
   @Patch('lessons/:lessonId')
   @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
+  @UploadMedia(LESSON_MEDIA)
   @ApiOperation({ summary: 'Cập nhật thông tin bài học' })
   @ApiResponse({ status: 200, description: 'Bài học đã cập nhật' })
   updateLesson(@Param('lessonId') lessonId: string, @Body() dto: UpdateLessonDto) {

@@ -163,31 +163,26 @@ describe('FacilitiesService', () => {
 
   it('calculates facilities overview statistics', async () => {
     const mockRoomQb = {
+      select: vi.fn().mockReturnThis(),
+      addSelect: vi.fn().mockReturnThis(),
       andWhere: vi.fn().mockReturnThis(),
-      getMany: vi.fn().mockResolvedValue([
-        { id: 'r1', isAvailable: true },
-        { id: 'r2', isAvailable: true },
-        { id: 'r3', isAvailable: false },
-      ]),
+      getRawOne: vi.fn().mockResolvedValue({ totalRooms: '3', availableRooms: '2' }),
     };
     roomRepo.createQueryBuilder.mockReturnValue(mockRoomQb);
 
     const mockResQb = {
+      select: vi.fn().mockReturnThis(),
+      addSelect: vi.fn().mockReturnThis(),
+      setParameters: vi.fn().mockReturnThis(),
       andWhere: vi.fn().mockReturnThis(),
-      getMany: vi.fn().mockResolvedValue([
-        { status: ReservationStatus.PENDING },
-        { status: ReservationStatus.PENDING },
-        { status: ReservationStatus.APPROVED },
-      ]),
+      getRawOne: vi.fn().mockResolvedValue({ pendingReservations: '2', approvedReservations: '1' }),
     };
     reservationRepo.createQueryBuilder.mockReturnValue(mockResQb);
 
     const mockEqQb = {
+      select: vi.fn().mockReturnThis(),
       andWhere: vi.fn().mockReturnThis(),
-      getMany: vi.fn().mockResolvedValue([
-        { quantity: 4 },
-        { quantity: 8 },
-      ]),
+      getRawOne: vi.fn().mockResolvedValue({ totalEquipmentCount: '12' }),
     };
     equipmentRepo.createQueryBuilder.mockReturnValue(mockEqQb);
 

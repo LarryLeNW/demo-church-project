@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { usePopup } from "@/components/ui/popup-provider";
 import {
   FileText,
   Printer,
@@ -75,11 +76,11 @@ export function AnnualTaxStatementModal({
   isAdmin = false,
 }: AnnualTaxStatementModalProps) {
   const { bilingual, isEn } = useLanguage();
+  const popup = usePopup();
   const [year, setYear] = useState<number>(initialYear);
   const [donorEmail, setDonorEmail] = useState<string>("");
   const [statement, setStatement] = useState<AnnualTaxStatementData | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -90,7 +91,7 @@ export function AnnualTaxStatementModal({
   async function loadStatement(targetYear: number, emailToQuery?: string) {
     try {
       setLoading(true);
-      setError(null);
+      setStatement(null);
       const url =
         isAdmin && emailToQuery?.trim()
           ? `/api/donations/admin/annual-statement?email=${encodeURIComponent(emailToQuery.trim())}&year=${targetYear}`
@@ -100,7 +101,7 @@ export function AnnualTaxStatementModal({
       setStatement(res);
     } catch (err) {
       console.error("Lỗi tải báo cáo thuế:", err);
-      setError(
+      popup.error(
         bilingual(
           "Không thể tải báo cáo dâng hiến cho năm được chọn.",
           "Could not load contribution statement for selected year.",
@@ -200,8 +201,6 @@ export function AnnualTaxStatementModal({
               )}
             </p>
           </div>
-        ) : error ? (
-          <div className="py-12 text-center text-xs text-rose-700 font-semibold">{error}</div>
         ) : statement ? (
           <div className="space-y-6 text-slate-900">
             {/* Church Letterhead */}

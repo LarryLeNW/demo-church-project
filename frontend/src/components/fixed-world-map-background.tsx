@@ -3,27 +3,15 @@
 import React from "react";
 import Image from "next/image";
 
-interface FixedWorldMapBackgroundProps {
-  variant?: "default" | "vivid" | "clear";
-  className?: string;
-}
-
-export function FixedWorldMapBackground({
-  variant = "default",
-  className = "",
-}: FixedWorldMapBackgroundProps) {
-  const isVivid = variant === "vivid" || variant === "clear";
-
+export function FixedWorldMapBackground() {
   return (
-    <div className={`fixed inset-0 -z-10 pointer-events-none overflow-hidden bg-[#FFF1E6] ${className}`}>
+    <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden bg-[#FFF1E6]">
       <Image
         src="/world-map-bg.png"
         alt="World Map Background"
         fill
         sizes="100vw"
-        className={`object-cover object-top transition-opacity duration-700 ${
-          isVivid ? "opacity-75" : "opacity-60"
-        } mix-blend-multiply`}
+        className="object-cover object-top transition-opacity duration-700 opacity-60 mix-blend-multiply"
         style={{
           filter: "sepia(0.85) hue-rotate(345deg) saturate(2.5) contrast(1.15)",
         }}

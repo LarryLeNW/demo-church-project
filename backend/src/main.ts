@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
+import { MEDIA_DIRECTORY, MEDIA_URL } from './common/media/media-upload.interceptor.js';
 import { EnvironmentVariables, NodeEnv } from './config/env.validation.js';
 
 async function bootstrap() {
@@ -13,7 +14,7 @@ async function bootstrap() {
 
   const prefix = config.get('API_PREFIX', { infer: true });
   const port = config.get('PORT', { infer: true });
-  const origins = config
+  const allowedOrigins = config
     .get('CORS_ORIGIN', { infer: true })
     .split(',')
     .map((origin) => origin.trim())
@@ -21,12 +22,24 @@ async function bootstrap() {
 
   app.setGlobalPrefix(prefix);
   app.enableCors({
-    origin: true, // Cho phép mọi domain (Vercel, localhost, IP, custom domain...) tự động phản hồi đúng Origin của client
+    origin: (origin, callback) => {
+      if (!origin || config.get('NODE_ENV', { infer: true }) !== NodeEnv.Production) {
+        callback(null, true);
+        return;
+      }
+      callback(null, allowedOrigins.length === 0 || allowedOrigins.includes(origin));
+    },
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Accept', 'Authorization', 'X-Requested-With'],
   });
   app.enableShutdownHooks();
+  app.useStaticAssets(MEDIA_DIRECTORY, {
+    prefix: MEDIA_URL,
+    index: false,
+    dotfiles: 'deny',
+    setHeaders: (response) => response.setHeader('X-Content-Type-Options', 'nosniff'),
+  });
 
   // Khởi tạo tài liệu API Swagger ở môi trường phát triển
   if (config.get('NODE_ENV', { infer: true }) !== NodeEnv.Production) {

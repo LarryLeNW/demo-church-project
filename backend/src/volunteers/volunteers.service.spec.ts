@@ -1,7 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import {
-  BackgroundCheckStatus,
   RosterStatus,
   VolunteerStatus,
 } from './enums/volunteer.enums.js';

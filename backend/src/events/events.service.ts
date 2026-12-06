@@ -3,20 +3,29 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository, type SelectQueryBuilder } from 'typeorm';
+import type { OptionalPaginationQueryDto } from '../common/dto/pagination-query.dto.js';
+import { ExcelService } from '../common/excel/excel.service.js';
+import type { ExcelImportError, ExcelImportSummary } from '../common/excel/excel.types.js';
+import {
+  hasPaginationParams,
+  paginateArray,
+  paginateQueryBuilder,
+} from '../common/utils/pagination.util.js';
+import { CreateEventDto } from './dto/create-event.dto.js';
+import { EventQueryDto } from './dto/event-query.dto.js';
+import { RegisterEventDto } from './dto/register-event.dto.js';
+import { UpdateEventDto } from './dto/update-event.dto.js';
+import { ChurchEvent } from './entities/church-event.entity.js';
+import { EventRegistration } from './entities/event-registration.entity.js';
 import {
   EventCategory,
   EventPaymentStatus,
   RegistrationStatus,
 } from './enums/event.enums.js';
-import { ChurchEvent } from './entities/church-event.entity.js';
-import { EventRegistration } from './entities/event-registration.entity.js';
-import { CreateEventDto } from './dto/create-event.dto.js';
-import { UpdateEventDto } from './dto/update-event.dto.js';
-import { RegisterEventDto } from './dto/register-event.dto.js';
-import { EventQueryDto } from './dto/event-query.dto.js';
 
 export function slugifyEvent(text: string): string {
   return text
@@ -31,6 +40,8 @@ export function slugifyEvent(text: string): string {
     .replace(/-+/g, '-');
 }
 
+const MAX_EVENT_EXPORT_ROWS = 5000;
+
 @Injectable()
 export class EventsService {
   constructor(
@@ -38,9 +49,13 @@ export class EventsService {
     private readonly eventRepo: Repository<ChurchEvent>,
     @InjectRepository(EventRegistration)
     private readonly regRepo: Repository<EventRegistration>,
+    @Optional()
+    private readonly dataSource?: DataSource,
+    @Optional()
+    private readonly excelService?: ExcelService,
   ) {}
 
-  async findAll(query: EventQueryDto): Promise<ChurchEvent[]> {
+  private buildEventFilterQuery(query: EventQueryDto): SelectQueryBuilder<ChurchEvent> {
     const qb = this.eventRepo
       .createQueryBuilder('e')
       .where('e.is_published = :isPublished', { isPublished: true });
@@ -53,10 +68,10 @@ export class EventsService {
       qb.andWhere('e.category = :category', { category: query.category });
     }
 
-    if (query.search) {
+    if (query.search?.trim()) {
       qb.andWhere(
-        '(LOWER(e.title) LIKE :s OR LOWER(e.title_en) LIKE :s OR LOWER(e.location) LIKE :s)',
-        { s: `%${query.search.toLowerCase()}%` },
+        '(e.title LIKE :s OR e.title_en LIKE :s OR e.location LIKE :s)',
+        { s: `%${query.search.trim()}%` },
       );
     }
 
@@ -65,7 +80,15 @@ export class EventsService {
       qb.andWhere('e.start_date >= :nowIso', { nowIso });
     }
 
-    return qb.orderBy('e.start_date', 'ASC').getMany();
+    return qb.orderBy('e.start_date', 'ASC');
+  }
+
+  async findAll(query: EventQueryDto) {
+    const qb = this.buildEventFilterQuery(query);
+    if (hasPaginationParams(query)) {
+      return paginateQueryBuilder(qb, query, 20);
+    }
+    return qb.getMany();
   }
 
   async findByIdOrSlug(idOrSlug: string): Promise<ChurchEvent> {
@@ -184,8 +207,18 @@ export class EventsService {
       notes: dto.notes || null,
     });
 
-    const saved = await this.regRepo.save(reg);
+    if (this.dataSource) {
+      return this.dataSource.transaction(async (manager) => {
+        const saved = await manager.save(EventRegistration, reg);
+        if (status === RegistrationStatus.CONFIRMED) {
+          event.registeredCount += additionalAttendees;
+          await manager.save(ChurchEvent, event);
+        }
+        return saved;
+      });
+    }
 
+    const saved = await this.regRepo.save(reg);
     if (status === RegistrationStatus.CONFIRMED) {
       event.registeredCount += additionalAttendees;
       await this.eventRepo.save(event);
@@ -194,26 +227,29 @@ export class EventsService {
     return saved;
   }
 
-  async getMyRegistrations(userId: string) {
+  async getMyRegistrations(userId: string, pagination?: OptionalPaginationQueryDto) {
     const registrations = await this.regRepo.find({
       where: { userId },
       order: { registeredAt: 'DESC' },
     });
 
-    if (registrations.length === 0) return [];
+    if (registrations.length === 0) {
+      return hasPaginationParams(pagination) ? paginateArray([], pagination, 20) : [];
+    }
 
-    const eventIds = registrations.map((r) => r.eventId);
+    const eventIds = [...new Set(registrations.map((r) => r.eventId))];
     const events = await this.eventRepo
       .createQueryBuilder('e')
       .where('e.id IN (:...eventIds)', { eventIds })
       .getMany();
 
     const eventMap = new Map(events.map((e) => [e.id, e]));
-
-    return registrations.map((reg) => ({
+    const items = registrations.map((reg) => ({
       registration: reg,
       event: eventMap.get(reg.eventId) || null,
     }));
+
+    return hasPaginationParams(pagination) ? paginateArray(items, pagination, 20) : items;
   }
 
   async cancelRegistration(
@@ -246,11 +282,221 @@ export class EventsService {
     return { success: true };
   }
 
-  async getAttendees(eventId: string): Promise<EventRegistration[]> {
+  async getAttendees(eventId: string, pagination?: OptionalPaginationQueryDto) {
     const event = await this.findByIdOrSlug(eventId);
+    const qb = this.regRepo
+      .createQueryBuilder('reg')
+      .where('reg.eventId = :eventId', { eventId: event.id })
+      .orderBy('reg.registeredAt', 'ASC');
+
+    if (hasPaginationParams(pagination)) {
+      return paginateQueryBuilder(qb, pagination, 20);
+    }
+
     return this.regRepo.find({
       where: { eventId: event.id },
       order: { registeredAt: 'ASC' },
     });
+  }
+
+  async exportEventsExcel(query: EventQueryDto): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const events = await this.buildEventFilterQuery(query).take(MAX_EVENT_EXPORT_ROWS).getMany();
+
+    return this.excelService.buildWorkbookBuffer({
+      sheetName: 'Su Kien Hoi Thanh',
+      title: 'LỊCH SỰ KIỆN & CHƯƠNG TRÌNH HỘI THÁNH (SAM)',
+      subtitle: `Tổng số: ${events.length} sự kiện`,
+      columns: [
+        { header: 'Tên Sự Kiện', key: 'title', width: 34 },
+        { header: 'Tên Tiếng Anh', key: 'titleEn', width: 28 },
+        { header: 'Phân Loại', key: 'category', width: 16, alignment: 'center' },
+        { header: 'Cơ Sở', key: 'campusId', width: 22 },
+        { header: 'Bắt Đầu', key: 'startDate', width: 20, alignment: 'center' },
+        { header: 'Địa Điểm', key: 'location', width: 28 },
+        { header: 'Đã Đăng Ký', key: 'registeredCount', width: 14, alignment: 'right', numFmt: '#,##0' },
+        { header: 'Giới Hạn', key: 'maxAttendees', width: 12, alignment: 'right', numFmt: '#,##0' },
+        { header: 'Chi Phí (USD)', key: 'cost', width: 14, alignment: 'right', numFmt: '$#,##0.00' },
+      ],
+      rows: events.map((e) => ({
+        title: e.title,
+        titleEn: e.titleEn,
+        category: e.category,
+        campusId: e.campusId,
+        startDate: e.startDate,
+        location: e.location,
+        registeredCount: e.registeredCount,
+        maxAttendees: e.maxAttendees ?? '',
+        cost: Number(e.cost) || 0,
+      })),
+    });
+  }
+
+  async exportAttendeesExcel(eventId: string): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const event = await this.findByIdOrSlug(eventId);
+    const attendees = await this.regRepo.find({
+      where: { eventId: event.id },
+      order: { registeredAt: 'ASC' },
+      take: MAX_EVENT_EXPORT_ROWS,
+    });
+
+    return this.excelService.buildWorkbookBuffer({
+      sheetName: 'Danh Sach Tham Du',
+      title: `DANH SÁCH ĐĂNG KÝ THAM DỰ: ${event.title.toUpperCase()}`,
+      subtitle: `Thời gian: ${event.startDate} • Địa điểm: ${event.location}`,
+      columns: [
+        { header: 'Họ và Tên', key: 'attendeeName', width: 26 },
+        { header: 'Email', key: 'attendeeEmail', width: 28 },
+        { header: 'SĐT', key: 'attendeePhone', width: 18 },
+        { header: 'Người Lớn', key: 'adultCount', width: 12, alignment: 'right', numFmt: '#,##0' },
+        { header: 'Trẻ Em', key: 'childCount', width: 12, alignment: 'right', numFmt: '#,##0' },
+        { header: 'Trạng Thái', key: 'status', width: 14, alignment: 'center' },
+        { header: 'Thanh Toán', key: 'paymentStatus', width: 14, alignment: 'center' },
+        { header: 'Lưu Ý Ăn Uống', key: 'dietaryRestrictions', width: 24 },
+        { header: 'Ghi Chú', key: 'notes', width: 28 },
+      ],
+      rows: attendees.map((a) => ({
+        attendeeName: a.attendeeName,
+        attendeeEmail: a.attendeeEmail,
+        attendeePhone: a.attendeePhone ?? '',
+        adultCount: a.adultCount,
+        childCount: a.childCount,
+        status: a.status,
+        paymentStatus: a.paymentStatus,
+        dietaryRestrictions: a.dietaryRestrictions ?? '',
+        notes: a.notes ?? '',
+      })),
+    });
+  }
+
+  async getImportTemplate(): Promise<Buffer> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    return this.excelService.buildMultiSheetWorkbookBuffer([
+      {
+        sheetName: 'Events_Template',
+        title: 'MẪU IMPORT SỰ KIỆN HỘI THÁNH (CHURCH EVENTS)',
+        columns: [
+          { header: 'Tên Sự Kiện (*)', key: 'title', width: 32 },
+          { header: 'Tên Tiếng Anh (*)', key: 'titleEn', width: 28 },
+          { header: 'Phân Loại (*)', key: 'category', width: 16, alignment: 'center' },
+          { header: 'Cơ Sở (*)', key: 'campusId', width: 22 },
+          { header: 'Ngày Bắt Đầu (*)', key: 'startDate', width: 22 },
+          { header: 'Địa Điểm (*)', key: 'location', width: 28 },
+          { header: 'Số Chỗ Tối Đa', key: 'maxAttendees', width: 14, alignment: 'right', numFmt: '#,##0' },
+          { header: 'Chi Phí USD', key: 'cost', width: 14, alignment: 'right', numFmt: '#,##0.00' },
+          { header: 'Mô Tả', key: 'description', width: 36 },
+        ],
+        rows: [
+          {
+            title: 'Hội Trại Gia Đình Mùa Xuân 2027',
+            titleEn: 'Spring Family Retreat 2027',
+            category: EventCategory.CAMP_RETREAT,
+            campusId: 'Dallas Main Campus',
+            startDate: '2027-04-16T09:00:00',
+            location: 'Pine Cove Conference Center, Tyler, TX',
+            maxAttendees: 200,
+            cost: 45,
+            description: 'Kỳ bồi linh cuối tuần dành cho toàn thể các gia đình trong Hội Thánh.',
+          },
+        ],
+      },
+      {
+        sheetName: 'Phan_Loai_Hop_Le',
+        title: 'DANH SÁCH MÃ PHÂN LOẠI SỰ KIỆN',
+        columns: [{ header: 'Mã Category', key: 'value', width: 26 }],
+        rows: Object.values(EventCategory).map((v) => ({ value: v })),
+      },
+    ]);
+  }
+
+  async importEventsFromExcel(fileBuffer: Buffer): Promise<ExcelImportSummary> {
+    if (!this.excelService) {
+      throw new BadRequestException('Excel service chưa được khởi tạo.');
+    }
+
+    const parsedRows = await this.excelService.parseExcelBuffer(fileBuffer, {
+      headerMap: {
+        'Ten Su Kien': 'title',
+        'Title': 'title',
+        'Ten Tieng Anh': 'titleEn',
+        'Title En': 'titleEn',
+        'Phan Loai': 'category',
+        'Category': 'category',
+        'Co So': 'campusId',
+        'Campus': 'campusId',
+        'Ngay Bat Dau': 'startDate',
+        'Start Date': 'startDate',
+        'Dia Diem': 'location',
+        'Location': 'location',
+        'So Cho Toi Da': 'maxAttendees',
+        'Max Attendees': 'maxAttendees',
+        'Chi Phi USD': 'cost',
+        'Cost': 'cost',
+        'Mo Ta': 'description',
+        'Description': 'description',
+      },
+      requiredKeys: ['title', 'startDate', 'location'],
+    });
+
+    const validCategories = new Set<string>(Object.values(EventCategory));
+    const errors: ExcelImportError[] = [];
+    const entities: ChurchEvent[] = [];
+
+    for (const row of parsedRows) {
+      const title = row.values.title?.trim() ?? '';
+      const startDate = row.values.startDate?.trim() ?? '';
+      const location = row.values.location?.trim() ?? '';
+      const category = (row.values.category ?? EventCategory.FELLOWSHIP).trim().toLowerCase();
+
+      if (title.length < 3 || !startDate || !location) {
+        errors.push({ row: row.rowNumber, message: 'Thiếu Tên sự kiện, Ngày bắt đầu hoặc Địa điểm.' });
+        continue;
+      }
+      if (!validCategories.has(category)) {
+        errors.push({ row: row.rowNumber, message: `Phân loại sự kiện không hợp lệ: "${category}"` });
+        continue;
+      }
+
+      const baseSlug = slugifyEvent(title) || `event-${Date.now()}`;
+      const maxAttendees = Number(row.values.maxAttendees || '0');
+      const cost = Number((row.values.cost || '0').replace(/[$,\s]/g, ''));
+
+      entities.push(
+        this.eventRepo.create({
+          title,
+          titleEn: row.values.titleEn?.trim() || title,
+          slug: `${baseSlug}-${Date.now().toString().slice(-4)}-${row.rowNumber}`,
+          description: row.values.description?.trim() || null,
+          category: category as EventCategory,
+          campusId: row.values.campusId?.trim() || 'Dallas Main Campus',
+          startDate,
+          location,
+          requiresRegistration: true,
+          maxAttendees: Number.isFinite(maxAttendees) && maxAttendees > 0 ? maxAttendees : null,
+          registeredCount: 0,
+          cost: Number.isFinite(cost) && cost >= 0 ? cost : 0,
+          isPublished: true,
+        }),
+      );
+    }
+
+    const saved = entities.length > 0 ? await this.eventRepo.save(entities) : [];
+
+    return {
+      totalRows: parsedRows.length,
+      importedCount: saved.length,
+      skippedCount: parsedRows.length - saved.length,
+      errors,
+    };
   }
 }

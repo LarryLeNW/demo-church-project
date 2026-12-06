@@ -5,6 +5,7 @@ import {
   Param,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -12,10 +13,14 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import { OptionalPaginationQueryDto } from '../common/dto/pagination-query.dto.js';
 import { Role } from '../common/enums/role.enum.js';
+import { ExcelService } from '../common/excel/excel.service.js';
 import { ChildrenService } from './children.service.js';
+import { ActiveRosterQueryDto } from './dto/active-roster-query.dto.js';
 import { CheckinChildrenDto } from './dto/checkin-children.dto.js';
 import { CheckoutChildDto } from './dto/checkout-child.dto.js';
 import { RegisterChildDto } from './dto/register-child.dto.js';
@@ -25,7 +30,10 @@ import { Classroom } from './enums/children.enums.js';
 @ApiBearerAuth()
 @Controller('children')
 export class ChildrenController {
-  constructor(private readonly childrenService: ChildrenService) {}
+  constructor(
+    private readonly childrenService: ChildrenService,
+    private readonly excelService: ExcelService,
+  ) {}
 
   @Post()
   @ApiOperation({ summary: 'Phụ huynh hoặc Ban Thiếu nhi đăng ký hồ sơ bé mới' })
@@ -38,10 +46,13 @@ export class ChildrenController {
   }
 
   @Get('my-children')
-  @ApiOperation({ summary: 'Xem danh sách các con của phụ huynh' })
+  @ApiOperation({ summary: 'Xem danh sách các con của phụ huynh (hỗ trợ ?page=&limit=)' })
   @ApiResponse({ status: 200, description: 'Danh sách hồ sơ các bé' })
-  getMyChildren(@CurrentUser('id') parentId: string) {
-    return this.childrenService.getMyChildren(parentId);
+  getMyChildren(
+    @CurrentUser('id') parentId: string,
+    @Query() pagination: OptionalPaginationQueryDto,
+  ) {
+    return this.childrenService.getMyChildren(parentId, pagination);
   }
 
   @Post('checkin')
@@ -59,11 +70,23 @@ export class ChildrenController {
   @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)
   @Get('active-roster')
   @ApiOperation({
-    summary: 'Xem danh sách các bé hiện đang có mặt trong các phòng học (Dành cho Giáo viên & Mục sư)',
+    summary: 'Xem danh sách các bé hiện đang có mặt trong các phòng học (hỗ trợ ?page=&limit=)',
   })
   @ApiResponse({ status: 200, description: 'Danh sách sĩ số và cảnh báo y tế từng phòng' })
-  getActiveRoster(@Query('classroom') classroom?: Classroom) {
-    return this.childrenService.getActiveRoster(classroom);
+  getActiveRoster(@Query() query: ActiveRosterQueryDto) {
+    return this.childrenService.getActiveRoster(query);
+  }
+
+  @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)
+  @Get('active-roster/export/excel')
+  @ApiOperation({ summary: 'Xuất danh sách lớp Thiếu nhi đang có mặt ra file Excel (.xlsx)' })
+  @ApiResponse({ status: 200, description: 'File Excel điểm danh thiếu nhi' })
+  async exportActiveRosterExcel(
+    @Query('classroom') classroom: Classroom | undefined,
+    @Res() res: Response,
+  ) {
+    const buffer = await this.childrenService.exportActiveRosterExcel(classroom);
+    this.excelService.sendWorkbookResponse(res, buffer, 'sam-children-active-roster.xlsx');
   }
 
   @Roles(Role.SeniorPastor, Role.Admin, Role.MinistryLeader)

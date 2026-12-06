@@ -7,7 +7,6 @@ import {
 } from './enums/pathway.enums.js';
 import { PathwayService } from './pathway.service.js';
 import { SpiritualProfile } from './entities/spiritual-profile.entity.js';
-import { User } from '../users/entities/user.entity.js';
 
 describe('PathwayService', () => {
   let service: PathwayService;
@@ -139,18 +138,23 @@ describe('PathwayService', () => {
   });
 
   it('calculates aggregated overview pipeline correctly', async () => {
-    const mockProfiles = [
-      { currentStage: SpiritualStage.SEEKER, communionEligible: false, baptismStatus: BaptismStatus.NOT_STARTED },
-      { currentStage: SpiritualStage.NEW_BELIEVER, communionEligible: false, baptismStatus: BaptismStatus.NOT_STARTED },
-      { currentStage: SpiritualStage.BAPTISM_CANDIDATE, communionEligible: false, baptismStatus: BaptismStatus.ENROLLED_CLASS },
-      { currentStage: SpiritualStage.BAPTIZED, communionEligible: true, baptismStatus: BaptismStatus.BAPTIZED },
-      { currentStage: SpiritualStage.MINISTRY_LEADER, communionEligible: true, baptismStatus: BaptismStatus.BAPTIZED },
-    ];
-
-    const getManyMock = vi.fn().mockResolvedValue(mockProfiles);
     profileRepo.createQueryBuilder.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      addSelect: vi.fn().mockReturnThis(),
+      setParameters: vi.fn().mockReturnThis(),
       andWhere: vi.fn().mockReturnThis(),
-      getMany: getManyMock,
+      getRawOne: vi.fn().mockResolvedValue({
+        total: '5',
+        seekerCount: '1',
+        newBelieverCount: '1',
+        baptismCandidateCount: '1',
+        baptizedCount: '1',
+        discipleCount: '0',
+        ministryLeaderCount: '1',
+        communionEligibleCount: '2',
+        inBaptismClassCount: '1',
+        readyForBaptismCount: '0',
+      }),
     });
 
     const stats = await service.adminGetOverview('all');
