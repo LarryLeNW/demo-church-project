@@ -144,6 +144,14 @@ pnpm --filter backend run build
 
 Kiểm tra thư mục `backend/dist/main.js` đã được tạo thành công.
 
+Để chạy migration cấp tài khoản quản trị, cấu hình `ADMIN_EMAIL`, `ADMIN_PASSWORD` và tên tùy chọn `ADMIN_NAME` trong `backend/.env` hoặc môi trường chạy lệnh. Sau khi bảng `users` đã được khởi tạo, chạy từ thư mục gốc dự án.
+
+```bash
+pnpm --filter backend run migration:run
+```
+
+Nếu email đã thuộc về admin đang hoạt động, migration giữ tài khoản hiện có. Nếu email thuộc về tài khoản khác, lệnh báo lỗi để quản trị viên kiểm tra.
+
 ---
 
 ### 7. Khởi chạy Backend với PM2 (Tự động chạy ngầm & Khởi động lại)

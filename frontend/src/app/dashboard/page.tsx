@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { apiFetch } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
 import type { PaginatedResponse } from "@/components/admin/pagination-bar";
 import type { TrafficReport } from "@/lib/api/traffic";
 import { ArrowRight, ArrowUpRight, BookOpen, DollarSign, UserCheck } from "lucide-react";
@@ -62,9 +63,9 @@ export default function DashboardAdminPage() {
       const currentYear = new Date().getFullYear();
       const [coursesRes, usersRes, donationsRes, analyticsRes, trafficRes] = await Promise.allSettled([
         apiFetch<PaginatedResponse<CourseItem>>("/courses?page=1&limit=5", { auth: false, signal }),
-        apiFetch<PaginatedResponse<UserItem>>("/users?page=1&limit=5", { signal }),
-        apiFetch<DonationSummary>(`/donations/admin/summary?year=${currentYear}`, { signal }),
-        apiFetch<{ activeDisciples: number }>("/analytics/overview", { signal }),
+        isAdmin ? apiFetch<PaginatedResponse<UserItem>>("/users?page=1&limit=5", { signal }) : null,
+        isAdmin ? apiFetch<DonationSummary>(`/donations/admin/summary?year=${currentYear}`, { signal }) : null,
+        isAdmin ? apiFetch<{ activeDisciples: number }>("/analytics/overview", { signal }) : null,
         isAdmin ? apiFetch<TrafficReport>("/analytics/traffic?days=7&page=1", { signal }) : Promise.resolve(null),
       ]);
 
@@ -72,10 +73,10 @@ export default function DashboardAdminPage() {
 
       setCoursesTotal(coursesRes.status === "fulfilled" ? coursesRes.value.total : null);
       setRecentCourses(coursesRes.status === "fulfilled" ? coursesRes.value.items : []);
-      setUsersTotal(usersRes.status === "fulfilled" ? usersRes.value.total : null);
-      setRecentUsers(usersRes.status === "fulfilled" ? usersRes.value.items : []);
+      setUsersTotal(usersRes.status === "fulfilled" ? usersRes.value?.total ?? null : null);
+      setRecentUsers(usersRes.status === "fulfilled" ? usersRes.value?.items ?? [] : []);
       setDonationSummary(donationsRes.status === "fulfilled" ? donationsRes.value : null);
-      setActiveDisciples(analyticsRes.status === "fulfilled" ? analyticsRes.value.activeDisciples : null);
+      setActiveDisciples(analyticsRes.status === "fulfilled" ? analyticsRes.value?.activeDisciples ?? null : null);
       setTraffic(trafficRes.status === "fulfilled" ? trafficRes.value : null);
       setLoading(false);
     };
@@ -101,6 +102,7 @@ export default function DashboardAdminPage() {
       sub: bilingual("Xem danh sách khóa học", "Browse courses"),
       icon: BookOpen,
       href: "/dashboard/courses",
+      adminOnly: false,
     },
     {
       label: bilingual("Tín hữu", "Members"),
@@ -113,6 +115,7 @@ export default function DashboardAdminPage() {
         ),
       icon: UserCheck,
       href: "/dashboard/users",
+      adminOnly: true,
     },
     {
       label: bilingual(`Dâng hiến ${year}`, `Giving ${year}`),
@@ -125,11 +128,12 @@ export default function DashboardAdminPage() {
         : bilingual("Xem báo cáo dâng hiến", "Open giving report"),
       icon: DollarSign,
       href: "/dashboard/giving",
+      adminOnly: true,
     },
-  ];
+  ].filter((card) => isAdmin || !card.adminOnly);
 
   const recentFeed = [
-    ...(donationSummary?.recentDonations?.slice(0, 2).map((donation) => ({
+    ...((isAdmin ? donationSummary : null)?.recentDonations?.slice(0, 2).map((donation) => ({
       id: `don-${donation.id}`,
       text: `${currency.format(Number(donation.amount))} · ${donation.donorName || bilingual("Tín hữu", "Member")}`,
       tag: bilingual("Dâng hiến", "Giving"),
@@ -145,7 +149,7 @@ export default function DashboardAdminPage() {
       date: course.createdAt,
       icon: BookOpen,
     })),
-    ...recentUsers.slice(0, 2).map((member) => ({
+    ...(isAdmin ? recentUsers : []).slice(0, 2).map((member) => ({
       id: `usr-${member.id}`,
       text: member.fullName,
       tag: bilingual("Tài khoản", "Account"),
@@ -174,7 +178,10 @@ export default function DashboardAdminPage() {
     <div className="space-y-5 sm:space-y-6" aria-busy={loading}>
       <section
         aria-label={bilingual("Số liệu tổng quan", "Overview metrics")}
-        className="grid divide-y divide-amber-100 rounded-2xl border border-amber-200/70 bg-white shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+        className={cn(
+          "grid divide-y divide-amber-100 rounded-2xl border border-amber-200/70 bg-white shadow-sm",
+          isAdmin && "sm:grid-cols-3 sm:divide-x sm:divide-y-0",
+        )}
       >
         {statCards.map(({ label, value, sub, icon: Icon, href }) => (
           <Link

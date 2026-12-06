@@ -181,8 +181,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       titleVi: "Người dùng & Tài chính",
       titleEn: "Users & Finance",
       items: [
-        { href: "/dashboard/users", labelVi: "Người dùng", labelEn: "Users", icon: UserCheck },
-        { href: "/dashboard/giving", labelVi: "Dâng hiến", labelEn: "Giving", icon: DollarSign },
+        { href: "/dashboard/users", labelVi: "Người dùng", labelEn: "Users", icon: UserCheck, roles: ["admin"] },
+        { href: "/dashboard/giving", labelVi: "Dâng hiến", labelEn: "Giving", icon: DollarSign, roles: ["admin"] },
       ],
     },
     {
@@ -196,10 +196,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     },
   ];
 
+  const visibleSections = navSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !item.roles || item.roles.includes(currentRole)),
+    }))
+    .filter((section) => section.items.length > 0);
+
   // Mục menu khớp route hiện tại (khớp dài nhất để /dashboard/courses/[slug] vẫn ra "Khóa học")
-  const currentNavItem = navSections
+  const currentNavItem = visibleSections
     .flatMap((sec) => sec.items)
-    .filter((item) => !item.roles || item.roles.includes(currentRole))
     .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0];
   const CurrentViewTitle = currentNavItem?.href === pathname ? "h1" : "span";
@@ -260,9 +266,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           {/* Navigation Items (Scrollable Menu) */}
           <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5 no-scrollbar">
-            {navSections.map((sec, secIdx) => {
+            {visibleSections.map((sec) => {
               return (
-                <div key={secIdx} className="space-y-1">
+                <div key={sec.titleEn} className="space-y-1">
                   <div className="px-3 pb-1">
                     <span className="text-[11px] font-serif font-bold uppercase tracking-wider text-amber-950 block">
                       {isEn ? sec.titleEn : sec.titleVi}
@@ -270,7 +276,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   </div>
 
                   <div className="space-y-0.5">
-                    {sec.items.filter((item) => !item.roles || item.roles.includes(currentRole)).map((item) => {
+                    {sec.items.map((item) => {
                       const Icon = item.icon;
                       const isActive = currentNavItem?.href === item.href;
                       const label = isEn ? item.labelEn : item.labelVi;

@@ -11,7 +11,7 @@ import { TactileInput } from "@/components/ui/tactile-input";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { ApiError } from "@/lib/api/client";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { ShieldCheck, ArrowLeft, Globe } from "lucide-react";
+import { ArrowLeft, Globe } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,29 +37,6 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      router.push("/dashboard");
-    } catch (err) {
-      if (err instanceof ApiError) {
-        popup.error(err.message);
-      } else {
-        popup.error(
-          bilingual(
-            "Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin",
-            "Login failed. Please check your credentials and try again"
-          )
-        );
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleQuickLogin = async (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setLoading(true);
-    try {
-      await login(demoEmail, demoPass);
       router.push("/dashboard");
     } catch (err) {
       if (err instanceof ApiError) {
@@ -185,26 +162,6 @@ export default function LoginPage() {
             onSuccess={() => router.push("/dashboard")}
             onError={(msg) => popup.error(msg || "")}
           />
-
-          {/* Quick Demo Login */}
-          <div className="pt-4 border-t border-[#F2B277]/30 space-y-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#6A2E00] text-center font-serif">
-              {bilingual("Tài Khoản Quản Trị Demo", "Demo Admin Account")}
-            </div>
-            <div>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleQuickLogin("admin@teacher.local", "AdminTeacher@2026")}
-                className="w-full py-2.5 px-4 text-xs font-semibold rounded-xl bg-[#FFF1E6] text-[#6A2E00] border border-[#F2B277]/50 hover:bg-[#FCE2CE] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
-              >
-                <ShieldCheck className="w-4 h-4 text-[#D96C00] shrink-0" />
-                <span className="font-bold text-[#6A2E00]">
-                  Admin (Ban Quản Trị Hệ Thống)
-                </span>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>
