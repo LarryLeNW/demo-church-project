@@ -6,6 +6,10 @@ import { getTokens, setTokens, subscribeToTokenChanges, type StoredTokens } from
 
 export type Role = "admin" | "user" | "senior_pastor" | "ministry_leader" | "member" | "parent";
 
+export function getPostSignInPath(role: Role) {
+  return role === "admin" ? "/dashboard" : "/";
+}
+
 export interface User {
   id: string;
   email: string;

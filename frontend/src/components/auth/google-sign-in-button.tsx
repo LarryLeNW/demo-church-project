@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, type User } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { ApiError } from "@/lib/api/client";
 import {
@@ -40,7 +40,7 @@ interface GoogleSignInButtonProps {
   labelEn?: string;
   compact?: boolean;
   className?: string;
-  onSuccess?: () => void;
+  onSuccess?: (user: User) => void;
   onError?: (message: string) => void;
 }
 
@@ -106,8 +106,8 @@ export function GoogleSignInButton({
         clientId,
         onToken: async (accessToken) => {
           try {
-            await loginWithGoogle({ accessToken });
-            onSuccess?.();
+            const user = await loginWithGoogle({ accessToken });
+            onSuccess?.(user);
           } catch (err) {
             if (err instanceof ApiError) {
               onError?.(err.message);

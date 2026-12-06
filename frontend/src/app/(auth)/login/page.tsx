@@ -3,9 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth-context";
+import { getPostSignInPath, useAuth, type User } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { usePopup } from "@/components/ui/popup-provider";
 import { SAM_LOGO_DATA_URL } from "@/lib/sam-logo";
 import { TactileInput } from "@/components/ui/tactile-input";
 import { TactileButton } from "@/components/ui/tactile-button";
@@ -13,42 +12,59 @@ import { ApiError } from "@/lib/api/client";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { ArrowLeft, Globe } from "lucide-react";
 
+type LoginField = "email" | "password";
+
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
   const { toggleLang, bilingual, isEn } = useLanguage();
-  const popup = usePopup();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<LoginField, string>>>({});
+  const [formError, setFormError] = useState("");
+  const [googleError, setGoogleError] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSignedIn = (user: User) => router.replace(getPostSignInPath(user.role));
+
+  const clearFieldError = (field: LoginField) => {
+    setFieldErrors((current) => current[field] ? { ...current, [field]: undefined } : current);
+    setFormError("");
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!email || !password) {
-      popup.warning(
-        bilingual(
-          "Vui lòng điền đầy đủ email và mật khẩu",
-          "Please enter both email and password"
-        )
-      );
+    if (loading) return;
+
+    setFormError("");
+    setGoogleError("");
+
+    const emailInput = e.currentTarget.querySelector<HTMLInputElement>('[name="email"]');
+    const normalizedEmail = email.trim();
+    const emailError = !normalizedEmail
+      ? bilingual("Nhập địa chỉ email.", "Enter your email address.")
+      : emailInput?.validity.typeMismatch || emailInput?.validity.patternMismatch
+        ? bilingual("Nhập email đúng định dạng, ví dụ ten@example.com.", "Enter a valid email address, such as name@example.com.")
+        : undefined;
+    const passwordError = password ? undefined : bilingual("Nhập mật khẩu.", "Enter your password.");
+
+    setFieldErrors({ email: emailError, password: passwordError });
+    if (emailError || passwordError) {
+      const firstInvalidInput = emailError
+        ? emailInput
+        : e.currentTarget.querySelector<HTMLInputElement>('[name="password"]');
+      requestAnimationFrame(() => firstInvalidInput?.focus());
       return;
     }
 
     setLoading(true);
     try {
-      await login(email, password);
-      router.push("/dashboard");
+      handleSignedIn(await login(normalizedEmail, password));
     } catch (err) {
-      if (err instanceof ApiError) {
-        popup.error(err.message);
-      } else {
-        popup.error(
-          bilingual(
-            "Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin",
-            "Login failed. Please check your credentials and try again"
-          )
-        );
-      }
+      setFormError(err instanceof ApiError ? err.message : bilingual(
+        "Đăng nhập không thành công. Vui lòng thử lại.",
+        "Unable to sign in. Please try again.",
+      ));
     } finally {
       setLoading(false);
     }
@@ -93,29 +109,39 @@ export default function LoginPage() {
       <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-md animate-scale-in delay-75">
         <div className="bg-white/95 backdrop-blur-xl py-6 px-4 sm:py-8 sm:px-10 rounded-3xl border border-[#F2B277]/50 shadow-2xl space-y-5 text-[#2B1200]">
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate aria-busy={loading} className="space-y-4">
             <TactileInput
+              id="login-email"
+              name="email"
               variant="default"
               label={bilingual("Địa chỉ Email", "Email Address")}
               type="email"
+              pattern=".+@.+\..+"
               autoComplete="email"
-              placeholder={bilingual(
-                "pastor@church.org hoặc tinhuu@gmail.com",
-                "pastor@church.org or member@gmail.com"
-              )}
+              placeholder={bilingual("ten@example.com", "name@example.com")}
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                clearFieldError("email");
+              }}
+              error={fieldErrors.email}
               required
             />
 
             <TactileInput
+              id="login-password"
+              name="password"
               variant="default"
               label={bilingual("Mật khẩu", "Password")}
               type="password"
               autoComplete="current-password"
               placeholder="••••••••"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearFieldError("password");
+              }}
+              error={fieldErrors.password}
               required
             />
 
@@ -131,6 +157,8 @@ export default function LoginPage() {
                 {bilingual("Quên mật khẩu?", "Forgot password?")}
               </a>
             </div>
+
+            {formError && <p role="alert" className="text-sm font-medium text-rose-800">{formError}</p>}
 
             <TactileButton
               type="submit"
@@ -159,9 +187,10 @@ export default function LoginPage() {
           {/* Google OAuth Sign-In */}
           <GoogleSignInButton
             disabled={loading}
-            onSuccess={() => router.push("/dashboard")}
-            onError={(msg) => popup.error(msg || "")}
+            onSuccess={handleSignedIn}
+            onError={setGoogleError}
           />
+          {googleError && <p role="alert" className="text-sm font-medium text-rose-800">{googleError}</p>}
         </div>
       </div>
     </div>

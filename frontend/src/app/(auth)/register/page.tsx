@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth-context";
+import { getPostSignInPath, useAuth, type User } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { usePopup } from "@/components/ui/popup-provider";
 import { SAM_LOGO_DATA_URL } from "@/lib/sam-logo";
@@ -23,6 +23,9 @@ export default function RegisterPage() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleError, setGoogleError] = useState("");
+
+  const handleSignedIn = (user: User) => router.replace(getPostSignInPath(user.role));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,13 +51,13 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await register({
+      const user = await register({
         fullName,
         email,
         phone: phone || undefined,
         password,
       });
-      router.push("/dashboard");
+      handleSignedIn(user);
     } catch (err) {
       if (err instanceof ApiError) {
         popup.error(err.message);
@@ -192,9 +195,10 @@ export default function RegisterPage() {
             disabled={loading}
             labelVi="Đăng ký bằng Google"
             labelEn="Sign up with Google"
-            onSuccess={() => router.push("/dashboard")}
-            onError={(msg) => popup.error(msg || "")}
+            onSuccess={handleSignedIn}
+            onError={setGoogleError}
           />
+          {googleError && <p role="alert" className="text-sm font-medium text-rose-800">{googleError}</p>}
 
           <div className="text-center pt-2 text-xs text-slate-600">
             <span>{bilingual("Đã có tài khoản? ", "Already have an account? ")}</span>

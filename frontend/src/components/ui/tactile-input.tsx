@@ -20,6 +20,8 @@ export const TactileInput: React.FC<TactileInputProps> = ({
   ...props
 }) => {
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
+  const errorId = React.useId();
+  const describedBy = [props["aria-describedby"], error ? errorId : undefined].filter(Boolean).join(" ");
   const isGlass = variant === "glass" || variant === "dark";
 
   return (
@@ -54,8 +56,14 @@ export const TactileInput: React.FC<TactileInputProps> = ({
           className,
         )}
         {...props}
+        aria-invalid={error ? true : props["aria-invalid"]}
+        aria-describedby={describedBy || undefined}
       />
-      {error && <span className="text-xs font-medium text-rose-400 mt-0.5">{error}</span>}
+      {error && (
+        <span id={errorId} className={cn("mt-0.5 text-sm font-medium", isGlass ? "text-rose-300" : "text-rose-800")}>
+          {error}
+        </span>
+      )}
     </div>
   );
 };

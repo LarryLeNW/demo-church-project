@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -9,6 +8,7 @@ import { TactileButton } from "@/components/ui/tactile-button";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { TactileInput } from "@/components/ui/tactile-input";
 import { TactileSelect, type TactileSelectOption } from "@/components/ui/tactile-select";
+import { givingFaqs, givingMessage } from "./giving-copy";
 import {
   Heart,
   ShieldCheck,
@@ -42,6 +42,7 @@ export default function GivePage() {
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const headingStyle = isEn ? undefined : { fontFamily: '"Times New Roman", var(--font-sans)' };
 
   const getImpactDescription = () => {
     if (customAmount) {
@@ -142,33 +143,6 @@ export default function GivePage() {
     },
   ];
 
-  const faqs = [
-    {
-      qVi: "Khoản dâng hiến của tôi có được khấu trừ thuế IRS 501(c)(3) tại Mỹ không?",
-      qEn: "Is my contribution fully tax-deductible under IRS 501(c)(3)?",
-      aVi: "Hoàn toàn có. Spiritual Advance Ministry (SAM) là tổ chức tôn giáo bất vụ lợi được Sở Thuế Vụ Hoa Kỳ công nhận theo điều khoản IRS 501(c)(3). Mọi khoản dâng hiến đều được lưu trữ minh bạch và tự động xuất Biên Nhận Thuế Hằng Năm (Annual Contribution Statement) vào tháng 1 mỗi năm để quý vị khai thuế Schedule A (Form 1040).",
-      aEn: "Yes. Spiritual Advance Ministry (SAM) is a registered 501(c)(3) non-profit religious organization recognized by the IRS. All donations are tax-deductible to the full extent of US law, and annual statements are issued every January for Schedule A (Form 1040) filing.",
-    },
-    {
-      qVi: "Thông tin thẻ và thanh toán của tôi được bảo mật như thế nào?",
-      qEn: "How is my payment and personal information secured?",
-      aVi: "Toàn bộ giao dịch thẻ trực tuyến được xử lý qua cổng Stripe với chuẩn bảo mật ngân hàng cao nhất PCI-DSS Level 1 và mã hóa SSL 256-bit. SAM tuyệt đối không lưu trữ số thẻ ngân hàng của quý vị trên máy chủ nội bộ.",
-      aEn: "All online card transactions are processed through Stripe with the highest PCI-DSS Level 1 banking security and 256-bit SSL encryption. SAM never stores your sensitive card numbers on internal servers.",
-    },
-    {
-      qVi: "Tôi có thể hủy hoặc thay đổi khoản dâng hiến định kỳ hằng tháng như thế nào?",
-      qEn: "How can I manage or cancel a monthly recurring donation?",
-      aVi: "Quý vị có thể quản lý hoặc hủy khoản dâng định kỳ bất cứ lúc nào thông qua Cổng Cá Nhân (Dashboard) hoặc gửi email yêu cầu trực tiếp đến ban thủ quỹ tại give@saministry.org mà không phải chịu bất kỳ khoản phí phạt nào.",
-      aEn: "You can modify or cancel your recurring giving anytime via your personal Dashboard or by emailing our treasurer at give@saministry.org with zero cancellation fees.",
-    },
-    {
-      qVi: "Tín hữu tại Việt Nam có thể dâng hiến bằng những phương thức nào?",
-      qEn: "What payment options are available for donors in Vietnam?",
-      aVi: "Tín hữu tại Việt Nam có thể chọn tab 'Mã VietQR / Ví Điện Tử' để quét mã QR chuyển khoản liên ngân hàng 24/7 trực tiếp vào tài khoản đại diện chính thức của ban mục vụ tại Việt Nam, hoàn toàn miễn phí giao dịch.",
-      aEn: "Believers in Vietnam can select the 'VietQR / Mobile Wallet' tab to scan the 24/7 interbank QR code directly into our designated ministry representative account in Vietnam without transaction fees.",
-    },
-  ];
-
   const currentAmount = customAmount ? Number(customAmount) : selectedAmount;
 
   const handleDonateSubmit = async (e: React.FormEvent) => {
@@ -213,6 +187,25 @@ export default function GivePage() {
           items={[{ label: bilingual("Dâng Hiến Trực Tuyến", "Online Ministry Giving") }]}
           className="mb-4 [&_a]:min-h-12 sm:mb-5"
         />
+
+        <header className="mx-auto mb-8 max-w-3xl pt-3 sm:mb-12 sm:pt-6">
+          <h1 style={headingStyle} className="text-balance text-center font-scripture text-3xl leading-tight font-bold text-[#6A2E00] sm:text-4xl">
+            {bilingual(givingMessage.title.vi, givingMessage.title.en)}
+          </h1>
+          <div className="mx-auto mt-5 max-w-[70ch] space-y-3 text-pretty text-base leading-relaxed text-slate-700 sm:mt-6">
+            {givingMessage.paragraphs.map(({ vi, en }) => (
+              <p key={en}>{bilingual(vi, en)}</p>
+            ))}
+          </div>
+          <figure className="mx-auto mt-6 max-w-2xl border-y border-[#F2B277]/50 px-2 py-4 text-center text-[#6A2E00] sm:px-6 sm:py-5">
+            <blockquote style={headingStyle} className="text-balance font-scripture text-lg leading-relaxed font-semibold sm:text-xl">
+              <p>{bilingual(givingMessage.scripture.vi, givingMessage.scripture.en)}</p>
+            </blockquote>
+            <figcaption className="mt-1 text-sm font-medium text-[#9C3F00]">
+              {bilingual(givingMessage.reference.vi, givingMessage.reference.en)}
+            </figcaption>
+          </figure>
+        </header>
 
         {/* ============================================================== */}
         {/* 2. MAIN 2-COLUMN GIVING SANCTUARY: Form (7 cols) + Certificate/Trust (5 cols) */}
@@ -611,39 +604,32 @@ export default function GivePage() {
         {/* ============================================================== */}
         {/* 3. FAQ ACCORDION: Unified Light Frosted Glass Plaque */}
         {/* ============================================================== */}
-        <section className="mx-auto mt-12 max-w-4xl space-y-6 text-left sm:mt-16">
-          <div className="text-center space-y-1">
-            <h2 className="font-scripture text-2xl sm:text-3xl font-bold text-[#6A2E00] [text-wrap:balance]">
-              {bilingual("Chính Sách & Câu Hỏi Thường Gặp", "Stewardship Policies & Frequently Asked Questions")}
-            </h2>
-            <p className="text-xs font-semibold text-[#9C3F00] font-serif uppercase tracking-widest">
-              {bilingual("Minh Bạch Tài Chính • Pháp Lý 501(c)(3)", "Financial Integrity & US 501(c)(3) Compliance")}
-            </p>
-          </div>
+        <section aria-labelledby="giving-faq-title" className="mx-auto mt-12 max-w-4xl scroll-mt-24 space-y-5 text-left sm:mt-16">
+          <h2 id="giving-faq-title" style={headingStyle} className="text-balance text-center font-scripture text-2xl font-bold text-[#6A2E00] sm:text-3xl">
+            {bilingual("Câu hỏi thường gặp", "Frequently asked questions")}
+          </h2>
 
-          <div className="rounded-[40px] bg-white/95 backdrop-blur-xl border border-[#F2B277]/40 p-6 sm:p-10 shadow-xl text-[#2B1200] divide-y divide-[#F2B277]/25">
-            {faqs.map((faq, index) => {
+          <div className="divide-y divide-[#F2B277]/30 rounded-2xl border border-[#F2B277]/50 bg-white px-4 sm:px-6">
+            {givingFaqs.map((faq, index) => {
               const isOpen = openFaq === index;
+              const answerId = `giving-faq-answer-${index}`;
               return (
-                <div key={index} className="py-4 first:pt-0 last:pb-0">
-                  <button
-                    onClick={() => setOpenFaq(isOpen ? null : index)}
-                    className="w-full flex items-center justify-between gap-4 text-left font-scripture font-bold text-[#6A2E00] text-base sm:text-lg hover:text-[#D96C00] transition-colors cursor-pointer"
-                  >
-                    <span>{isEn ? faq.qEn : faq.qVi}</span>
-                    <div className="w-8 h-8 rounded-full bg-[#FFF5ED] flex items-center justify-center shrink-0 border border-[#F2B277]/40 text-[#D96C00]">
-                      {isOpen ? (
-                        <ChevronUp className="w-4 h-4 text-[#D96C00]" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-slate-500" />
-                      )}
-                    </div>
-                  </button>
-                  {isOpen && (
-                    <div className="pt-3 text-xs sm:text-sm text-slate-600 font-sans leading-relaxed max-w-[70ch] [text-wrap:pretty] animate-fade-in">
-                      {isEn ? faq.aEn : faq.aVi}
-                    </div>
-                  )}
+                <div key={faq.qEn}>
+                  <h3>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={answerId}
+                      onClick={() => setOpenFaq(isOpen ? null : index)}
+                      className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-lg py-3 text-left font-sans text-base font-semibold text-[#6A2E00] transition-colors hover:text-[#9C3F00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9C3F00] sm:text-lg"
+                    >
+                      <span>{bilingual(faq.qVi, faq.qEn)}</span>
+                      <ChevronDown aria-hidden="true" className={`size-4 shrink-0 ${isOpen ? "rotate-180" : ""}`} />
+                    </button>
+                  </h3>
+                  <p id={answerId} hidden={!isOpen} className="max-w-[70ch] pb-4 text-pretty text-base leading-relaxed text-slate-700">
+                    {bilingual(faq.aVi, faq.aEn)}
+                  </p>
                 </div>
               );
             })}
