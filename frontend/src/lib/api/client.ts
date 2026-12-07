@@ -1,11 +1,22 @@
 import { getTokens, setTokens, type StoredTokens } from "./token-store";
 
+const publicApiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "/api").replace(/\/+$/, "");
+const hasAbsolutePublicApiUrl = /^https?:\/\//i.test(publicApiUrl);
+
 /** Base URL của NestJS backend, không có dấu slash ở cuối (e.g. http://localhost:4000/api). */
 export const API_URL = (
   typeof window !== "undefined"
-    ? (process.env.NEXT_PUBLIC_API_URL ?? "/api")
-    : (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api")
+    ? publicApiUrl
+    : (process.env.API_INTERNAL_URL ?? (hasAbsolutePublicApiUrl ? publicApiUrl : "http://localhost:4000/api"))
 ).replace(/\/+$/, "");
+
+function getServerPublicApiUrl() {
+  if (hasAbsolutePublicApiUrl) return publicApiUrl;
+
+  // When the browser uses /api, match the target used by the Next.js rewrite.
+  const proxyOrigin = process.env.API_PROXY_ORIGIN?.replace(/\/+$/, "");
+  return proxyOrigin && publicApiUrl === "/api" ? `${proxyOrigin}/api` : API_URL;
+}
 
 const LOCAL_UPLOAD_URL = /https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//gi;
 
@@ -71,7 +82,8 @@ async function request<T>(
 
   // Tự động bỏ qua tiền tố /api/ nếu caller truyền thừa
   const cleanPath = path.startsWith("/api/") ? path.slice(4) : path.startsWith("/") ? path : `/${path}`;
-  const requestUrl = `${API_URL}${cleanPath}`;
+  const baseUrl = !auth && typeof window === "undefined" ? getServerPublicApiUrl() : API_URL;
+  const requestUrl = `${baseUrl}${cleanPath}`;
 
   let response: Response;
   try {
