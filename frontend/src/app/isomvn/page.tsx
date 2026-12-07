@@ -51,7 +51,7 @@ export default function IsomVietnamPage() {
                 )}
               </p>
 
-              <div className="mt-7 space-y-3">
+              <div className="mt-7">
                 <a
                   href={ISOMVN_FACEBOOK_URL}
                   target="_blank"
@@ -62,9 +62,6 @@ export default function IsomVietnamPage() {
                   <span>{bilingual("Facebook ISOM Vietnam", "ISOM Vietnam on Facebook")}</span>
                   <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
                 </a>
-                <p className="text-sm leading-relaxed text-[#F0EBE6]">
-                  {bilingual("Website isomvn.com (đang xây dựng)", "isomvn.com website (coming soon)")}
-                </p>
               </div>
             </div>
 
