@@ -24,9 +24,8 @@ describe('CoursesService', () => {
     remove: ReturnType<typeof vi.fn>;
   };
   let progressRepo: {
-    create: ReturnType<typeof vi.fn>;
-    save: ReturnType<typeof vi.fn>;
-    findOne: ReturnType<typeof vi.fn>;
+    upsert: ReturnType<typeof vi.fn>;
+    findOneByOrFail: ReturnType<typeof vi.fn>;
     find: ReturnType<typeof vi.fn>;
   };
 
@@ -47,9 +46,8 @@ describe('CoursesService', () => {
     };
 
     progressRepo = {
-      create: vi.fn((dto) => dto),
-      save: vi.fn((p) => Promise.resolve({ id: 'progress-uuid-1', ...p })),
-      findOne: vi.fn(),
+      upsert: vi.fn(),
+      findOneByOrFail: vi.fn(),
       find: vi.fn(),
     };
 
@@ -72,6 +70,26 @@ describe('CoursesService', () => {
     });
   });
 
+  it('filters the public course list before paginating and lets admins fetch all courses', async () => {
+    const builder = {
+      leftJoinAndSelect: vi.fn().mockReturnThis(),
+      orderBy: vi.fn().mockReturnThis(),
+      addOrderBy: vi.fn().mockReturnThis(),
+      andWhere: vi.fn().mockReturnThis(),
+      skip: vi.fn().mockReturnThis(),
+      take: vi.fn().mockReturnThis(),
+      getManyAndCount: vi.fn().mockResolvedValue([[], 0]),
+    };
+    courseRepo.createQueryBuilder.mockReturnValue(builder);
+
+    await service.findAll({ page: 1, limit: 12 });
+    expect(builder.andWhere).toHaveBeenCalledWith('course.isPublished = :published', { published: true });
+
+    builder.andWhere.mockClear();
+    await service.findAll({ page: 1, limit: 12 }, { publishedOnly: false });
+    expect(builder.andWhere).not.toHaveBeenCalled();
+  });
+
   describe('findBySlug', () => {
     it('returns course when slug matches', async () => {
       const mockCourse = {
@@ -84,6 +102,14 @@ describe('CoursesService', () => {
 
       const result = await service.findBySlug('nen-tang-doi-song-co-doc');
       expect(result).toEqual(mockCourse);
+      expect(courseRepo.findOne).toHaveBeenLastCalledWith(expect.objectContaining({
+        where: { slug: 'nen-tang-doi-song-co-doc', isPublished: true },
+      }));
+
+      await service.findBySlug('nen-tang-doi-song-co-doc', { publishedOnly: false });
+      expect(courseRepo.findOne).toHaveBeenLastCalledWith(expect.objectContaining({
+        where: { slug: 'nen-tang-doi-song-co-doc' },
+      }));
     });
 
     it('throws NotFoundException when slug does not exist', async () => {
@@ -117,7 +143,7 @@ describe('CoursesService', () => {
   describe('saveLessonProgress', () => {
     it('creates or updates progress with completion and notes', async () => {
       lessonRepo.findOne.mockResolvedValue({ id: 'lesson-1', title: 'Bài 1' });
-      progressRepo.findOne.mockResolvedValue(null);
+      progressRepo.findOneByOrFail.mockResolvedValue({ id: 'progress-uuid-1' });
 
       const result = await service.saveLessonProgress('user-1', 'lesson-1', {
         isCompleted: true,
@@ -125,15 +151,37 @@ describe('CoursesService', () => {
       });
 
       expect(result.id).toBe('progress-uuid-1');
-      expect(progressRepo.create).toHaveBeenCalledWith(
+      expect(progressRepo.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
           userId: 'user-1',
           lessonId: 'lesson-1',
           isCompleted: true,
           notes: 'Cầu nguyện mỗi sáng',
         }),
+        ['userId', 'lessonId'],
       );
-      expect(progressRepo.save).toHaveBeenCalled();
+      expect(progressRepo.findOneByOrFail).toHaveBeenCalledWith({ userId: 'user-1', lessonId: 'lesson-1' });
+    });
+
+    it('leaves existing notes untouched when only completion is toggled', async () => {
+      lessonRepo.findOne.mockResolvedValue({ id: 'lesson-1' });
+
+      await service.saveLessonProgress('user-1', 'lesson-1', { isCompleted: false });
+
+      expect(progressRepo.upsert).toHaveBeenCalledWith(
+        { userId: 'user-1', lessonId: 'lesson-1', isCompleted: false, completedAt: null },
+        ['userId', 'lessonId'],
+      );
+    });
+  });
+
+  it('returns only the current user’s completed lessons from published courses', async () => {
+    progressRepo.find.mockResolvedValue([{ lessonId: 'lesson-1' }]);
+
+    await expect(service.getCompletedLessons('user-1')).resolves.toEqual({ completedLessonIds: ['lesson-1'] });
+    expect(progressRepo.find).toHaveBeenCalledWith({
+      select: { lessonId: true },
+      where: { userId: 'user-1', isCompleted: true, lesson: { course: { isPublished: true } } },
     });
   });
 

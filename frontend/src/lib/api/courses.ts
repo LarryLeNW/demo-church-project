@@ -47,6 +47,11 @@ export interface CourseListItem extends Course {
   totalDuration: number;
 }
 
+export function courseHref(slug: string, lessonId?: string) {
+  const path = `/courses/${encodeURIComponent(slug)}`;
+  return lessonId ? `${path}?${new URLSearchParams({ lesson: lessonId })}` : path;
+}
+
 export const COURSE_CATEGORY_LABELS: Record<CourseCategory, { vi: string; en: string }> = {
   discipleship: { vi: "Môn Đồ Hóa", en: "Discipleship" },
   theology: { vi: "Thần Học", en: "Theology" },

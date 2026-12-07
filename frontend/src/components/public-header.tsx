@@ -33,6 +33,7 @@ export function PublicHeader() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+  const activeHref = pathname.startsWith("/courses/") ? "/courses" : pathname;
 
   // Desktop Nav sliding underline (đường kẻ active trượt mượt mà khi chuyển page)
   const navContainerRef = useRef<HTMLElement>(null);
@@ -43,7 +44,7 @@ export function PublicHeader() {
     ready: boolean;
     sliding: boolean;
   }>(() => {
-    if (globalNavIndicator && globalNavIndicator.pathname !== pathname) {
+    if (globalNavIndicator && globalNavIndicator.pathname !== activeHref) {
       return {
         left: globalNavIndicator.left,
         width: globalNavIndicator.width,
@@ -56,7 +57,7 @@ export function PublicHeader() {
 
   useEffect(() => {
     const updateNavIndicator = () => {
-      const targetEl = navLinkRefs.current[pathname];
+      const targetEl = navLinkRefs.current[activeHref];
       const containerEl = navContainerRef.current;
       if (!targetEl || !containerEl) {
         setNavIndicator((prev) => ({ ...prev, ready: false }));
@@ -68,7 +69,7 @@ export function PublicHeader() {
       const newLeft = elRect.left - containerRect.left;
       const newWidth = elRect.width;
 
-      const isNavigating = globalNavIndicator && globalNavIndicator.pathname !== pathname;
+      const isNavigating = globalNavIndicator && globalNavIndicator.pathname !== activeHref;
 
       if (isNavigating) {
         // Đã vẽ ở vị trí trang cũ -> frame tiếp theo trượt mượt sang trang mới
@@ -79,7 +80,7 @@ export function PublicHeader() {
             ready: true,
             sliding: true,
           });
-          globalNavIndicator = { left: newLeft, width: newWidth, pathname };
+          globalNavIndicator = { left: newLeft, width: newWidth, pathname: activeHref };
         }, 20);
         return () => clearTimeout(timer);
       } else {
@@ -90,7 +91,7 @@ export function PublicHeader() {
           ready: true,
           sliding: false,
         });
-        globalNavIndicator = { left: newLeft, width: newWidth, pathname };
+        globalNavIndicator = { left: newLeft, width: newWidth, pathname: activeHref };
       }
     };
 
@@ -98,7 +99,7 @@ export function PublicHeader() {
 
     window.addEventListener("resize", updateNavIndicator);
     return () => window.removeEventListener("resize", updateNavIndicator);
-  }, [pathname, isEn]);
+  }, [activeHref, isEn]);
 
   useEffect(() => {
     setMounted(true);
@@ -172,7 +173,7 @@ export function PublicHeader() {
           className="hidden lg:flex items-center gap-3.5 xl:gap-7 shrink min-w-0 relative py-1"
         >
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive = activeHref === item.href;
             return (
               <Link
                 key={item.href}
@@ -333,7 +334,7 @@ export function PublicHeader() {
                   <div className="divide-y divide-[#F2B277]/20 pt-1">
                     {navItems.map((item) => {
                       const Icon = item.icon;
-                      const isActive = pathname === item.href;
+                      const isActive = activeHref === item.href;
                       return (
                         <Link
                           key={item.href}

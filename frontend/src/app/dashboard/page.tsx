@@ -42,6 +42,7 @@ export default function DashboardAdminPage() {
   const { isEn, bilingual } = useLanguage();
   const userId = user?.id;
   const isAdmin = user?.role === "admin";
+  const coursesHref = isAdmin ? "/dashboard/courses" : "/courses";
 
   const [loading, setLoading] = useState(true);
   const [coursesTotal, setCoursesTotal] = useState<number | null>(null);
@@ -62,7 +63,7 @@ export default function DashboardAdminPage() {
     const loadDashboardData = async () => {
       const currentYear = new Date().getFullYear();
       const [coursesRes, usersRes, donationsRes, analyticsRes, trafficRes] = await Promise.allSettled([
-        apiFetch<PaginatedResponse<CourseItem>>("/courses?page=1&limit=5", { auth: false, signal }),
+        apiFetch<PaginatedResponse<CourseItem>>(`${isAdmin ? "/courses/admin/list" : "/courses"}?page=1&limit=5`, { auth: isAdmin, signal }),
         isAdmin ? apiFetch<PaginatedResponse<UserItem>>("/users?page=1&limit=5", { signal }) : null,
         isAdmin ? apiFetch<DonationSummary>(`/donations/admin/summary?year=${currentYear}`, { signal }) : null,
         isAdmin ? apiFetch<{ activeDisciples: number }>("/analytics/overview", { signal }) : null,
@@ -101,7 +102,7 @@ export default function DashboardAdminPage() {
       value: coursesTotal === null ? "—" : counts.format(coursesTotal),
       sub: bilingual("Xem danh sách khóa học", "Browse courses"),
       icon: BookOpen,
-      href: "/dashboard/courses",
+      href: coursesHref,
       adminOnly: false,
     },
     {
@@ -145,7 +146,7 @@ export default function DashboardAdminPage() {
       id: `crs-${course.id}`,
       text: course.title,
       tag: bilingual("Khóa học", "Course"),
-      href: "/dashboard/courses",
+      href: coursesHref,
       date: course.createdAt,
       icon: BookOpen,
     })),

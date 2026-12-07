@@ -51,10 +51,26 @@ export class CoursesController {
 
   @Public()
   @Get()
-  @ApiOperation({ summary: 'Xem danh sách khóa học và bài giảng (lọc chuyên mục, ngôn ngữ)' })
+  @ApiOperation({ summary: 'Xem danh sách khóa học đã xuất bản (lọc chuyên mục, ngôn ngữ)' })
   @ApiResponse({ status: 200, description: 'Danh sách khóa học' })
   findAll(@Query() query: CourseQueryDto) {
-    return this.coursesService.findAll(query);
+    return this.coursesService.findAll(query, { publishedOnly: true });
+  }
+
+  @Roles(Role.Admin)
+  @Get('admin/list')
+  @ApiOperation({ summary: 'Danh sách khóa học, gồm cả bản nháp (Admin)' })
+  @ApiResponse({ status: 200, description: 'Danh sách khóa học quản trị' })
+  findAllForAdmin(@Query() query: CourseQueryDto) {
+    return this.coursesService.findAll(query, { publishedOnly: false });
+  }
+
+  @Roles(Role.Admin)
+  @Get('admin/by-slug/:slug')
+  @ApiOperation({ summary: 'Xem chi tiết khóa học theo slug, gồm cả bản nháp (Admin)' })
+  @ApiResponse({ status: 200, description: 'Chi tiết khóa học quản trị' })
+  findForAdmin(@Param('slug') slug: string) {
+    return this.coursesService.findBySlug(slug, { publishedOnly: false });
   }
 
   @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
@@ -97,7 +113,7 @@ export class CoursesController {
 
   @Public()
   @Get(':slug')
-  @ApiOperation({ summary: 'Xem chi tiết khóa học và danh sách bài học theo slug' })
+  @ApiOperation({ summary: 'Xem chi tiết khóa học đã xuất bản và danh sách bài học theo slug' })
   @ApiResponse({ status: 200, description: 'Chi tiết khóa học' })
   findBySlug(@Param('slug') slug: string) {
     return this.coursesService.findBySlug(slug);
@@ -153,6 +169,13 @@ export class CoursesController {
   @ApiResponse({ status: 200, description: 'Đã xóa bài học' })
   deleteLesson(@Param('lessonId') lessonId: string) {
     return this.coursesService.deleteLesson(lessonId);
+  }
+
+  @Get('progress/completed')
+  @ApiOperation({ summary: 'Lấy danh sách bài học đã hoàn thành của người dùng hiện tại' })
+  @ApiResponse({ status: 200, description: 'ID các bài học đã hoàn thành thuộc khóa học đã xuất bản' })
+  getCompletedLessons(@CurrentUser('id') userId: string) {
+    return this.coursesService.getCompletedLessons(userId);
   }
 
   @Get(':id/my-progress')

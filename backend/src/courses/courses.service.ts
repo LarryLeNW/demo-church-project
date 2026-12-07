@@ -54,7 +54,7 @@ export class CoursesService {
       .leftJoinAndSelect('course.lessons', 'lesson')
       .orderBy('course.orderIndex', 'ASC')
       .addOrderBy('course.createdAt', 'DESC')
-      .addOrderBy('lesson.orderIndex', 'ASC');
+      .addOrderBy('course.id', 'ASC');
 
     if (query.category) {
       qb.andWhere('course.category = :category', { category: query.category });
@@ -74,14 +74,17 @@ export class CoursesService {
     return qb;
   }
 
-  async findAll(query: CourseQueryDto) {
-    const paginated = await paginateQueryBuilder(this.buildFilterQuery(query), query, 20);
+  async findAll(query: CourseQueryDto, { publishedOnly = true } = {}) {
+    const qb = this.buildFilterQuery(query);
+    if (publishedOnly) qb.andWhere('course.isPublished = :published', { published: true });
+    const paginated = await paginateQueryBuilder(qb, query, 20);
 
     const enrichedItems = paginated.items.map((course) => {
-      const lessons = course.lessons || [];
+      const lessons = [...(course.lessons ?? [])].sort((a, b) => a.orderIndex - b.orderIndex);
       const totalDuration = lessons.reduce((sum, l) => sum + (l.duration || 0), 0);
       return {
         ...course,
+        lessons,
         lessonsCount: lessons.length,
         totalDuration,
       };
@@ -93,9 +96,9 @@ export class CoursesService {
     };
   }
 
-  async findBySlug(slug: string): Promise<Course> {
+  async findBySlug(slug: string, { publishedOnly = true } = {}): Promise<Course> {
     const course = await this.courseRepo.findOne({
-      where: { slug },
+      where: publishedOnly ? { slug, isPublished: true } : { slug },
       relations: { lessons: true },
       order: {
         lessons: {
@@ -221,30 +224,23 @@ export class CoursesService {
       throw new NotFoundException(`Không tìm thấy bài học với ID '${lessonId}'`);
     }
 
-    let progress = await this.progressRepo.findOne({
-      where: { userId, lessonId },
-    });
-
-    if (!progress) {
-      progress = this.progressRepo.create({
-        userId,
-        lessonId,
-        isCompleted: dto.isCompleted ?? false,
-        notes: dto.notes ?? null,
-        completedAt: dto.isCompleted ? new Date() : null,
-      });
-    } else {
-      if (dto.isCompleted !== undefined) {
-        progress.isCompleted = dto.isCompleted;
-        progress.completedAt = dto.isCompleted ? new Date() : null;
-      }
-
-      if (dto.notes !== undefined) {
-        progress.notes = dto.notes;
-      }
+    const fields: Partial<LessonProgress> = { userId, lessonId };
+    if (typeof dto.isCompleted === 'boolean') {
+      fields.isCompleted = dto.isCompleted;
+      fields.completedAt = dto.isCompleted ? new Date() : null;
     }
+    if (dto.notes !== undefined) fields.notes = dto.notes;
 
-    return this.progressRepo.save(progress);
+    await this.progressRepo.upsert(fields, ['userId', 'lessonId']);
+    return this.progressRepo.findOneByOrFail({ userId, lessonId });
+  }
+
+  async getCompletedLessons(userId: string) {
+    const rows = await this.progressRepo.find({
+      select: { lessonId: true },
+      where: { userId, isCompleted: true, lesson: { course: { isPublished: true } } },
+    });
+    return { completedLessonIds: rows.map(({ lessonId }) => lessonId) };
   }
 
   async getUserCourseProgress(userId: string, courseId: string) {
@@ -308,7 +304,8 @@ export class CoursesService {
     const lessonRows: Array<Record<string, unknown>> = [];
 
     for (const course of courses) {
-      for (const lesson of course.lessons || []) {
+      const lessons = [...(course.lessons ?? [])].sort((a, b) => a.orderIndex - b.orderIndex);
+      for (const lesson of lessons) {
         lessonRows.push({
           courseTitle: course.title,
           lessonOrder: lesson.orderIndex,

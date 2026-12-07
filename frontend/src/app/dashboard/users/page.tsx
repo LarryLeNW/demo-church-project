@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   Shield,
   Lock,
@@ -13,6 +13,8 @@ import { useAuth, type User } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
+import { useRefreshableRequest } from "@/lib/api/use-refreshable-request";
+import { useDebouncedSearch } from "@/lib/use-debounced-search";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { TactileSelect } from "@/components/ui/tactile-select";
@@ -31,7 +33,7 @@ export default function AdminUsersPage() {
   const [limit, setLimit] = useState(20);
   const [totalPages, setTotalPages] = useState(1);
 
-  const [search, setSearch] = useState("");
+  const { input: searchInput, query: search, update: updateSearch } = useDebouncedSearch(() => setPage(1));
   const [roleFilter, setRoleFilter] = useState("");
   const [campusFilter, setCampusFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("");
@@ -46,7 +48,7 @@ export default function AdminUsersPage() {
         params.set("page", String(page));
         params.set("limit", String(limit));
       }
-      if (search.trim()) params.set("search", search.trim());
+      if (search) params.set("search", search);
       if (roleFilter) params.set("role", roleFilter);
       if (campusFilter && campusFilter !== "all") params.set("campusId", campusFilter);
       if (statusFilter) params.set("isActive", statusFilter);
@@ -55,28 +57,28 @@ export default function AdminUsersPage() {
     [page, limit, search, roleFilter, campusFilter, statusFilter],
   );
 
-  const fetchUsers = useCallback(async () => {
+  const fetchUsers = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
     try {
       const qs = buildQueryString(true);
-      const res = await apiFetch<PaginatedResponse<User>>(`/users?${qs}`);
+      const res = await apiFetch<PaginatedResponse<User>>(`/users?${qs}`, { signal });
+      if (signal.aborted) return;
       setUsers(res.items);
       setTotal(res.total);
       setTotalPages(res.totalPages);
     } catch (err) {
+      if (signal.aborted) return;
       popup.error(
         err instanceof ApiError
           ? err.message
           : bilingual("Không thể tải danh sách người dùng.", "Unable to load users."),
       );
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [buildQueryString, bilingual, popup]);
 
-  useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+  const refreshUsers = useRefreshableRequest(fetchUsers);
 
   const handleToggleRole = async (target: User) => {
     const nextRole = target.role === "admin" ? "user" : "admin";
@@ -147,7 +149,7 @@ export default function AdminUsersPage() {
           importTitleEn="Import Member Accounts From Excel"
           onImportSuccess={() => {
             setPage(1);
-            fetchUsers();
+            refreshUsers();
           }}
         />
       </div>
@@ -157,14 +159,11 @@ export default function AdminUsersPage() {
         search={{
           label: bilingual("Tìm kiếm tín hữu", "Search member"),
           placeholder: bilingual("Tên, email hoặc SĐT...", "Name, email or phone..."),
-          value: search,
-          onChange: (value) => {
-            setSearch(value);
-            setPage(1);
-          },
+          value: searchInput,
+          onChange: updateSearch,
         }}
         loading={loading}
-        onRefresh={fetchUsers}
+        onRefresh={refreshUsers}
       >
         <TactileSelect
           selectSize="compact"

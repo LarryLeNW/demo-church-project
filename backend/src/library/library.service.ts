@@ -25,7 +25,8 @@ export class LibraryService {
     const qb = this.resourceRepo
       .createQueryBuilder('resource')
       .orderBy('resource.orderIndex', 'ASC')
-      .addOrderBy('resource.createdAt', 'DESC');
+      .addOrderBy('resource.createdAt', 'DESC')
+      .addOrderBy('resource.id', 'ASC');
 
     if (options.publishedOnly) {
       qb.andWhere('resource.isPublished = :published', { published: true });

@@ -74,7 +74,7 @@ export default function AdminCourseDetailPage() {
   const fetchCourse = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiFetch<Course>(`/courses/${encodeURIComponent(slug)}`);
+      const res = await apiFetch<Course>(`/courses/admin/by-slug/${encodeURIComponent(slug)}`);
       setCourse(res);
     } catch (err) {
       setCourse(null);

@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
+import { useDebouncedSearch } from "@/lib/use-debounced-search";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { TactileInput } from "@/components/ui/tactile-input";
@@ -132,7 +133,7 @@ export default function EventsPage() {
   // Filters
   const [selectedCampus, setSelectedCampus] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const { input: searchInput, query: searchQuery, update: updateSearch } = useDebouncedSearch();
 
   // Modals
   const [registeringEvent, setRegisteringEvent] = useState<ChurchEventItem | null>(null);
@@ -178,8 +179,8 @@ export default function EventsPage() {
       if (selectedCategory && selectedCategory !== "all") {
         params.append("category", selectedCategory);
       }
-      if (searchQuery && searchQuery.trim()) {
-        params.append("search", searchQuery.trim());
+      if (searchQuery) {
+        params.append("search", searchQuery);
       }
       const q = `/events${params.toString() ? `?${params.toString()}` : ""}`;
       const data = await apiFetch<ChurchEventItem[]>(q, { auth: false });
@@ -499,8 +500,8 @@ export default function EventsPage() {
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              value={searchInput}
+              onChange={(e) => updateSearch(e.target.value)}
               placeholder={bilingual("Tìm sự kiện...", "Search events...")}
               className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none"
             />

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   DollarSign,
   Plus,
@@ -12,6 +12,8 @@ import {
 import { useLanguage } from "@/lib/i18n/language-context";
 import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
+import { useRefreshableRequest } from "@/lib/api/use-refreshable-request";
+import { useDebouncedSearch } from "@/lib/use-debounced-search";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { TactileInput } from "@/components/ui/tactile-input";
@@ -59,8 +61,8 @@ export default function AdminGivingPage() {
   const [year, setYear] = useState(currentYear);
   const [fundType, setFundType] = useState("");
   const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const { input: searchInput, query: search, update: updateSearch } = useDebouncedSearch(() => setPage(1));
   const [limit, setLimit] = useState(20);
 
   const [summary, setSummary] = useState<AdminSummary | null>(null);
@@ -90,39 +92,40 @@ export default function AdminGivingPage() {
       params.set("year", String(year));
       if (fundType) params.set("fundType", fundType);
       if (status) params.set("status", status);
-      if (search.trim()) params.set("search", search.trim());
+      if (search) params.set("search", search);
       return params.toString();
     },
     [page, limit, year, fundType, status, search],
   );
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
     try {
       const [summaryRes, listRes] = await Promise.all([
-        apiFetch<AdminSummary>(`/donations/admin/summary?year=${year}`),
+        apiFetch<AdminSummary>(`/donations/admin/summary?year=${year}`, { signal }),
         apiFetch<PaginatedResponse<DonationRecord>>(
           `/donations/admin/list?${buildListQuery(true)}`,
+          { signal },
         ),
       ]);
+      if (signal.aborted) return;
       setSummary(summaryRes);
       setDonations(listRes.items);
       setTotal(listRes.total);
       setTotalPages(listRes.totalPages);
     } catch (err) {
+      if (signal.aborted) return;
       popup.error(
         err instanceof ApiError
           ? err.message
           : bilingual("Không thể tải dữ liệu sổ quỹ dâng hiến.", "Unable to load giving ledger."),
       );
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [year, buildListQuery, bilingual, popup]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const refreshData = useRefreshableRequest(fetchData);
 
   const handleRecordManual = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,7 +162,7 @@ export default function AdminGivingPage() {
         ),
       );
       setPage(1);
-      await fetchData();
+      refreshData();
     } catch (err) {
       popup.error(
         err instanceof ApiError
@@ -197,7 +200,7 @@ export default function AdminGivingPage() {
             importTitleEn="Import Cash / Check Ledger From Excel"
             onImportSuccess={() => {
               setPage(1);
-              fetchData();
+              refreshData();
             }}
           />
         </div>
@@ -267,14 +270,11 @@ export default function AdminGivingPage() {
         search={{
           label: bilingual("Tìm kiếm giao dịch", "Search transactions"),
           placeholder: bilingual("Tên người dâng, email, mã TAX...", "Donor name, email, receipt #..."),
-          value: search,
-          onChange: (value) => {
-            setSearch(value);
-            setPage(1);
-          },
+          value: searchInput,
+          onChange: updateSearch,
         }}
         loading={loading}
-        onRefresh={fetchData}
+        onRefresh={refreshData}
         refreshLabel={bilingual("Làm mới", "Refresh")}
       >
         <TactileSelect

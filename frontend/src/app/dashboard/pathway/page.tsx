@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
+import { useDebouncedSearch } from "@/lib/use-debounced-search";
 import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { TactileInput } from "@/components/ui/tactile-input";
@@ -146,7 +147,7 @@ export default function PathwayPage() {
   const [candidates, setCandidates] = useState<CandidateSummary[]>([]);
   const [selectedCampus, setSelectedCampus] = useState("all");
   const [filterStage, setFilterStage] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const { input: searchInput, query: searchQuery, update: updateSearch } = useDebouncedSearch();
 
   // Verification Modal State
   const [verifyingCandidate, setVerifyingCandidate] = useState<CandidateSummary | null>(null);
@@ -237,8 +238,8 @@ export default function PathwayPage() {
       if (filterStage && filterStage !== "all") {
         candParams.append("stage", filterStage);
       }
-      if (searchQuery && searchQuery.trim()) {
-        candParams.append("search", searchQuery.trim());
+      if (searchQuery) {
+        candParams.append("search", searchQuery);
       }
 
       const overviewParams = new URLSearchParams();
@@ -907,8 +908,8 @@ export default function PathwayPage() {
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  value={searchInput}
+                  onChange={(e) => updateSearch(e.target.value)}
                   placeholder={bilingual("Tìm theo tên hoặc email...", "Search by name or email...")}
                   className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-indigo-950"
                 />

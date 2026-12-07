@@ -81,7 +81,7 @@ export function CourseEditor({ slug }: { slug?: string }) {
   useEffect(() => {
     if (!slug) return;
     const controller = new AbortController();
-    apiFetch<Course>("/courses/" + encodeURIComponent(slug), { signal: controller.signal })
+    apiFetch<Course>(`/courses/admin/by-slug/${encodeURIComponent(slug)}`, { signal: controller.signal })
       .then((record) => {
         if (controller.signal.aborted) return;
         setCourse(record);

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -14,6 +14,8 @@ import {
 import { useLanguage } from "@/lib/i18n/language-context";
 import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
+import { useRefreshableRequest } from "@/lib/api/use-refreshable-request";
+import { useDebouncedSearch } from "@/lib/use-debounced-search";
 import {
   COURSE_CATEGORY_LABELS,
   COURSE_LANGUAGE_LABELS,
@@ -41,7 +43,7 @@ export default function AdminCoursesPage() {
   const [limit, setLimit] = useState(20);
   const [totalPages, setTotalPages] = useState(1);
 
-  const [search, setSearch] = useState("");
+  const { input: searchInput, query: search, update: updateSearch } = useDebouncedSearch(() => setPage(1));
   const [categoryFilter, setCategoryFilter] = useState("");
   const [languageFilter, setLanguageFilter] = useState("");
 
@@ -68,7 +70,7 @@ export default function AdminCoursesPage() {
         params.set("page", String(page));
         params.set("limit", String(limit));
       }
-      if (search.trim()) params.set("search", search.trim());
+      if (search) params.set("search", search);
       if (categoryFilter) params.set("category", categoryFilter);
       if (languageFilter) params.set("language", languageFilter);
       return params.toString();
@@ -76,27 +78,27 @@ export default function AdminCoursesPage() {
     [page, limit, search, categoryFilter, languageFilter],
   );
 
-  const fetchCourses = useCallback(async () => {
+  const fetchCourses = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
     try {
-      const res = await apiFetch<PaginatedResponse<CourseListItem>>(`/courses?${buildQueryString(true)}`);
+      const res = await apiFetch<PaginatedResponse<CourseListItem>>(`/courses/admin/list?${buildQueryString(true)}`, { signal });
+      if (signal.aborted) return;
       setCourses(res.items);
       setTotal(res.total);
       setTotalPages(res.totalPages);
     } catch (err) {
+      if (signal.aborted) return;
       popup.error(
         err instanceof ApiError
           ? err.message
           : bilingual("Không thể tải danh sách khóa học.", "Unable to load courses."),
       );
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [buildQueryString, bilingual, popup]);
 
-  useEffect(() => {
-    fetchCourses();
-  }, [fetchCourses]);
+  const refreshCourses = useRefreshableRequest(fetchCourses);
 
   const handleTogglePublish = async (course: CourseListItem) => {
     setUpdatingId(course.id);
@@ -141,7 +143,7 @@ export default function AdminCoursesPage() {
     try {
       await apiFetch(`/courses/${course.id}`, { method: "DELETE" });
       popup.success(bilingual(`Đã xóa khóa học "${course.title}".`, `Deleted "${course.title}".`));
-      fetchCourses();
+      refreshCourses();
     } catch (err) {
       popup.error(
         err instanceof ApiError
@@ -170,7 +172,7 @@ export default function AdminCoursesPage() {
             importTitleEn="Import Courses From Excel"
             onImportSuccess={() => {
               setPage(1);
-              fetchCourses();
+              refreshCourses();
             }}
           />
           <AdminActionLink variant="primary" href="/dashboard/courses/manage/create">
@@ -185,14 +187,11 @@ export default function AdminCoursesPage() {
         search={{
           label: bilingual("Tìm kiếm khóa học", "Search courses"),
           placeholder: bilingual("Tiêu đề, giảng viên hoặc mô tả...", "Title, instructor or description..."),
-          value: search,
-          onChange: (value) => {
-            setSearch(value);
-            setPage(1);
-          },
+          value: searchInput,
+          onChange: updateSearch,
         }}
         loading={loading}
-        onRefresh={fetchCourses}
+        onRefresh={refreshCourses}
       >
         <TactileSelect
           selectSize="compact"

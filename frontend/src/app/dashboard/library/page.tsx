@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   BookOpen,
   Video,
@@ -13,6 +13,8 @@ import {
 import { useLanguage } from "@/lib/i18n/language-context";
 import { usePopup } from "@/components/ui/popup-provider";
 import { apiFetch, ApiError } from "@/lib/api/client";
+import { useRefreshableRequest } from "@/lib/api/use-refreshable-request";
+import { useDebouncedSearch } from "@/lib/use-debounced-search";
 import {
   LIBRARY_CATEGORY_LABELS,
   LIBRARY_TYPE_LABELS,
@@ -38,7 +40,7 @@ export default function AdminLibraryPage() {
   const [limit, setLimit] = useState(20);
   const [totalPages, setTotalPages] = useState(1);
 
-  const [search, setSearch] = useState("");
+  const { input: searchInput, query: search, update: updateSearch } = useDebouncedSearch(() => setPage(1));
   const [typeFilter, setTypeFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -60,32 +62,32 @@ export default function AdminLibraryPage() {
     label: label(LIBRARY_TYPE_LABELS[value]),
   }));
 
-  const fetchResources = useCallback(async () => {
+  const fetchResources = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(page), limit: String(limit) });
-      if (search.trim()) params.set("search", search.trim());
+      if (search) params.set("search", search);
       if (typeFilter) params.set("type", typeFilter);
       if (categoryFilter) params.set("category", categoryFilter);
       if (statusFilter) params.set("isPublished", statusFilter);
-      const res = await apiFetch<PaginatedResponse<LibraryResource>>(`/library/admin/list?${params}`);
+      const res = await apiFetch<PaginatedResponse<LibraryResource>>(`/library/admin/list?${params}`, { signal });
+      if (signal.aborted) return;
       setResources(res.items);
       setTotal(res.total);
       setTotalPages(res.totalPages);
     } catch (err) {
+      if (signal.aborted) return;
       popup.error(
         err instanceof ApiError
           ? err.message
           : bilingual("Không thể tải thư viện.", "Unable to load library."),
       );
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [page, limit, search, typeFilter, categoryFilter, statusFilter, bilingual, popup]);
 
-  useEffect(() => {
-    fetchResources();
-  }, [fetchResources]);
+  const refreshResources = useRefreshableRequest(fetchResources);
 
   const handleTogglePublish = async (r: LibraryResource) => {
     setUpdatingId(r.id);
@@ -128,7 +130,7 @@ export default function AdminLibraryPage() {
     try {
       await apiFetch(`/library/${r.id}`, { method: "DELETE" });
       popup.success(bilingual(`Đã xóa "${r.titleVi}".`, `Deleted "${titleOf(r)}".`));
-      fetchResources();
+      refreshResources();
     } catch (err) {
       popup.error(
         err instanceof ApiError
@@ -158,14 +160,11 @@ export default function AdminLibraryPage() {
         search={{
           label: bilingual("Tìm kiếm", "Search"),
           placeholder: bilingual("Tiêu đề, tác giả hoặc mô tả...", "Title, author or description..."),
-          value: search,
-          onChange: (value) => {
-            setSearch(value);
-            setPage(1);
-          },
+          value: searchInput,
+          onChange: updateSearch,
         }}
         loading={loading}
-        onRefresh={fetchResources}
+        onRefresh={refreshResources}
       >
         <TactileSelect
           selectSize="compact"

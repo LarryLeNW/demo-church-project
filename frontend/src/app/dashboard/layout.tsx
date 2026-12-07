@@ -173,7 +173,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       titleVi: "Nội dung",
       titleEn: "Content",
       items: [
-        { href: "/dashboard/courses", labelVi: "Khóa học", labelEn: "Courses", icon: BookOpen },
+        { href: currentRole === "admin" ? "/dashboard/courses" : "/courses", labelVi: "Khóa học", labelEn: "Courses", icon: BookOpen },
         { href: "/dashboard/library", labelVi: "Thư viện", labelEn: "Library", icon: Library, roles: ["admin"] },
       ],
     },
