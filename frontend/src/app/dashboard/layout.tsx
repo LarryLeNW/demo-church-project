@@ -190,7 +190,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       titleEn: "System",
       items: [
         { href: "/dashboard/traffic", labelVi: "Lượt truy cập", labelEn: "Website traffic", icon: LineChart, roles: ["admin"] },
-        { href: "/dashboard/website-settings", labelVi: "Trang chủ (CMS)", labelEn: "Website (CMS)", icon: Globe },
+        { href: "/dashboard/website-settings", labelVi: "Nội dung website", labelEn: "Website content", icon: Globe, roles: ["admin"] },
         { href: "/dashboard/settings", labelVi: "Cài đặt", labelEn: "Settings", icon: Settings },
       ],
     },

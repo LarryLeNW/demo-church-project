@@ -26,7 +26,7 @@ import {
 // Biến module lưu tọa độ active link của trang trước để tạo hiệu ứng trượt khi chuyển trang
 let globalNavIndicator: { left: number; width: number; pathname: string } | null = null;
 
-export function PublicHeader() {
+export function PublicHeader({ inert }: { inert?: boolean }) {
   const { isEn, bilingual } = useLanguage();
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -148,6 +148,7 @@ export function PublicHeader() {
 
   return (
     <header
+      inert={inert}
       className={`sticky top-0 z-50 transition-all duration-300 ${
         isScrolled
           ? "bg-white/95 backdrop-blur-2xl border-b border-[#F2B277]/40 shadow-sm"

@@ -17,6 +17,10 @@ interface TrafficSession {
   lastViewAt: number;
 }
 
+function isWebsitePreview() {
+  return window.parent !== window && new URLSearchParams(window.location.search).has("websitePreview");
+}
+
 function readSession(): TrafficSession | null {
   try {
     const data: Partial<TrafficSession> | null = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? "null");
@@ -37,7 +41,7 @@ export function TrafficTracker() {
   const view = useRef<{ pathname: string; sent: boolean } | null>(null);
 
   useEffect(() => {
-    if (!pathname) return;
+    if (!pathname || isWebsitePreview()) return;
     if (view.current?.pathname !== pathname) view.current = { pathname, sent: false };
     const current = view.current;
     if (!Object.hasOwn(PUBLIC_TRAFFIC_PAGES, pathname)) return;
@@ -70,7 +74,7 @@ export function TrafficTracker() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || isWebsitePreview()) return;
 
     const controller = new AbortController();
     let lastInputAt = -Infinity;

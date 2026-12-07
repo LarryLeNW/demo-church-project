@@ -18,12 +18,12 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 const STORAGE_KEY = "sam_selected_lang";
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Language>("EN");
-  const [mounted, setMounted] = useState(false);
+export function LanguageProvider({ children, previewLanguage }: { children: React.ReactNode; previewLanguage?: Language }) {
+  const [preferredLanguage, setLangState] = useState<Language>("EN");
+  const lang = previewLanguage ?? preferredLanguage;
 
   useEffect(() => {
-    setMounted(true);
+    if (previewLanguage) return;
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem(STORAGE_KEY) as Language | null;
       if (saved === "VI" || saved === "EN") {
@@ -34,9 +34,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         document.documentElement.lang = "en";
       }
     }
-  }, []);
+  }, [previewLanguage]);
 
   const setLang = (newLang: Language) => {
+    if (previewLanguage) return;
     setLangState(newLang);
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_KEY, newLang);
@@ -77,7 +78,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       isVi: lang === "VI",
       isEn: lang === "EN",
     }),
-    [lang],
+    [lang, previewLanguage],
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

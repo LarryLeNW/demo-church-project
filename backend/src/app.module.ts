@@ -32,6 +32,7 @@ import { PastoralModule } from './pastoral/pastoral.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { FacilitiesModule } from './facilities/facilities.module.js';
 import { LibraryModule } from './library/library.module.js';
+import { WebsiteContentModule } from './website-content/website-content.module.js';
 
 function validationErrorPaths(errors: ValidationError[], parent = ''): string[] {
   return errors.flatMap((error) => {
@@ -69,6 +70,7 @@ function validationErrorPaths(errors: ValidationError[], parent = ''): string[] 
     AnalyticsModule,
     FacilitiesModule,
     LibraryModule,
+    WebsiteContentModule,
   ],
   controllers: [AppController],
   providers: [
