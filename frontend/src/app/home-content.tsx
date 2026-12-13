@@ -5,14 +5,18 @@ import Image from "next/image";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
 import { FixedWorldMapBackground } from "@/components/fixed-world-map-background";
-import { useWebsitePreview, websiteText } from "@/components/website/website-content-provider";
+import { useWebsiteMediaEditor, useWebsitePreview, useWebsiteValue, websiteText } from "@/components/website/website-content-provider";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
-import { SamFoundationSection } from "@/components/sam-foundation-section";
-import { BookOpen, Hammer, Compass, Globe2 } from "lucide-react";
+import { BookOpen, Hammer, Compass, Globe2, Video } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/language-context";
 
 export default function HomeContent() {
   const preview = useWebsitePreview();
+  const openMediaEditor = useWebsiteMediaEditor();
+  const { bilingual } = useLanguage();
   const heroVideoRef = useRef<HTMLVideoElement>(null);
+  const heroVideo = useWebsiteValue("hero.video", "/hero-potter-video.mp4");
+  const heroPoster = useWebsiteValue("hero.poster", "/hero-potter-bg.jpg");
 
   useEffect(() => {
     const vid = heroVideoRef.current;
@@ -31,7 +35,7 @@ export default function HomeContent() {
 
     // Low Power Mode chặn autoplay: giữ nguyên ảnh poster, không hiện controls
     vid.play()?.catch(() => {});
-  }, []);
+  }, [heroVideo]);
 
   const whatWeDo = [
     {
@@ -89,7 +93,7 @@ export default function HomeContent() {
       <FixedWorldMapBackground />
       <PublicHeader inert={preview || undefined} />
 
-      {/* 1. HERO: Tên mục vụ + Khải tượng (Vision) */}
+      {/* 1. HERO: Ministry name and vision */}
       <section className="relative overflow-hidden w-full min-h-[80svh] flex items-center justify-center bg-[#200B00] py-12 sm:py-16 text-white shadow-xl">
         <div className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0" aria-hidden="true">
           <video
@@ -102,15 +106,25 @@ export default function HomeContent() {
             preload="auto"
             disablePictureInPicture
             disableRemotePlayback
-            poster="/hero-potter-bg.jpg"
+            src={heroVideo}
+            poster={heroPoster}
             tabIndex={-1}
             aria-hidden="true"
             className="bg-video absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none select-none scale-102"
-          >
-            <source src="/hero-potter-video.mp4" type="video/mp4" />
-          </video>
+          />
         </div>
         <div className="absolute inset-0 bg-gradient-to-r from-[#200B00]/85 via-[#200B00]/55 to-[#120500]/60 pointer-events-none z-[1]" />
+
+        {openMediaEditor && (
+          <button
+            type="button"
+            onClick={openMediaEditor}
+            className="absolute right-4 top-4 z-20 inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/70 bg-[#FBF9F5]/95 px-4 text-sm font-semibold text-[#312E81] shadow-lg shadow-black/25 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-6 sm:top-6"
+          >
+            <Video aria-hidden="true" className="size-4" />
+            {bilingual("Đổi video", "Change video")}
+          </button>
+        )}
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 md:px-8 text-center space-y-5">
           <ScrollReveal variant="slide-up" delay={50}>
@@ -213,40 +227,40 @@ export default function HomeContent() {
         </div>
       </section>
 
-      {/* 4. TẦM NHÌN, SỨ MẠNG, NIỀM TIN & GIÁ TRỊ CỐT LÕI */}
-      <SamFoundationSection />
-
-      {/* 5. ĐỐI TÁC MỤC VỤ (Partners) */}
-      <section className="relative w-full border-t border-[#F2B277]/30 py-8 sm:py-12 text-center backdrop-blur-xs">
-        <ScrollReveal variant="slide-up" delay={50} className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 space-y-5">
-          <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-[#9C3F00] font-serif">
+      {/* 4. ĐỐI TÁC MỤC VỤ (Partners) */}
+      <section
+        id="partners"
+        className="relative w-full border-y border-[#EADCCB] bg-[#FBF9F5] py-10 text-center sm:py-12"
+      >
+        <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 md:px-8">
+          <h2 className="font-scripture text-xl font-semibold leading-snug text-[#3D1900] sm:text-2xl">
             {websiteText(
               "partners.heading",
               "Đồng Hành Cùng Các Đối Tác Mục Vụ & Học Viện Thần Học",
               "Partnering with Christian Ministries & Seminaries",
             )}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-6 sm:gap-x-8 gap-y-4">
-          {partnerLogos.map((partner, index) => (
+          </h2>
+          <div className="mx-auto flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-6 sm:gap-x-8 sm:gap-y-8">
+            {partnerLogos.map((partner, index) => (
               <div
                 key={partner.name}
-                className="flex items-center justify-center gap-2.5 group opacity-95 hover:opacity-100 transition-all hover:scale-[1.02] duration-200 w-full sm:w-auto"
+                className="flex min-h-24 w-40 flex-col items-center justify-center gap-3 px-1 py-2 text-center sm:w-48 lg:w-40"
               >
-                <div className="relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 drop-shadow-xs">
+                <div className="relative h-11 w-11 shrink-0">
                   <Image
                     src={partner.src}
                     alt={partner.name}
                     fill
-                    className="object-contain transition-transform group-hover:scale-105 duration-200"
+                    className="object-contain drop-shadow-[0_2px_4px_rgba(61,25,0,0.16)]"
                   />
                 </div>
-                <span className="min-w-0 text-sm sm:text-[15px] font-bold text-[#6A2E00] font-serif tracking-wide group-hover:text-[#D96C00] transition-colors wrap-anywhere">
+                <span className="max-w-44 font-serif text-sm font-semibold leading-snug text-[#3D1900] text-balance sm:text-[15px]">
                   {websiteText(`partners.names.${index + 1}`, partner.name)}
                 </span>
               </div>
             ))}
           </div>
-        </ScrollReveal>
+        </div>
       </section>
 
       <PublicFooter />

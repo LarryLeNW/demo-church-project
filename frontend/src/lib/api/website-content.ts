@@ -1,5 +1,6 @@
 import type { Language } from "@/lib/i18n/translations";
 import { apiFetch } from "./client";
+import { mediaFormBody, type MediaSelection } from "./media";
 
 export const websitePages = {
   home: { href: "/", vi: "Trang chủ", en: "Home" },
@@ -16,12 +17,20 @@ export function getWebsiteContent(page: WebsitePageKey, signal?: AbortSignal) {
   return apiFetch<WebsiteSnapshot>(`/website-content/${page}`, { auth: false, signal });
 }
 
-export function publishWebsiteContent(page: WebsitePageKey, data: WebsiteSnapshot) {
-  return apiFetch<WebsiteSnapshot>(`/website-content/${page}`, { method: "PUT", body: data });
+export function publishWebsiteContent(
+  page: WebsitePageKey,
+  data: WebsiteSnapshot,
+  media: Record<string, MediaSelection> = {},
+) {
+  return apiFetch<WebsiteSnapshot>(`/website-content/${page}`, {
+    method: "PUT",
+    body: mediaFormBody(data, media),
+  });
 }
 
 export type WebsitePreviewMessage = { page: WebsitePageKey; language: Language } & (
   | { type: "sam-website-ready" }
+  | { type: "sam-website-media-open" }
   | { type: "sam-website-sync"; overrides: Record<string, string>; editing: boolean }
   | { type: "sam-website-change"; field: string; value: string | null }
 );

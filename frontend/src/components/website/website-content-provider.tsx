@@ -70,8 +70,31 @@ export function websiteText(field: string, vi: string, en = vi) {
   return <WebsiteText key={field} field={field} vi={vi} en={en} />;
 }
 
+export function useWebsiteValue(field: string, vi: string, en = vi) {
+  const context = useContext(ContentContext);
+  const { isEn } = useLanguage();
+  const fallback = isEn ? en : vi;
+  const fields = context?.preview?.overrides ?? context?.published[isEn ? "en" : "vi"];
+  return fields?.[field] ?? fallback;
+}
+
 export function useWebsitePreview() {
   return Boolean(useContext(ContentContext)?.preview);
+}
+
+export function useWebsiteMediaEditor() {
+  const preview = useContext(ContentContext)?.preview;
+  if (!preview?.editing) return null;
+
+  return () => {
+    if (window.parent === window) return;
+    const message: WebsitePreviewMessage = {
+      type: "sam-website-media-open",
+      page: preview.page,
+      language: preview.language,
+    };
+    window.parent.postMessage(message, window.location.origin);
+  };
 }
 
 function WebsiteText({ field, vi, en }: { field: string; vi: string; en: string }) {

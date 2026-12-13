@@ -14,10 +14,12 @@ interface WebsiteCanvasProps {
   device: "desktop" | "phone";
   editing: boolean;
   overrides: Record<string, string>;
+  mediaOverrides?: Record<string, string>;
   onChange: (field: string, value: string | null) => void;
+  onOpenMediaEditor?: () => void;
 }
 
-export function WebsiteCanvas({ page, title, language, device, editing, overrides, onChange }: WebsiteCanvasProps) {
+export function WebsiteCanvas({ page, title, language, device, editing, overrides, mediaOverrides, onChange, onOpenMediaEditor }: WebsiteCanvasProps) {
   const { bilingual } = useLanguage();
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
@@ -31,6 +33,8 @@ export function WebsiteCanvas({ page, title, language, device, editing, override
       if (message?.page !== page || message.language !== language) return;
       if (message.type === "sam-website-ready") {
         setReady(true);
+      } else if (message.type === "sam-website-media-open") {
+        onOpenMediaEditor?.();
       } else if (
         message.type === "sam-website-change" &&
         typeof message.field === "string" &&
@@ -44,13 +48,19 @@ export function WebsiteCanvas({ page, title, language, device, editing, override
 
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [page, language, onChange]);
+  }, [page, language, onChange, onOpenMediaEditor]);
 
   useEffect(() => {
     if (!ready) return;
-    const update: WebsitePreviewMessage = { type: "sam-website-sync", page, language, overrides, editing };
+    const update: WebsitePreviewMessage = {
+      type: "sam-website-sync",
+      page,
+      language,
+      overrides: mediaOverrides ? { ...overrides, ...mediaOverrides } : overrides,
+      editing,
+    };
     frame.current?.contentWindow?.postMessage(update, window.location.origin);
-  }, [ready, page, language, overrides, editing]);
+  }, [ready, page, language, overrides, mediaOverrides, editing]);
 
   useEffect(() => {
     if (ready) return;

@@ -76,15 +76,17 @@ export default function AboutContent() {
 
   const coreValues = [
     {
+      key: "spirit-dependence",
       title: websiteText("values.1.title", "Nương cậy Đức Thánh Linh", "Dependence on the Holy Spirit"),
       desc: websiteText(
         "values.1.description",
         "Chúng tôi nương cậy Đức Thánh Linh trong mọi việc, vì biết rằng sự biến đổi thật và chức vụ đến từ quyền năng của Ngài, không phải sức người.",
         "We rely on the Holy Spirit in everything we do, knowing that true transformation and ministry flow from His power, not human strength.",
       ),
-      ref: websiteText("values.1.reference", "Xa-cha-ri 4:6", "Zechariah 4:6"),
+      ref: null,
     },
     {
+      key: "intimacy-with-god",
       title: websiteText("values.2.title", "Tương giao mật thiết với Chúa", "Intimacy with God"),
       desc: websiteText(
         "values.2.description",
@@ -94,6 +96,7 @@ export default function AboutContent() {
       ref: websiteText("values.2.reference", "Giăng 15:4-5", "John 15:4-5"),
     },
     {
+      key: "transformation",
       title: websiteText("values.3.title", "Biến đổi", "Transformation"),
       desc: websiteText(
         "values.3.description",
@@ -103,6 +106,7 @@ export default function AboutContent() {
       ref: websiteText("values.3.reference", "Rô-ma 8:11", "Romans 8:11"),
     },
     {
+      key: "integrity",
       title: websiteText("values.4.title", "Chính trực", "Integrity"),
       desc: websiteText(
         "values.4.description",
@@ -112,6 +116,7 @@ export default function AboutContent() {
       ref: websiteText("values.4.reference", "Châm ngôn 11:3", "Proverbs 11:3"),
     },
     {
+      key: "unity-in-serving",
       title: websiteText("values.5.title", "Hiệp một trong phục vụ", "Unity in Serving"),
       desc: websiteText(
         "values.5.description",
@@ -161,54 +166,13 @@ export default function AboutContent() {
       <PublicHeader inert={preview || undefined} />
 
       <main className="w-full flex-1">
+        <h1 className="sr-only">{bilingual("Giới thiệu", "About Us")}</h1>
         <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-8 sm:pt-8">
           <Breadcrumb
             items={[{ label: bilingual("Giới Thiệu", "About") }]}
             className="mb-4 [&_a]:min-h-12 sm:mb-5"
           />
 
-          <header className="grid overflow-hidden rounded-3xl bg-[#212334] text-[#FBF9F5] lg:grid-cols-[0.95fr_1.05fr] lg:grid-rows-[1fr_auto]">
-            <div className="px-6 pb-7 pt-9 sm:px-10 sm:pb-9 sm:pt-12 lg:col-start-1 lg:row-start-1 xl:px-14 xl:pt-16">
-              <h1 className="max-w-[13ch] text-[clamp(2.5rem,5.1vw,4.5rem)] font-semibold leading-[1.06] tracking-[-0.035em]">
-                {websiteText("hero.title", "Spiritual Advance Ministry")}
-              </h1>
-              <p className="mt-5 flex items-center gap-3 text-xs font-semibold uppercase leading-relaxed tracking-[0.12em] text-soft-apricot">
-                <span aria-hidden="true" className="h-px w-6 shrink-0 bg-soft-apricot" />
-                {websiteText("hero.subtitle", "Về Chúng Tôi • Bản Sắc Mục Vụ", "About Us • Ministry Identity")}
-              </p>
-              <p className="mt-5 max-w-[49ch] text-base leading-[1.8] text-[#F0EBE6] sm:text-lg">
-                {websiteText(
-                  "hero.description",
-                  "Mục vụ trang bị và tiếp sức cho các tín hữu sống đời sống đầy quyền năng Thánh Linh qua sự giảng dạy Kinh Thánh, huấn luyện thực hành và cơ hội phục vụ.",
-                  "A ministry equipping and empowering believers to live a Spirit-empowered life through biblical teaching, practical training, and ministry opportunities.",
-                )}
-              </p>
-            </div>
-
-            <div className="relative aspect-[16/10] bg-slate-800 sm:aspect-[2/1] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:aspect-auto">
-              <Image
-                src="/church-service-photo.jpg"
-                alt="Spiritual Advance Ministry Congregation"
-                fill
-                fetchPriority="high"
-                sizes="(min-width: 1280px) 640px, (min-width: 1024px) 53vw, 100vw"
-                className="object-cover object-[72%_63%]"
-              />
-            </div>
-
-            <blockquote className="mx-6 mb-8 mt-6 border-t border-[#FAE2CF]/25 pt-5 sm:mx-10 sm:mb-10 lg:col-start-1 lg:row-start-2 lg:mt-0 xl:mx-14 xl:mb-12">
-              <p className="max-w-[44ch] font-scripture text-lg italic leading-relaxed text-[#FBF9F5]">
-                {websiteText(
-                  "scripture.quote",
-                  "“Ấy chẳng phải là bởi quyền thế, cũng chẳng phải là bởi năng lực, bèn là bởi Thần Ta.”",
-                  "“Not by might nor by power, but by My Spirit.”",
-                )}
-              </p>
-              <p className="mt-2 text-xs font-semibold uppercase tracking-[0.12em] text-soft-apricot">
-                {websiteText("scripture.reference", "Xa-cha-ri 4:6", "Zechariah 4:6 (NKJV)")}
-              </p>
-            </blockquote>
-          </header>
         </div>
 
         <div className="mx-auto grid max-w-7xl gap-7 px-4 py-10 sm:px-8 sm:py-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 xl:gap-16">
@@ -248,13 +212,6 @@ export default function AboutContent() {
             </h2>
             <p className="mt-2 text-xs font-semibold uppercase tracking-[0.12em] text-burnt-orange">
               {websiteText("mission.heading", "Sứ Điệp Hành Động", "Our Mission")}
-            </p>
-            <p className="mt-4 max-w-[65ch] text-base leading-[1.8] text-slate-700">
-              {websiteText(
-                "mission.description",
-                "Trang bị và tiếp sức cho các tín hữu sống đời sống đầy quyền năng Thánh Linh qua sự giảng dạy Kinh Thánh, huấn luyện thực hành và cơ hội phục vụ.",
-                "Our mission is to equip and empower believers to live a Spirit-empowered life through biblical teaching, practical training, and ministry opportunities.",
-              )}
             </p>
             <p className="mt-5 text-sm font-semibold text-burnt-orange">
               {websiteText("mission.aimsHeading", "Chúng tôi hướng đến:", "We aim to:")}
@@ -314,14 +271,14 @@ export default function AboutContent() {
           </div>
 
           <ul role="list" className="mt-6 grid gap-x-6 gap-y-4 sm:mt-8 sm:auto-rows-fr sm:grid-cols-4 sm:gap-y-5 lg:grid-cols-6 lg:gap-x-8">
-            {coreValues.map(({ title, desc, ref }) => (
+            {coreValues.map(({ key, title, desc, ref }) => (
               <li
-                key={ref.key}
+                key={key}
                 className="flex min-w-0 flex-col border-t border-[#DFD1C1] pt-4 sm:col-span-2 sm:last:col-start-2 lg:[&:nth-child(4)]:col-start-2 lg:last:col-start-4"
               >
                 <h3 className="text-xl font-semibold leading-snug">{title}</h3>
                 <p className="mt-2 text-base leading-relaxed text-slate-700">{desc}</p>
-                <p className="mt-auto pt-2 font-scripture text-base italic text-burnt-orange">{ref}</p>
+                {ref && <p className="mt-auto pt-2 font-scripture text-base italic text-burnt-orange">{ref}</p>}
               </li>
             ))}
           </ul>

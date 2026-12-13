@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsDefined, IsInt, IsObject, Max, Min, ValidateNested } from 'class-validator';
+import { IsDefined, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import type { WebsiteTranslations } from './website-page.entity.js';
 
 class WebsiteTranslationsDto implements WebsiteTranslations {
@@ -21,4 +21,14 @@ export class PublishWebsiteContentDto {
   @ValidateNested()
   @Type(() => WebsiteTranslationsDto)
   content!: WebsiteTranslationsDto;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  heroVideoUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  heroPosterUrl?: string | null;
 }

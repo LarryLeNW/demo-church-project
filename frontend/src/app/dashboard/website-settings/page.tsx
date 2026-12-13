@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, ExternalLink, Eye, Monitor, Pencil, RotateCcw, Smartphone } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CheckCircle2, ExternalLink, Eye, Monitor, Pencil, RotateCcw, Smartphone, X } from "lucide-react";
+import { AdminMediaField } from "@/components/admin/admin-media-field";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { TactileSelect } from "@/components/ui/tactile-select";
 import { usePopup } from "@/components/ui/popup-provider";
 import { ApiError } from "@/lib/api/client";
+import type { MediaSelection } from "@/lib/api/media";
 import {
   getWebsiteContent,
   publishWebsiteContent,
@@ -21,6 +23,12 @@ import { cn } from "@/lib/cn";
 import { WebsiteCanvas } from "./website-canvas";
 
 const pages = Object.keys(websitePages) as WebsitePageKey[];
+const heroMediaFields = {
+  heroVideoUrl: { contentField: "hero.video", fallback: "/hero-potter-video.mp4" },
+  heroPosterUrl: { contentField: "hero.poster", fallback: "/hero-potter-bg.jpg" },
+} as const;
+type HeroMediaKey = keyof typeof heroMediaFields;
+type HeroMediaDraft = Partial<Record<HeroMediaKey, MediaSelection>>;
 const segmentedButton = "inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-700 hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 aria-pressed:bg-primary-100 aria-pressed:text-primary-950 disabled:cursor-not-allowed disabled:opacity-55 md:pointer-fine:min-h-9";
 const toolbarIcon = "min-w-12 md:pointer-fine:min-w-9";
 
@@ -51,17 +59,41 @@ function WebsiteEditor() {
   const [editing, setEditing] = useState(true);
   const [snapshots, setSnapshots] = useState<Partial<Record<WebsitePageKey, WebsiteSnapshot>>>({});
   const [drafts, setDrafts] = useState<Partial<Record<WebsitePageKey, WebsiteTranslations>>>({});
+  const [mediaDrafts, setMediaDrafts] = useState<Partial<Record<WebsitePageKey, HeroMediaDraft>>>({});
+  const [mediaPreviewByPage, setMediaPreviewByPage] = useState<Partial<Record<WebsitePageKey, Record<string, string>>>>({});
+  const [mediaEditorOpen, setMediaEditorOpen] = useState(false);
+  const mediaDialog = useRef<HTMLDialogElement>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loadError, setLoadError] = useState<WebsitePageKey | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ page: WebsitePageKey; kind: "success" | "error" | "conflict" } | null>(null);
   const snapshot = snapshots[page];
   const draft = drafts[page];
+  const mediaDraft = mediaDrafts[page];
+  const hasPageMediaDraft = Boolean(mediaDraft && Object.keys(mediaDraft).length > 0);
+  const hasPageDraft = Boolean(draft || hasPageMediaDraft);
   const hasConflict = notice?.page === page && notice.kind === "conflict";
-  const hasDrafts = Object.keys(drafts).length > 0;
+  const hasDrafts = Object.keys(drafts).length > 0 || Object.values(mediaDrafts).some((item) => item && Object.keys(item).length > 0);
   const content = draft ?? snapshot?.content;
   const locale = language === "EN" ? "en" : "vi";
   const pageTitle = bilingual(websitePages[page].vi, websitePages[page].en);
+  const heroVideoValue = mediaDraft && Object.hasOwn(mediaDraft, "heroVideoUrl")
+    ? mediaDraft.heroVideoUrl ?? null
+    : content?.vi[heroMediaFields.heroVideoUrl.contentField] ?? heroMediaFields.heroVideoUrl.fallback;
+  const heroPosterValue = mediaDraft && Object.hasOwn(mediaDraft, "heroPosterUrl")
+    ? mediaDraft.heroPosterUrl ?? null
+    : content?.vi[heroMediaFields.heroPosterUrl.contentField] ?? heroMediaFields.heroPosterUrl.fallback;
+
+  useEffect(() => {
+    const dialog = mediaDialog.current;
+    if (!dialog) return;
+    if (mediaEditorOpen && !dialog.open) dialog.showModal();
+    else if (!mediaEditorOpen && dialog.open) dialog.close();
+  }, [mediaEditorOpen]);
+
+  useEffect(() => {
+    if (page !== "home" || !editing) setMediaEditorOpen(false);
+  }, [page, editing]);
 
   useEffect(() => {
     if (snapshot) return;
@@ -90,6 +122,36 @@ function WebsiteEditor() {
     return () => window.removeEventListener("beforeunload", protectDraft);
   }, [hasDrafts]);
 
+  useEffect(() => {
+    const currentDraft = mediaDrafts[page];
+    const overrides: Record<string, string> = {};
+    const objectUrls: string[] = [];
+
+    for (const field of Object.keys(heroMediaFields) as HeroMediaKey[]) {
+      if (!currentDraft || !Object.hasOwn(currentDraft, field)) continue;
+      const selection = currentDraft[field];
+      const { contentField, fallback } = heroMediaFields[field];
+      if (typeof File !== "undefined" && selection instanceof File) {
+        const objectUrl = URL.createObjectURL(selection);
+        objectUrls.push(objectUrl);
+        overrides[contentField] = objectUrl;
+      } else if (typeof selection === "string" && selection) {
+        overrides[contentField] = selection;
+      } else {
+        overrides[contentField] = fallback;
+      }
+    }
+
+    setMediaPreviewByPage((previous) => {
+      const next = { ...previous };
+      if (Object.keys(overrides).length) next[page] = overrides;
+      else delete next[page];
+      return next;
+    });
+
+    return () => objectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
+  }, [mediaDrafts, page]);
+
   const updateDraft = useCallback((field: string, value: string | null) => {
     if (!snapshot) return;
     setNotice((previous) => previous?.kind === "conflict" ? previous : null);
@@ -108,6 +170,14 @@ function WebsiteEditor() {
     });
   }, [locale, page, snapshot]);
 
+  const updateHeroMedia = useCallback((field: HeroMediaKey, value: MediaSelection) => {
+    setNotice((previous) => previous?.kind === "conflict" ? previous : null);
+    setMediaDrafts((previous) => ({
+      ...previous,
+      [page]: { ...previous[page], [field]: value },
+    }));
+  }, [page]);
+
   function retryLoad() {
     setLoadError(null);
     setLoadAttempt((attempt) => attempt + 1);
@@ -120,15 +190,29 @@ function WebsiteEditor() {
     setPage(key);
   }
 
+  function pageHasUnpublishedChanges(key: WebsitePageKey) {
+    return Boolean(drafts[key] || (mediaDrafts[key] && Object.keys(mediaDrafts[key]!).length > 0));
+  }
+
   async function publish() {
-    if (!draft || !snapshot || saving || hasConflict) return;
+    if ((!draft && !hasPageMediaDraft) || !snapshot || saving || hasConflict) return;
     setSaving(true);
     setNotice(null);
     try {
-      const result = await publishWebsiteContent(page, { revision: snapshot.revision, content: draft });
+      const result = await publishWebsiteContent(
+        page,
+        { revision: snapshot.revision, content: draft ?? snapshot.content },
+        mediaDraft ?? {},
+      );
       setSnapshots((previous) => ({ ...previous, [page]: result }));
       setDrafts((previous) => {
         if (previous[page] !== draft) return previous;
+        const remaining = { ...previous };
+        delete remaining[page];
+        return remaining;
+      });
+      setMediaDrafts((previous) => {
+        if (previous[page] !== mediaDraft) return previous;
         const remaining = { ...previous };
         delete remaining[page];
         return remaining;
@@ -149,6 +233,11 @@ function WebsiteEditor() {
     if (!accepted) return;
 
     setDrafts((previous) => {
+      const remaining = { ...previous };
+      delete remaining[page];
+      return remaining;
+    });
+    setMediaDrafts((previous) => {
       const remaining = { ...previous };
       delete remaining[page];
       return remaining;
@@ -181,7 +270,7 @@ function WebsiteEditor() {
               {pages.map((key) => (
                 <option key={key} value={key}>
                   {bilingual(websitePages[key].vi, websitePages[key].en)}
-                  {drafts[key] ? bilingual(" (bản nháp)", " (draft)") : ""}
+                  {pageHasUnpublishedChanges(key) ? bilingual(" (bản nháp)", " (draft)") : ""}
                 </option>
               ))}
             </TactileSelect>
@@ -198,7 +287,7 @@ function WebsiteEditor() {
                 className={segmentedButton}
               >
                 {bilingual(websitePages[key].vi, websitePages[key].en)}
-                {drafts[key] && (
+                {pageHasUnpublishedChanges(key) && (
                   <>
                     <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary-700" />
                     <span className="sr-only">{bilingual(", có thay đổi chưa xuất bản", ", unpublished changes")}</span>
@@ -249,17 +338,17 @@ function WebsiteEditor() {
               <span className="hidden @[34rem]:inline">{bilingual("Trang công khai", "Public page")}</span>
               <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
             </a>
-            <TactileButton type="button" size="compact" onClick={() => void publish()} disabled={!draft || saving || hasConflict} className="px-3 whitespace-nowrap">
+            <TactileButton type="button" size="compact" onClick={() => void publish()} disabled={!hasPageDraft || saving || hasConflict} className="px-3 whitespace-nowrap">
               {saving ? bilingual("Đang lưu…", "Saving…") : bilingual("Xuất bản", "Publish")}
             </TactileButton>
           </div>
         </div>
       </section>
 
-      {(editing || draft) && (
+      {(editing || hasPageDraft) && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 px-1 text-xs text-slate-700">
           {editing && <p className="py-0.5">{bilingual("Bấm vào chữ gạch dưới để sửa.", "Click underlined text to edit.")}</p>}
-          {draft && (
+          {hasPageDraft && (
             <div className="ml-auto flex flex-wrap items-center gap-x-1">
               <span role="status" className="font-medium text-primary-900">{bilingual("Chưa xuất bản", "Unpublished changes")}</span>
               <button type="button" onClick={() => void discardDraft(hasConflict)} disabled={saving} className={cn(segmentedButton, "text-primary-800")}>
@@ -283,6 +372,65 @@ function WebsiteEditor() {
         </div>
       )}
 
+      {page === "home" && content && editing && (
+        <dialog
+          ref={mediaDialog}
+          aria-labelledby="website-home-hero-media-heading"
+          onClose={() => setMediaEditorOpen(false)}
+          onCancel={(event) => {
+            event.preventDefault();
+            setMediaEditorOpen(false);
+          }}
+          className="fixed inset-0 m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-2xl overflow-y-auto rounded-2xl bg-[#FBF9F5] p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/55"
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-[#e8dfd4] px-5 py-4 sm:px-6">
+            <div className="space-y-1">
+              <h2 id="website-home-hero-media-heading" className="font-serif text-lg font-semibold text-slate-900">
+                {bilingual("Video nền trang chủ", "Homepage hero video")}
+              </h2>
+              <p className="text-sm leading-relaxed text-slate-700">
+                {bilingual(
+                  "Tải MP4/WebM lên hoặc dán liên kết video trực tiếp. Bản xem trước cập nhật ngay; nhấn Xuất bản để áp dụng cho website.",
+                  "Upload MP4/WebM or paste a direct video link. Preview updates immediately; publish to apply it to the website.",
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label={bilingual("Đóng", "Close")}
+              onClick={() => setMediaEditorOpen(false)}
+              className="grid size-12 shrink-0 place-items-center rounded-xl text-slate-700 hover:bg-[#f0e9df] focus-visible:outline-2 focus-visible:outline-primary-700"
+            >
+              <X aria-hidden="true" className="size-5" />
+            </button>
+          </div>
+          <div className="space-y-5 px-5 py-5 sm:px-6">
+            <fieldset disabled={saving} className="grid min-w-0 gap-5 border-0 p-0 md:grid-cols-2">
+              <legend className="sr-only">{bilingual("Tệp video và ảnh nền", "Video and fallback image")}</legend>
+              <AdminMediaField
+                id="website-home-hero-video"
+                label={bilingual("Video nền", "Background video")}
+                kind="video"
+                value={heroVideoValue}
+                onChange={(value) => updateHeroMedia("heroVideoUrl", value)}
+              />
+              <AdminMediaField
+                id="website-home-hero-poster"
+                label={bilingual("Ảnh tĩnh khi video chưa phát", "Still image while video loads")}
+                kind="image"
+                value={heroPosterValue}
+                onChange={(value) => updateHeroMedia("heroPosterUrl", value)}
+              />
+            </fieldset>
+          </div>
+          <div className="flex justify-end border-t border-[#e8dfd4] px-5 py-3 sm:px-6">
+            <TactileButton type="button" variant="secondary" onClick={() => setMediaEditorOpen(false)}>
+              {bilingual("Xong", "Done")}
+            </TactileButton>
+          </div>
+        </dialog>
+      )}
+
       {content ? (
         <WebsiteCanvas
           key={`${page}-${language}`}
@@ -292,7 +440,11 @@ function WebsiteEditor() {
           device={device}
           editing={editing && !saving}
           overrides={content[locale]}
+          mediaOverrides={mediaPreviewByPage[page]}
           onChange={updateDraft}
+          onOpenMediaEditor={() => {
+            if (page === "home" && editing && !saving) setMediaEditorOpen(true);
+          }}
         />
       ) : loadError === page ? (
         <div role="alert" className="rounded-2xl border border-primary-200 bg-white p-5">
