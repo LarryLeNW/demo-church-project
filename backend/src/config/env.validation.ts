@@ -34,9 +34,6 @@ export class EnvironmentVariables {
   API_PREFIX = 'api';
 
   @IsString()
-  CORS_ORIGIN = 'http://localhost:3000';
-
-  @IsString()
   DB_HOST = 'localhost';
 
   @Type(() => Number)

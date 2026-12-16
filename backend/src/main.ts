@@ -14,22 +14,10 @@ async function bootstrap() {
 
   const prefix = config.get('API_PREFIX', { infer: true });
   const port = config.get('PORT', { infer: true });
-  const allowedOrigins = config
-    .get('CORS_ORIGIN', { infer: true })
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
   app.setGlobalPrefix(prefix);
   app.enableCors({
-    origin: (origin, callback) => {
-      if (!origin || config.get('NODE_ENV', { infer: true }) !== NodeEnv.Production) {
-        callback(null, true);
-        return;
-      }
-      callback(null, allowedOrigins.length === 0 || allowedOrigins.includes(origin));
-    },
-    credentials: true,
+    origin: '*',
+    credentials: false,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Accept', 'Authorization', 'X-Requested-With'],
   });

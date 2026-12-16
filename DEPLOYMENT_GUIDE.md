@@ -104,8 +104,7 @@ NODE_ENV=production
 PORT=4000
 API_PREFIX=api
 
-# Điền domain Vercel và domain chính của bạn (ngăn cách bằng dấu phẩy)
-CORS_ORIGIN=https://your-frontend.vercel.app,https://saministry.org,https://www.saministry.org
+# API cho phép mọi origin qua CORS; các endpoint riêng tư vẫn yêu cầu JWT và phân quyền
 
 # MySQL VPS nội bộ
 DB_HOST=localhost
@@ -307,23 +306,8 @@ Nếu bạn muốn dùng domain riêng như `saministry.org` hoặc `app.saminis
 
 ---
 
-### 5. Kết nối CORS giữa Vercel và VPS
-Sau khi có domain Vercel (ví dụ: `https://your-frontend.vercel.app` hoặc `https://saministry.org`):
-
-1. Quay lại terminal VPS:
-   ```bash
-   nano /var/www/sam-platform/backend/.env
-   ```
-2. Cập nhật lại dòng `CORS_ORIGIN`:
-   ```env
-   CORS_ORIGIN=https://your-frontend.vercel.app,https://saministry.org,https://www.saministry.org
-   ```
-3. Khởi động lại backend trên VPS để nhận CORS mới:
-   ```bash
-   pm2 restart sam-backend
-   ```
-
-Bây giờ Frontend trên Vercel và Backend trên VPS đã kết nối thông suốt, cookie token và dữ liệu truyền tải an toàn 100% qua HTTPS!
+### 5. CORS giữa Vercel và VPS
+Backend cho phép mọi origin qua CORS; không cần cấu hình `CORS_ORIGIN`. CORS chỉ là chính sách đọc response của trình duyệt, không thay thế JWT hoặc phân quyền API. Frontend và backend production vẫn cần giao tiếp qua HTTPS.
 
 ---
 
