@@ -1,10 +1,12 @@
 import { useLanguage } from "@/lib/i18n/language-context";
 
-export function CourseProgressMeter({ completed, total }: { completed: number; total: number }) {
+export function CourseProgressMeter({ completed, total, unit }: { completed: number; total: number; unit?: { vi: string; en: string } }) {
   const { bilingual } = useLanguage();
-  const done = completed === total;
-  const percent = Math.floor((completed / total) * 100);
-  const lessonCount = bilingual(`${completed}/${total} bài`, `${completed}/${total} lessons`);
+  const done = total > 0 && completed === total;
+  const percent = total > 0 ? Math.floor((completed / total) * 100) : 0;
+  const lessonCount = unit
+    ? bilingual(`${completed}/${total} ${unit.vi}`, `${completed}/${total} ${unit.en}`)
+    : bilingual(`${completed}/${total} bài`, `${completed}/${total} lessons`);
 
   return (
     <div className="space-y-2">

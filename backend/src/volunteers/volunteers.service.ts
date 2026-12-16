@@ -500,7 +500,10 @@ export class VolunteersService {
     ]);
 
     const teamByName = new Map(allTeams.map((t) => [t.name.trim().toLowerCase(), t]));
-    const userByEmail = new Map(users.map((u) => [u.email.toLowerCase(), u.id]));
+    const userByEmail = new Map<string, string>();
+    users.forEach((user) => {
+      if (user.email) userByEmail.set(user.email.toLowerCase(), user.id);
+    });
 
     const errors: ExcelImportError[] = [];
     const entities: SundayRoster[] = [];

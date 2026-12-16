@@ -20,8 +20,10 @@ import { AuthService } from './auth.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { GoogleLoginDto } from './dto/google-login.dto.js';
 import { LoginDto } from './dto/login.dto.js';
+import { RequestPasswordlessLoginDto } from './dto/request-passwordless-login.dto.js';
 import { RefreshTokenDto } from './dto/refresh.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { VerifyEmailCodeDto } from './dto/verify-email-code.dto.js';
 
 @ApiTags('Authentication & Identity')
 @Controller('auth')
@@ -34,6 +36,22 @@ export class AuthController {
   @ApiResponse({ status: 201, description: 'Đăng ký thành công, trả về user và tokens' })
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
+  }
+
+  @Public()
+  @Post('login/passwordless/request')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Request an email code to sign in without a password' })
+  requestPasswordlessLogin(@Body() dto: RequestPasswordlessLoginDto) {
+    return this.authService.requestPasswordlessLogin(dto);
+  }
+
+  @Public()
+  @Post('login/passwordless/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Verify the email sign-in code' })
+  verifyPasswordlessLogin(@Body() dto: VerifyEmailCodeDto) {
+    return this.authService.verifyPasswordlessLogin(dto);
   }
 
   @Public()
@@ -89,10 +107,10 @@ export class AuthController {
   }
 
   @Patch('password')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Đổi mật khẩu người dùng (tự động thu hồi phiên đăng nhập cũ)' })
-  @ApiResponse({ status: 204, description: 'Đổi mật khẩu thành công' })
+  @ApiOperation({ summary: 'Đổi mật khẩu người dùng và cấp phiên mới' })
+  @ApiResponse({ status: 200, description: 'Đổi mật khẩu thành công, các token hiện tại đã được xoay vòng' })
   changePassword(
     @CurrentUser('id') userId: string,
     @Body() dto: ChangePasswordDto,

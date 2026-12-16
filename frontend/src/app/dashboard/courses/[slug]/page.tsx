@@ -22,6 +22,7 @@ import { BentoCard } from "@/components/ui/bento-card";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { TactileInput } from "@/components/ui/tactile-input";
 import { AdminMediaField } from "@/components/admin/admin-media-field";
+import { CourseAssessmentManager, CourseEnrollmentManager } from "@/components/admin/course-learning-admin";
 
 interface LessonFormState {
   title: string;
@@ -340,6 +341,9 @@ export default function AdminCourseDetailPage() {
           </table>
         </div>
       </BentoCard>
+
+      <CourseAssessmentManager courseId={course.id} lessons={lessons} />
+      <CourseEnrollmentManager courseId={course.id} />
 
       {editing && form && (
         <dialog

@@ -4,7 +4,6 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { apiFetch } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth-context";
 
-const guestStorageKey = "sam.course-progress.v1";
 const noLessons: ReadonlySet<string> = new Set();
 
 interface ProgressSnapshot {
@@ -19,20 +18,10 @@ interface CourseProgress {
   saving: boolean;
   saveError: boolean;
   retry: () => void;
-  setCompletion: (lessonId: string, isCompleted: boolean) => Promise<void>;
+  setCompletion: (lessonId: string, isCompleted: boolean) => Promise<boolean>;
 }
 
 const ProgressContext = createContext<CourseProgress | null>(null);
-
-function readGuestProgress(): ReadonlySet<string> {
-  const stored = window.localStorage.getItem(guestStorageKey);
-  try {
-    const items: unknown = stored ? JSON.parse(stored) : [];
-    return new Set(Array.isArray(items) ? items.filter((id): id is string => typeof id === "string") : []);
-  } catch {
-    return noLessons;
-  }
-}
 
 function withCompletion(previous: ReadonlySet<string>, lessonId: string, isCompleted: boolean) {
   const completed = new Set(previous);
@@ -56,19 +45,8 @@ export function CourseProgressProvider({ children }: { children: ReactNode }) {
     const result = (completed: ReadonlySet<string> | null) => setSnapshot({ owner, attempt, completed });
 
     if (owner === "guest") {
-      const load = () => {
-        try {
-          result(readGuestProgress());
-        } catch {
-          result(null);
-        }
-      };
-      const onStorage = (event: StorageEvent) => {
-        if (event.key === guestStorageKey || event.key === null) load();
-      };
-      load();
-      window.addEventListener("storage", onStorage);
-      return () => window.removeEventListener("storage", onStorage);
+      result(noLessons);
+      return;
     }
 
     const controller = new AbortController();
@@ -83,28 +61,24 @@ export function CourseProgressProvider({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, [owner, attempt]);
 
-  async function setCompletion(lessonId: string, isCompleted: boolean) {
-    if (!owner || !current?.completed || inFlight.current !== null) return;
+  async function setCompletion(lessonId: string, isCompleted: boolean): Promise<boolean> {
+    if (!owner || owner === "guest" || !current?.completed || inFlight.current !== null) return false;
     inFlight.current = owner;
     setSavingOwner(owner);
     setFailedOwner(null);
 
     try {
-      if (owner === "guest") {
-        const completed = withCompletion(readGuestProgress(), lessonId, isCompleted);
-        window.localStorage.setItem(guestStorageKey, JSON.stringify([...completed]));
-        setSnapshot({ owner, attempt, completed });
-      } else {
-        const saved = await apiFetch<{ isCompleted: boolean }>(`/courses/lessons/${encodeURIComponent(lessonId)}/progress`, {
-          method: "POST",
-          body: { isCompleted },
-        });
-        setSnapshot((previous) => previous?.owner === owner && previous.attempt === attempt && previous.completed
-          ? { ...previous, completed: withCompletion(previous.completed, lessonId, saved.isCompleted) }
-          : previous);
-      }
+      const saved = await apiFetch<{ isCompleted: boolean }>(`/courses/lessons/${encodeURIComponent(lessonId)}/progress`, {
+        method: "POST",
+        body: { isCompleted },
+      });
+      setSnapshot((previous) => previous?.owner === owner && previous.attempt === attempt && previous.completed
+        ? { ...previous, completed: withCompletion(previous.completed, lessonId, saved.isCompleted) }
+        : previous);
+      return true;
     } catch {
       setFailedOwner(owner);
+      return false;
     } finally {
       inFlight.current = null;
       setSavingOwner(null);
@@ -117,7 +91,10 @@ export function CourseProgressProvider({ children }: { children: ReactNode }) {
       status: current ? (current.completed ? "ready" : "error") : "loading",
       saving: savingOwner !== null,
       saveError: owner !== null && failedOwner === owner,
-      retry: () => setAttempt((value) => value + 1),
+      retry: () => {
+        setFailedOwner(null);
+        setAttempt((value) => value + 1);
+      },
       setCompletion,
     }}>
       {children}

@@ -107,6 +107,14 @@ export class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
+  RESEND_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  RESEND_FROM_EMAIL?: string;
+
+  @IsOptional()
+  @IsString()
   FRONTEND_URL = 'http://localhost:3000';
 }
 

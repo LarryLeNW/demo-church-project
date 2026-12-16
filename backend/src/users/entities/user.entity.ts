@@ -10,13 +10,17 @@ import {
 import { Role } from '../../common/enums/role.enum.js';
 
 @Entity({ name: 'users' })
+@Index('uq_users_username', ['username'], { unique: true })
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Index({ unique: true })
-  @Column({ type: 'varchar', length: 190 })
-  email: string;
+  @Column({ type: 'varchar', length: 190, nullable: true })
+  email: string | null;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  username: string | null;
 
   /** bcrypt hash; nullable đối với tài khoản chỉ đăng nhập bằng Google OAuth. */
   @Exclude()

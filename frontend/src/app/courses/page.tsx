@@ -1,56 +1,22 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Clock, Languages, Search, X } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { PaginationBar } from "@/components/admin/pagination-bar";
 import { TactileInput } from "@/components/ui/tactile-input";
 import { TactileSelect } from "@/components/ui/tactile-select";
-import { courseHref, COURSE_CATEGORY_LABELS, COURSE_LANGUAGE_LABELS, formatDuration, type CourseCategory, type CourseListItem } from "@/lib/api/courses";
+import { courseHref, COURSE_CATEGORY_LABELS, COURSE_LANGUAGE_LABELS, formatDuration, type CourseListItem } from "@/lib/api/courses";
 import { usePublicList } from "@/lib/api/use-public-list";
 import { useDebouncedSearch } from "@/lib/use-debounced-search";
 import { useCourseProgress } from "./course-progress";
 import { CourseProgressMeter } from "./course-progress-meter";
+import { CourseCover } from "./course-cover";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 const courseGrid = "grid auto-rows-fr items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6";
 const filterControl = "border-[#9b826c]! shadow-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-primary-700";
-const categoryCover: Record<CourseCategory, string> = {
-  discipleship: "/ministry/devotional-bible.jpg",
-  theology: "/ministry/biblical-teaching.jpg",
-  sunday_school: "/ministry/bible-study-pews.jpg",
-  sermon_archive: "/ministry/worship-light.jpg",
-  leadership: "/ministry/practical-training.jpg",
-  marriage_family: "/ministry/small-group-hands.jpg",
-  youth: "/ministry/outreach.jpg",
-};
-
-function CourseCover({ thumbnail, category }: { thumbnail: string | null; category: CourseCategory }) {
-  const [failedThumbnail, setFailedThumbnail] = useState<string>();
-  const fallback = categoryCover[category] ?? categoryCover.discipleship;
-  const source = thumbnail && failedThumbnail !== thumbnail ? thumbnail : fallback;
-
-  return (
-    <>
-      <BookOpen aria-hidden="true" className="size-10" />
-      <Image
-        key={source}
-        src={source}
-        alt=""
-        fill
-        sizes="(min-width: 1280px) 390px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-        className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
-        onError={(event) => {
-          if (source === fallback) event.currentTarget.hidden = true;
-          else setFailedThumbnail(source);
-        }}
-      />
-    </>
-  );
-}
-
 export default function CoursesPage() {
   const { bilingual, isEn } = useLanguage();
   const { completed } = useCourseProgress();

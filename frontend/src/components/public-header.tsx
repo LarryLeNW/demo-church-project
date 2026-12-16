@@ -21,6 +21,7 @@ import {
   LogIn,
   LogOut,
   LayoutDashboard,
+  UserRound,
 } from "lucide-react";
 
 // Biến module lưu tọa độ active link của trang trước để tạo hiệu ứng trượt khi chuyển trang
@@ -34,6 +35,7 @@ export function PublicHeader({ inert }: { inert?: boolean }) {
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const activeHref = pathname.startsWith("/courses/") ? "/courses" : pathname;
+  const accountHref = user?.role === "admin" ? "/dashboard" : "/profile";
 
   // Desktop Nav sliding underline (đường kẻ active trượt mượt mà khi chuyển page)
   const navContainerRef = useRef<HTMLElement>(null);
@@ -217,7 +219,7 @@ export function PublicHeader({ inert }: { inert?: boolean }) {
           {user ? (
             <div className="hidden lg:inline-flex items-center gap-1.5">
               <Link
-                href="/dashboard"
+                href={accountHref}
                 title={user.fullName}
                 className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[#D96C00] hover:bg-[#BA5500] text-white text-xs font-serif font-semibold tracking-wide transition-all cursor-pointer shadow-xs whitespace-nowrap"
               >
@@ -230,12 +232,12 @@ export function PublicHeader({ inert }: { inert?: boolean }) {
                   />
                 ) : (
                   <span className="w-6 h-6 rounded-full bg-white/20 text-white flex items-center justify-center text-[11px] font-bold shrink-0">
-                    {(user.fullName || user.email).charAt(0).toUpperCase()}
+                    {(user.fullName || user.username || user.email || "?").charAt(0).toUpperCase()}
                   </span>
                 )}
                 <span className="max-w-[110px] truncate hidden xl:inline">{user.fullName}</span>
-                <LayoutDashboard className="w-3.5 h-3.5 text-white xl:hidden shrink-0" />
-                <span className="xl:hidden">{bilingual("Quản Trị", "Dashboard")}</span>
+                {user.role === "admin" ? <LayoutDashboard className="w-3.5 h-3.5 text-white xl:hidden shrink-0" /> : <UserRound className="w-3.5 h-3.5 text-white xl:hidden shrink-0" />}
+                <span className="xl:hidden">{user.role === "admin" ? bilingual("Quản Trị", "Dashboard") : bilingual("Hồ sơ", "Profile")}</span>
               </Link>
               <button
                 type="button"
@@ -370,22 +372,22 @@ export function PublicHeader({ inert }: { inert?: boolean }) {
                         />
                       ) : (
                         <span className="w-8 h-8 rounded-full bg-[#D96C00] text-white flex items-center justify-center text-xs font-bold shrink-0">
-                          {(user.fullName || user.email).charAt(0).toUpperCase()}
+                          {(user.fullName || user.username || user.email || "?").charAt(0).toUpperCase()}
                         </span>
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-bold text-[#6A2E00] truncate font-serif">{user.fullName}</p>
-                        <p className="text-[11px] text-[#9C3F00]/80 truncate">{user.email}</p>
+                        <p className="text-[11px] text-[#9C3F00]/80 truncate">{user.email || (user.username ? `@${user.username}` : "")}</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <Link
-                        href="/dashboard"
+                        href={accountHref}
                         onClick={() => setMobileMenuOpen(false)}
                         className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#D96C00] hover:bg-[#BA5500] text-white font-serif font-bold text-xs shadow-sm transition-all min-h-[44px]"
                       >
-                        <LayoutDashboard className="w-4 h-4 text-white shrink-0" />
-                        <span>{bilingual("Quản Trị", "Dashboard")}</span>
+                        {user.role === "admin" ? <LayoutDashboard className="w-4 h-4 text-white shrink-0" /> : <UserRound className="w-4 h-4 text-white shrink-0" />}
+                        <span>{user.role === "admin" ? bilingual("Quản Trị", "Dashboard") : bilingual("Hồ sơ", "Profile")}</span>
                       </Link>
                       <button
                         type="button"

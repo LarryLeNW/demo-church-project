@@ -29,7 +29,8 @@ export class UsersService {
   ) {}
 
   async create(data: {
-    email: string;
+    email: string | null;
+    username?: string | null;
     passwordHash: string | null;
     fullName: string;
     phone?: string | null;
@@ -40,7 +41,8 @@ export class UsersService {
     campusId?: string | null;
   }): Promise<User> {
     const user = this.userRepository.create({
-      email: data.email.toLowerCase().trim(),
+      email: data.email?.toLowerCase().trim() || null,
+      username: data.username?.toLowerCase().trim() || null,
       passwordHash: data.passwordHash,
       fullName: data.fullName.trim(),
       phone: data.phone?.trim() ?? null,
@@ -56,6 +58,13 @@ export class UsersService {
   async existsByEmail(email: string): Promise<boolean> {
     const count = await this.userRepository.count({
       where: { email: email.toLowerCase().trim() },
+    });
+    return count > 0;
+  }
+
+  async existsByUsername(username: string): Promise<boolean> {
+    const count = await this.userRepository.count({
+      where: { username: username.toLowerCase().trim() },
     });
     return count > 0;
   }
@@ -94,6 +103,15 @@ export class UsersService {
       .addSelect('user.passwordHash')
       .addSelect('user.refreshTokenHash')
       .where('LOWER(user.email) = :email', { email: email.toLowerCase().trim() })
+      .getOne();
+  }
+
+  async findByUsernameWithSecrets(username: string): Promise<User | null> {
+    return this.userRepository
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .addSelect('user.refreshTokenHash')
+      .where('LOWER(user.username) = :username', { username: username.toLowerCase().trim() })
       .getOne();
   }
 
@@ -348,7 +366,7 @@ export class UsersService {
       where: { email: In(candidateRows.map((r) => r.email)) },
       select: { email: true },
     });
-    const existingEmailSet = new Set(existingUsers.map((u) => u.email.toLowerCase()));
+    const existingEmailSet = new Set(existingUsers.map((u) => u.email?.toLowerCase()).filter((email): email is string => Boolean(email)));
 
     const defaultPasswordHash = await bcrypt.hash('WelcomeSAM@2026', USER_IMPORT_PASSWORD_ROUNDS);
     const entitiesToInsert: User[] = [];

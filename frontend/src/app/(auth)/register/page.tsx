@@ -1,215 +1,142 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getPostSignInPath, useAuth, type User } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { usePopup } from "@/components/ui/popup-provider";
 import { SAM_LOGO_DATA_URL } from "@/lib/sam-logo";
 import { TactileInput } from "@/components/ui/tactile-input";
 import { TactileButton } from "@/components/ui/tactile-button";
 import { ApiError } from "@/lib/api/client";
-import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { ArrowLeft, ArrowRight, Church, Globe } from "lucide-react";
+import { ArrowLeft, ArrowRight, Globe } from "lucide-react";
+
+type RegisterField = "username" | "password";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { register } = useAuth();
   const { toggleLang, bilingual, isEn } = useLanguage();
-  const popup = usePopup();
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [googleError, setGoogleError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<RegisterField, string>>>({});
+  const [formError, setFormError] = useState("");
 
   const handleSignedIn = (user: User) => router.replace(getPostSignInPath(user.role));
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!fullName || !email || !password) {
-      popup.warning(
-        bilingual(
-          "Vui lòng điền đầy đủ các thông tin bắt buộc",
-          "Please fill in all required fields"
-        )
-      );
-      return;
-    }
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading) return;
 
-    if (password.length < 6) {
-      popup.warning(
-        bilingual(
-          "Mật khẩu phải có tối thiểu 6 ký tự",
-          "Password must be at least 6 characters"
-        )
+    const normalizedUsername = username.trim();
+    const nextErrors: Partial<Record<RegisterField, string>> = {};
+    if (normalizedUsername.length < 3 || normalizedUsername.length > 50 || !/^[a-zA-Z0-9._-]+$/.test(normalizedUsername)) {
+      nextErrors.username = bilingual(
+        "Tên đăng nhập cần từ 3–50 ký tự: chữ, số, dấu chấm, gạch ngang hoặc gạch dưới.",
+        "Use 3–50 characters: letters, numbers, dots, hyphens, or underscores.",
       );
+    }
+    if (password.length < 6) {
+      nextErrors.password = bilingual("Mật khẩu cần ít nhất 6 ký tự.", "Password must be at least 6 characters.");
+    }
+    setFieldErrors(nextErrors);
+    setFormError("");
+    if (Object.keys(nextErrors).length > 0) {
+      const firstInvalid = Object.keys(nextErrors)[0] as RegisterField;
+      requestAnimationFrame(() => document.getElementById(`register-${firstInvalid}`)?.focus());
       return;
     }
 
     setLoading(true);
     try {
-      const user = await register({
-        fullName,
-        email,
-        phone: phone || undefined,
-        password,
-      });
-      handleSignedIn(user);
-    } catch (err) {
-      if (err instanceof ApiError) {
-        popup.error(err.message);
-      } else {
-        popup.error(
-          bilingual(
-            "Đăng ký không thành công. Vui lòng kiểm tra lại thông tin",
-            "Registration failed. Please check your information and try again"
-          )
-        );
-      }
+      handleSignedIn(await register({ username: normalizedUsername, password }));
+    } catch (error) {
+      setFormError(error instanceof ApiError
+        ? error.message
+        : bilingual("Không thể tạo tài khoản. Vui lòng thử lại.", "Unable to create the account. Please try again."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#FBF9F5] relative flex flex-col justify-center py-6 sm:py-12 px-3 sm:px-6 lg:px-8">
-
-      {/* Mobile-Friendly Top Bar */}
-      <header className="w-full max-w-md mx-auto flex items-center justify-between pb-4">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6A2E00] hover:text-[#D96C00] p-2 -ml-2 rounded-lg transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 text-[#D96C00]" />
+    <div className="relative flex min-h-screen flex-col justify-center bg-[#FBF9F5] px-4 py-5 text-[#2B1200] sm:px-6 sm:py-8 lg:px-8">
+      <header className="mx-auto flex w-full max-w-md items-center justify-between pb-3">
+        <Link href="/" className="inline-flex min-h-12 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#6A2E00] transition-colors hover:text-[#9C3F00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96C00]">
+          <ArrowLeft aria-hidden="true" className="size-4 text-[#D96C00]" />
           <span>{bilingual("Trang chủ", "Home")}</span>
         </Link>
-        <button
-          onClick={toggleLang}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 text-xs font-semibold text-[#6A2E00] hover:bg-[#FFF5ED] shadow-2xs transition-all cursor-pointer"
-        >
-          <Globe className="w-3.5 h-3.5 text-[#D96C00]" />
-          <span>{isEn ? "Tiếng Việt (VI)" : "English (EN)"}</span>
+        <button onClick={toggleLang} type="button" aria-label={isEn ? "Switch language to Vietnamese" : "Chuyển ngôn ngữ sang tiếng Anh"} className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-[#EAD9C7] bg-white/80 px-3 text-sm font-semibold text-[#6A2E00] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96C00]">
+          <Globe aria-hidden="true" className="size-3.5 text-[#D96C00]" />
+          <span>{isEn ? "VI" : "EN"}</span>
         </button>
       </header>
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center flex flex-col items-center gap-2.5 animate-fade-up">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-[#F2B277]/40 text-[#6A2E00] text-xs font-semibold shadow-2xs hover:scale-105 transition-transform"
-        >
-          <img src={SAM_LOGO_DATA_URL} alt="Spiritual Advance Ministry" className="w-5 h-5 object-contain" />
-          <span className="font-serif font-bold">Spiritual Advance Ministry</span>
+      <div className="mx-auto flex w-full max-w-md flex-col items-center gap-2 text-center">
+        <Link href="/" className="inline-flex items-center gap-3 rounded-xl px-3 py-2 text-[#6A2E00] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D96C00]">
+          <span className="grid size-9 place-items-center rounded-lg bg-white p-1 ring-1 ring-[#EAD9C7]"><img src={SAM_LOGO_DATA_URL} alt="" className="size-full object-contain" /></span>
+          <span className="font-serif text-base font-bold">Spiritual Advance Ministry</span>
         </Link>
-
-        <h2 className="font-scripture text-2xl sm:text-3xl font-bold text-[#6A2E00] tracking-tight">
-          {bilingual("Đăng Ký Tài Khoản Tín Hữu", "Register Church Member Account")}
-        </h2>
-
-        <p className="text-xs text-[#9C3F00] italic font-serif px-2 max-w-sm">
-          {bilingual(
-            '"Ấy vậy, anh em không phải là người ngoại, nhưng là người đồng hương với các thánh đồ, và là người nhà của Đức Chúa Trời." — Ê-phê-sô 2:19',
-            '"Consequently, you are no longer foreigners and strangers, but fellow citizens with God\'s people and also members of his household." — Ephesians 2:19'
-          )}
-        </p>
+        <h1 className="mt-2 font-scripture text-2xl font-semibold tracking-tight text-[#2B1200]">{bilingual("Tạo tài khoản", "Create account")}</h1>
+        <p className="max-w-sm text-sm leading-5 text-slate-700">{bilingual("Đăng ký bằng tên đăng nhập và mật khẩu.", "Register with a username and password.")}</p>
       </div>
 
-      <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-md animate-scale-in delay-75">
-        <div className="bg-white/95 backdrop-blur-xl py-6 px-4 sm:py-8 sm:px-10 rounded-3xl border border-[#F2B277]/50 shadow-2xl space-y-5 text-[#2B1200]">
-
-          <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="mx-auto mt-4 w-full max-w-md sm:mt-5">
+        <div className="space-y-4 rounded-xl border border-[#EAD9C7] bg-white px-4 py-5 text-[#2B1200] shadow-md shadow-amber-950/5 sm:px-6 sm:py-6">
+          <form onSubmit={handleSubmit} noValidate aria-busy={loading} className="space-y-3">
             <TactileInput
+              id="register-username"
+              name="username"
               variant="default"
-              label={bilingual("Họ và Tên Thánh Đồ", "Full Legal / Christian Name")}
+              label={bilingual("Tên đăng nhập", "Username")}
               type="text"
-              placeholder={bilingual(
-                "Nguyen Van A hoặc Joshua Nguyen",
-                "Joshua Nguyen or John Doe"
-              )}
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              disabled={loading}
+              placeholder="nguyenvana"
+              value={username}
+              onChange={(event) => {
+                setUsername(event.target.value);
+                setFieldErrors((current) => ({ ...current, username: undefined }));
+                setFormError("");
+              }}
+              error={fieldErrors.username}
               required
             />
-
             <TactileInput
-              variant="default"
-              label={bilingual("Địa chỉ Email", "Email Address")}
-              type="email"
-              autoComplete="email"
-              placeholder="member@gmail.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-
-            <TactileInput
-              variant="default"
-              label={bilingual("Số Điện Thoại (Tùy chọn)", "Phone Number (Optional)")}
-              type="tel"
-              placeholder="(408) 555-0199"
-              hint={bilingual(
-                "Dùng nhận tin nhắn thăm viếng SMS",
-                "Used for pastoral care and SMS updates"
-              )}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-
-            <TactileInput
+              id="register-password"
+              name="password"
               variant="default"
               label={bilingual("Mật khẩu", "Password")}
               type="password"
-              placeholder={bilingual("Tối thiểu 6 ký tự", "Minimum 6 characters")}
+              autoComplete="new-password"
+              minLength={6}
+              disabled={loading}
+              placeholder="••••••••"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setFieldErrors((current) => ({ ...current, password: undefined }));
+                setFormError("");
+              }}
+              error={fieldErrors.password}
               required
             />
-
-            <TactileButton
-              type="submit"
-              variant="primary"
-              size="lg"
-              withCross
-              disabled={loading}
-              className="w-full mt-2 rounded-full"
-            >
-              <span>
-                {loading
-                  ? bilingual("Đang tạo hồ sơ...", "Creating account...")
-                  : bilingual("Hoàn Tất Đăng Ký", "Complete Registration")}
-              </span>
+            {formError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-900">{formError}</p>}
+            <TactileButton type="submit" variant="primary" size="md" disabled={loading} className="w-full">
+              {loading ? bilingual("Đang tạo tài khoản…", "Creating account…") : bilingual("Đăng ký", "Register")}
             </TactileButton>
           </form>
 
-          <div className="relative flex items-center py-0.5">
-            <span className="flex-grow border-t border-[#F2B277]/40" />
-            <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#9C3F00]/80 font-serif">
-              {bilingual("Hoặc đăng ký nhanh", "Or quick sign up")}
-            </span>
-            <span className="flex-grow border-t border-[#F2B277]/40" />
-          </div>
-
-          <GoogleSignInButton
-            disabled={loading}
-            labelVi="Đăng ký bằng Google"
-            labelEn="Sign up with Google"
-            onSuccess={handleSignedIn}
-            onError={setGoogleError}
-          />
-          {googleError && <p role="alert" className="text-sm font-medium text-rose-800">{googleError}</p>}
-
-          <div className="text-center pt-2 text-xs text-slate-600">
+          <p className="pt-1 text-center text-sm text-slate-700">
             <span>{bilingual("Đã có tài khoản? ", "Already have an account? ")}</span>
-            <Link
-              href="/login"
-              className="font-bold text-[#D96C00] hover:text-[#9C3F00] hover:underline inline-flex items-center gap-1"
-            >
-              <span>{bilingual("Đăng nhập ngay", "Sign in here")}</span>
-              <ArrowRight className="w-3 h-3" />
+            <Link href="/login" className="inline-flex min-h-12 items-center gap-1 font-semibold text-[#9C3F00] underline underline-offset-4 hover:text-[#6A2E00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96C00]">
+              <span>{bilingual("Đăng nhập", "Sign in")}</span>
+              <ArrowRight aria-hidden="true" className="size-3" />
             </Link>
-          </div>
+          </p>
         </div>
       </div>
     </div>

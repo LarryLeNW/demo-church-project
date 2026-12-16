@@ -12,20 +12,27 @@ import { ApiError } from "@/lib/api/client";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { ArrowLeft, Globe } from "lucide-react";
 
-type LoginField = "email" | "password";
+type LoginField = "username" | "password";
 
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
   const { toggleLang, bilingual, isEn } = useLanguage();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<LoginField, string>>>({});
   const [formError, setFormError] = useState("");
   const [googleError, setGoogleError] = useState("");
 
-  const handleSignedIn = (user: User) => router.replace(getPostSignInPath(user.role));
+  const handleSignedIn = (user: User) => {
+    const nextPath = new URLSearchParams(window.location.search).get("next");
+    const nextUrl = nextPath ? new URL(nextPath, window.location.origin) : null;
+    const safeNextPath = nextPath?.startsWith("/") && !nextPath.startsWith("//") && nextUrl?.origin === window.location.origin
+      ? `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`
+      : null;
+    router.replace(safeNextPath ?? getPostSignInPath(user.role));
+  };
 
   const clearFieldError = (field: LoginField) => {
     setFieldErrors((current) => current[field] ? { ...current, [field]: undefined } : current);
@@ -39,27 +46,28 @@ export default function LoginPage() {
     setFormError("");
     setGoogleError("");
 
-    const emailInput = e.currentTarget.querySelector<HTMLInputElement>('[name="email"]');
-    const normalizedEmail = email.trim();
-    const emailError = !normalizedEmail
-      ? bilingual("Nhập địa chỉ email.", "Enter your email address.")
-      : emailInput?.validity.typeMismatch || emailInput?.validity.patternMismatch
-        ? bilingual("Nhập email đúng định dạng, ví dụ ten@example.com.", "Enter a valid email address, such as name@example.com.")
-        : undefined;
-    const passwordError = password ? undefined : bilingual("Nhập mật khẩu.", "Enter your password.");
+    const usernameInput = e.currentTarget.querySelector<HTMLInputElement>('[name="username"]');
+    const normalizedUsername = username.trim();
+    const usernameError = !normalizedUsername
+      ? bilingual("Nhập tên đăng nhập.", "Enter your username.")
+      : undefined;
+    if (usernameError) {
+      setFieldErrors({ username: usernameError });
+      requestAnimationFrame(() => usernameInput?.focus());
+      return;
+    }
 
-    setFieldErrors({ email: emailError, password: passwordError });
-    if (emailError || passwordError) {
-      const firstInvalidInput = emailError
-        ? emailInput
-        : e.currentTarget.querySelector<HTMLInputElement>('[name="password"]');
+    const passwordError = password ? undefined : bilingual("Nhập mật khẩu.", "Enter your password.");
+    setFieldErrors({ username: undefined, password: passwordError });
+    if (passwordError) {
+      const firstInvalidInput = e.currentTarget.querySelector<HTMLInputElement>('[name="password"]');
       requestAnimationFrame(() => firstInvalidInput?.focus());
       return;
     }
 
     setLoading(true);
     try {
-      handleSignedIn(await login(normalizedEmail, password));
+      handleSignedIn(await login(normalizedUsername, password));
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : bilingual(
         "Đăng nhập không thành công. Vui lòng thử lại.",
@@ -71,60 +79,66 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FBF9F5] relative flex flex-col justify-center py-6 sm:py-12 px-3 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FBF9F5] relative flex flex-col justify-center py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
 
       {/* Mobile-Friendly Top Bar */}
       <header className="w-full max-w-md mx-auto flex items-center justify-between pb-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 text-xs font-semibold text-[#6A2E00] hover:bg-white shadow-2xs transition-all"
+          className="inline-flex min-h-12 items-center gap-2 px-3 rounded-lg border border-[#EAD9C7] bg-white/80 text-sm font-semibold text-[#6A2E00] hover:bg-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96C00]"
         >
           <ArrowLeft className="w-3.5 h-3.5 text-[#D96C00]" />
           <span>{bilingual("Trang chủ", "Home")}</span>
         </Link>
         <button
           onClick={toggleLang}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-[#F2B277]/40 text-xs font-semibold text-[#6A2E00] hover:bg-white shadow-2xs transition-all cursor-pointer"
+          type="button"
+          aria-label={isEn ? "Switch language to Vietnamese" : "Chuyển ngôn ngữ sang tiếng Anh"}
+          className="inline-flex min-h-12 items-center gap-2 px-3 rounded-lg border border-[#EAD9C7] bg-white/80 text-sm font-semibold text-[#6A2E00] hover:bg-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96C00]"
         >
           <Globe className="w-3.5 h-3.5 text-[#D96C00]" />
-          <span>{isEn ? "Tiếng Việt (VI)" : "English (EN)"}</span>
+          <span>{isEn ? "VI" : "EN"}</span>
         </button>
       </header>
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center flex flex-col items-center animate-fade-up">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center flex flex-col items-center">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#F2B277]/50 hover:border-[#D96C00]/60 text-[#6A2E00] text-xs sm:text-sm font-semibold shadow-md hover:scale-105 transition-all group"
+          className="inline-flex items-center gap-3 rounded-xl px-3 py-2 text-[#6A2E00] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D96C00]"
         >
-          {/* Huy hiệu tròn nền sáng bảo vệ logo đỏ SAM luôn rực rỡ, không bị chìm hay phản bóng nền */}
-          <div className="w-6 h-6 rounded-full bg-[#FFF1E6] shadow-xs flex items-center justify-center p-0.5 shrink-0">
-            <img src={SAM_LOGO_DATA_URL} alt="Spiritual Advance Ministry" className="w-full h-full object-contain" />
+          <div className="w-10 h-10 rounded-xl bg-white ring-1 ring-[#EAD9C7] flex items-center justify-center p-1 shrink-0">
+            <img src={SAM_LOGO_DATA_URL} alt="" className="w-full h-full object-contain" />
           </div>
-          <span className="font-serif font-bold text-[#6A2E00] group-hover:text-[#D96C00] transition-colors">
+          <span className="font-serif text-base font-bold text-[#6A2E00]">
             Spiritual Advance Ministry
           </span>
         </Link>
+        <h1 className="mt-4 font-scripture text-2xl font-semibold tracking-tight text-[#2B1200]">
+          {bilingual("Đăng nhập", "Sign in")}
+        </h1>
       </div>
 
-      <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-md animate-scale-in delay-75">
-        <div className="bg-white/95 backdrop-blur-xl py-6 px-4 sm:py-8 sm:px-10 rounded-3xl border border-[#F2B277]/50 shadow-2xl space-y-5 text-[#2B1200]">
+      <div className="mt-4 sm:mt-5 sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="bg-white px-4 py-5 sm:px-6 sm:py-6 rounded-xl border border-[#EAD9C7] shadow-md shadow-amber-950/5 space-y-4 text-[#2B1200]">
 
-          <form onSubmit={handleSubmit} noValidate aria-busy={loading} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate aria-busy={loading} className="space-y-3">
             <TactileInput
-              id="login-email"
-              name="email"
+              id="login-username"
+              name="username"
               variant="default"
-              label={bilingual("Địa chỉ Email", "Email Address")}
-              type="email"
-              pattern=".+@.+\..+"
-              autoComplete="email"
-              placeholder={bilingual("ten@example.com", "name@example.com")}
-              value={email}
+              label={bilingual("Tên đăng nhập hoặc email", "Username or email")}
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              disabled={loading}
+              placeholder="nguyenvana"
+              value={username}
               onChange={(e) => {
-                setEmail(e.target.value);
-                clearFieldError("email");
+                setUsername(e.target.value);
+                clearFieldError("username");
               }}
-              error={fieldErrors.email}
+              error={fieldErrors.username}
               required
             />
 
@@ -135,53 +149,40 @@ export default function LoginPage() {
               label={bilingual("Mật khẩu", "Password")}
               type="password"
               autoComplete="current-password"
+              disabled={loading}
               placeholder="••••••••"
               value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
+              onChange={(event) => {
+                setPassword(event.target.value);
                 clearFieldError("password");
               }}
               error={fieldErrors.password}
               required
             />
-
-            <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  className="rounded border-[#F2B277]/60 text-primary-600 focus:ring-primary-500 w-4 h-4 cursor-pointer"
-                />
-                <span>{bilingual("Ghi nhớ đăng nhập", "Remember me")}</span>
-              </label>
-              <a href="#" className="font-medium text-[#D96C00] hover:text-[#BA5500] hover:underline">
-                {bilingual("Quên mật khẩu?", "Forgot password?")}
-              </a>
-            </div>
-
-            {formError && <p role="alert" className="text-sm font-medium text-rose-800">{formError}</p>}
+            {formError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-900">{formError}</p>}
 
             <TactileButton
               type="submit"
               variant="primary"
               size="md"
               disabled={loading}
-              className="w-full mt-2 rounded-xl py-2.5 text-sm font-semibold shadow-md cursor-pointer bg-[#D96C00] hover:bg-[#BA5500] text-white"
+              className="w-full"
             >
-              <span>
-                {loading
-                  ? bilingual("Đang đăng nhập...", "Signing in...")
-                  : bilingual("Đăng Nhập", "Sign In")}
-              </span>
+              {loading ? bilingual("Đang đăng nhập…", "Signing in…") : bilingual("Đăng nhập", "Sign in")}
             </TactileButton>
           </form>
 
-          {/* Divider */}
+          <p className="text-center text-sm text-slate-700">
+            {bilingual("Chưa có tài khoản? ", "New to SAM? ")}
+            <Link href="/register" className="inline-flex min-h-12 items-center font-semibold text-[#833400] underline underline-offset-4 hover:text-[#6A2E00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D96C00]">
+              {bilingual("Đăng ký", "Register")}
+            </Link>
+          </p>
+
           <div className="relative flex items-center py-0.5">
-            <span className="flex-grow border-t border-[#F2B277]/40" />
-            <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#9C3F00]/80 font-serif">
-              {bilingual("Hoặc tiếp tục với", "Or continue with")}
-            </span>
-            <span className="flex-grow border-t border-[#F2B277]/40" />
+            <span className="flex-grow border-t border-[#EAD9C7]" />
+            <span className="px-3 text-xs text-slate-500">{bilingual("Hoặc", "Or")}</span>
+            <span className="flex-grow border-t border-[#EAD9C7]" />
           </div>
 
           {/* Google OAuth Sign-In */}

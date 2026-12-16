@@ -1,23 +1,33 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
+  Logger,
+  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import bcrypt from 'bcrypt';
 import { OAuth2Client } from 'google-auth-library';
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
-import { EnvironmentVariables } from '../config/env.validation.js';
+import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { DataSource, Repository } from 'typeorm';
+import { EnvironmentVariables, NodeEnv } from '../config/env.validation.js';
 import { PASSWORD_SALT_ROUNDS } from '../users/admin-seed.service.js';
 import { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { AuthEmailChallenge } from './entities/auth-email-challenge.entity.js';
+import { EmailChallengePurpose } from './enums/email-challenge-purpose.enum.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { GoogleLoginDto } from './dto/google-login.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { RequestPasswordlessLoginDto } from './dto/request-passwordless-login.dto.js';
+import { VerifyEmailCodeDto } from './dto/verify-email-code.dto.js';
 import type {
   AuthTokens,
   JwtPayload,
@@ -34,22 +44,41 @@ type VerifiedGoogleProfile = {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+  private readonly challengeTtlMs = 10 * 60 * 1000;
+  private readonly challengeCooldownMs = 60 * 1000;
+  private readonly maxChallengeAttempts = 5;
+
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService<EnvironmentVariables, true>,
+    @Optional() @InjectDataSource() private readonly dataSource?: DataSource,
+    @InjectRepository(AuthEmailChallenge)
+    @Optional() private readonly challengeRepo?: Repository<AuthEmailChallenge>,
   ) {}
 
+  private get authDataSource() {
+    if (!this.dataSource) throw new ServiceUnavailableException('Email authentication storage is unavailable.');
+    return this.dataSource;
+  }
+
+  private get authChallengeRepo() {
+    if (!this.challengeRepo) throw new ServiceUnavailableException('Email authentication storage is unavailable.');
+    return this.challengeRepo;
+  }
+
   async register(dto: RegisterDto): Promise<AuthResult> {
-    if (await this.usersService.existsByEmail(dto.email)) {
-      throw new ConflictException('Email này đã được đăng ký');
+    const username = dto.username.toLowerCase().trim();
+    if (await this.usersService.existsByUsername(username)) {
+      throw new ConflictException('Tên đăng nhập này đã được sử dụng.');
     }
 
     const user = await this.usersService.create({
-      email: dto.email,
+      email: null,
+      username,
       passwordHash: await this.hashPassword(dto.password),
-      fullName: dto.fullName,
-      phone: dto.phone ?? null,
+      fullName: username,
     });
 
     const tokens = await this.issueTokens(user);
@@ -57,21 +86,160 @@ export class AuthService {
     return { user, tokens };
   }
 
+  async requestPasswordlessLogin(dto: RequestPasswordlessLoginDto) {
+    const email = dto.email.toLowerCase().trim();
+    const user = await this.usersService.findByEmail(email);
+    if (!user?.isActive) return this.acceptedEmailCodeResponse();
+    return this.startEmailChallenge({ email, purpose: EmailChallengePurpose.Login, fullName: user.fullName, phone: null });
+  }
+
+  async verifyPasswordlessLogin(dto: VerifyEmailCodeDto): Promise<AuthResult> {
+    const email = dto.email.toLowerCase().trim();
+    const outcome = await this.authDataSource.transaction(async (manager) => {
+      const challenges = manager.getRepository(AuthEmailChallenge);
+      const challenge = await challenges.findOne({
+        where: { email, purpose: EmailChallengePurpose.Login },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!challenge) return { error: 'invalid' as const };
+      if (challenge.expiresAt.getTime() <= Date.now() || challenge.attempts >= this.maxChallengeAttempts) {
+        await challenges.delete({ id: challenge.id });
+        return { error: 'invalid' as const };
+      }
+      if (!this.challengeCodeMatches(challenge, dto.code)) {
+        challenge.attempts += 1;
+        if (challenge.attempts >= this.maxChallengeAttempts) await challenges.delete({ id: challenge.id });
+        else await challenges.save(challenge);
+        return { error: 'invalid' as const };
+      }
+
+      const user = await manager.getRepository(User).findOneBy({ email });
+      await challenges.delete({ id: challenge.id });
+      return user?.isActive ? { user } : { error: 'invalid' as const };
+    });
+
+    if ('error' in outcome) throw new UnauthorizedException('The verification code is invalid or has expired.');
+    const tokens = await this.issueTokens(outcome.user);
+    await this.usersService.markLogin(outcome.user.id);
+    return { user: await this.usersService.findById(outcome.user.id), tokens };
+  }
+
+  private acceptedEmailCodeResponse() {
+    return { accepted: true, message: 'If the account can sign in by email, a verification code will be sent.' };
+  }
+
+  private async startEmailChallenge(input: {
+    email: string;
+    purpose: EmailChallengePurpose;
+    fullName: string;
+    phone: string | null;
+  }) {
+    const existing = await this.authChallengeRepo.findOneBy({ email: input.email, purpose: input.purpose });
+    const now = new Date();
+    if (existing && now.getTime() - existing.sentAt.getTime() < this.challengeCooldownMs) {
+      if (input.purpose === EmailChallengePurpose.Login) return this.acceptedEmailCodeResponse();
+      throw new HttpException('Please wait before requesting another verification code.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const expiresAt = new Date(now.getTime() + this.challengeTtlMs);
+    const previewOnly = await this.sendEmailChallenge(input.email, input.fullName, code, input.purpose);
+    const challenge = existing ?? this.authChallengeRepo.create();
+    Object.assign(challenge, {
+      email: input.email,
+      purpose: input.purpose,
+      codeHash: this.hashChallengeCode(input.email, input.purpose, code),
+      fullName: input.purpose === EmailChallengePurpose.Registration ? input.fullName : null,
+      phone: input.purpose === EmailChallengePurpose.Registration ? input.phone : null,
+      expiresAt,
+      sentAt: now,
+      attempts: 0,
+    });
+    await this.authChallengeRepo.save(challenge);
+
+    if (input.purpose === EmailChallengePurpose.Login) {
+      return {
+        ...this.acceptedEmailCodeResponse(),
+        expiresAt: expiresAt.toISOString(),
+        ...(previewOnly ? { previewCode: code } : {}),
+      };
+    }
+    return {
+      accepted: true,
+      expiresAt: expiresAt.toISOString(),
+      ...(previewOnly ? { previewCode: code } : {}),
+    };
+  }
+
+  private async sendEmailChallenge(email: string, fullName: string, code: string, purpose: EmailChallengePurpose) {
+    const apiKey = this.config.get('RESEND_API_KEY', { infer: true })?.trim();
+    if (!apiKey) {
+      if (this.config.get('NODE_ENV', { infer: true }) === NodeEnv.Production) {
+        throw new ServiceUnavailableException('Passwordless email delivery is not configured.');
+      }
+      return true;
+    }
+
+    const configuredFrom = this.config.get('RESEND_FROM_EMAIL', { infer: true })?.trim();
+    const from = configuredFrom || (this.config.get('NODE_ENV', { infer: true }) === NodeEnv.Production
+      ? null
+      : 'Spiritual Advance Ministry <onboarding@resend.dev>');
+    if (!from) throw new ServiceUnavailableException('Configure RESEND_FROM_EMAIL to send verification emails.');
+
+    const isRegistration = purpose === EmailChallengePurpose.Registration;
+    const safeName = fullName.replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[character] ?? character);
+    let response: Response;
+    try {
+      response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from,
+          to: [email],
+          subject: isRegistration ? 'Verify your SAM account' : 'Your SAM sign-in code',
+          html: `<p>Hello ${safeName || 'there'},</p><p>Your Spiritual Advance Ministry verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:8px">${code}</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p>`,
+        }),
+      });
+    } catch {
+      throw new ServiceUnavailableException('Unable to send the verification email right now.');
+    }
+    if (!response.ok) {
+      this.logger.error(`Resend rejected an auth email with status ${response.status}.`);
+      throw new ServiceUnavailableException('Unable to send the verification email right now.');
+    }
+    return false;
+  }
+
+  private hashChallengeCode(email: string, purpose: EmailChallengePurpose, code: string) {
+    const secret = this.config.get('JWT_REFRESH_SECRET', { infer: true });
+    return createHmac('sha256', secret).update(`${purpose}:${email}:${code}`).digest('hex');
+  }
+
+  private challengeCodeMatches(challenge: AuthEmailChallenge, code: string) {
+    const expected = Buffer.from(challenge.codeHash, 'hex');
+    const actual = Buffer.from(this.hashChallengeCode(challenge.email, challenge.purpose, code), 'hex');
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
+  }
+
   async login(dto: LoginDto): Promise<AuthResult> {
-    const user = await this.usersService.findByEmailWithSecrets(dto.email);
+    const username = dto.username.toLowerCase().trim();
+    const user = await this.usersService.findByUsernameWithSecrets(username)
+      ?? await this.usersService.findByEmailWithSecrets(username);
 
     if (!user) {
-      throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
+      throw new UnauthorizedException('Tên đăng nhập hoặc mật khẩu không chính xác');
     }
 
     if (!user.passwordHash) {
       throw new UnauthorizedException(
-        'Tài khoản này được liên kết với Google. Vui lòng chọn Tiếp tục với Google để đăng nhập',
+        'This account has no password. Sign in with an email code or continue with Google.',
       );
     }
 
     if (!(await bcrypt.compare(dto.password, user.passwordHash))) {
-      throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
+      throw new UnauthorizedException('Tên đăng nhập hoặc mật khẩu không chính xác');
     }
 
     if (!user.isActive) {
@@ -296,7 +464,7 @@ export class AuthService {
     await this.usersService.updateRefreshTokenHash(userId, null);
   }
 
-  async changePassword(userId: string, dto: ChangePasswordDto): Promise<void> {
+  async changePassword(userId: string, dto: ChangePasswordDto): Promise<AuthTokens> {
     const user = await this.usersService.findByIdWithSecrets(userId);
 
     if (!user) {
@@ -317,6 +485,7 @@ export class AuthService {
       user.id,
       await this.hashPassword(dto.newPassword),
     );
+    return this.issueTokens(user);
   }
 
   hashPassword(password: string): Promise<string> {
@@ -341,11 +510,12 @@ export class AuthService {
   }
 
   private async issueTokens(
-    user: Pick<User, 'id' | 'email' | 'role'>,
+    user: Pick<User, 'id' | 'email' | 'username' | 'role'>,
   ): Promise<AuthTokens> {
     const payload: JwtPayload = {
       sub: user.id,
-      email: user.email,
+      ...(user.email ? { email: user.email } : {}),
+      ...(user.username ? { username: user.username } : {}),
       role: user.role,
     };
 

@@ -2,7 +2,8 @@ import { Role } from '../../common/enums/role.enum.js';
 
 export interface JwtPayload {
   sub: string;
-  email: string;
+  email?: string;
+  username?: string;
   role: Role;
   jti?: string;
 }

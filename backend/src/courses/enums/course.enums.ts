@@ -13,3 +13,13 @@ export enum CourseLanguage {
   English = 'en',
   Bilingual = 'bilingual',
 }
+
+export enum CourseAssessmentScope {
+  Lesson = 'lesson',
+  Final = 'final',
+}
+
+export enum CourseEnrollmentStatus {
+  InProgress = 'in_progress',
+  Completed = 'completed',
+}

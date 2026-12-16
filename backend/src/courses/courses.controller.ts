@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Res,
   UploadedFile,
@@ -36,6 +37,9 @@ import { CreateLessonDto } from './dto/create-lesson.dto.js';
 import { SaveLessonProgressDto } from './dto/lesson-progress.dto.js';
 import { UpdateCourseDto } from './dto/update-course.dto.js';
 import { UpdateLessonDto } from './dto/update-lesson.dto.js';
+import { SubmitAssessmentDto } from './dto/submit-assessment.dto.js';
+import { UpsertCourseAssessmentDto } from './dto/upsert-course-assessment.dto.js';
+import { CourseLearningService } from './course-learning.service.js';
 
 const COURSE_MEDIA = { thumbnailUrl: 'image' } as const;
 const LESSON_MEDIA = { videoUrl: 'video', studyGuidePdfUrl: 'pdf' } as const;
@@ -46,15 +50,46 @@ const LESSON_MEDIA = { videoUrl: 'video', studyGuidePdfUrl: 'pdf' } as const;
 export class CoursesController {
   constructor(
     private readonly coursesService: CoursesService,
+    private readonly courseLearningService: CourseLearningService,
     private readonly excelService: ExcelService,
   ) {}
+
+  private publicCourse<T extends { lessons?: Array<{
+    id: string;
+    courseId: string;
+    title: string;
+    slug: string;
+    duration: number;
+    orderIndex: number;
+    createdAt: Date;
+  }> }>(course: T) {
+    return {
+      ...course,
+      lessons: (course.lessons ?? []).map((lesson) => ({
+        id: lesson.id,
+        courseId: lesson.courseId,
+        title: lesson.title,
+        slug: lesson.slug,
+        duration: lesson.duration,
+        orderIndex: lesson.orderIndex,
+        createdAt: lesson.createdAt,
+        videoUrl: null,
+        scriptureReference: null,
+        studyGuidePdfUrl: null,
+        discussionQuestions: null,
+      })),
+    };
+  }
 
   @Public()
   @Get()
   @ApiOperation({ summary: 'Xem danh sách khóa học đã xuất bản (lọc chuyên mục, ngôn ngữ)' })
   @ApiResponse({ status: 200, description: 'Danh sách khóa học' })
   findAll(@Query() query: CourseQueryDto) {
-    return this.coursesService.findAll(query, { publishedOnly: true });
+    return this.coursesService.findAll(query, { publishedOnly: true }).then((result) => ({
+      ...result,
+      items: result.items.map((course) => this.publicCourse(course)),
+    }));
   }
 
   @Roles(Role.Admin)
@@ -71,6 +106,34 @@ export class CoursesController {
   @ApiResponse({ status: 200, description: 'Chi tiết khóa học quản trị' })
   findForAdmin(@Param('slug') slug: string) {
     return this.coursesService.findBySlug(slug, { publishedOnly: false });
+  }
+
+  @Get('my-learning')
+  @ApiOperation({ summary: 'KhÃ³a há»c Ä‘Ã£ ghi danh vÃ  tiáº¿n Ä‘á»™ há»c cá»§a tÃ´i' })
+  getMyLearning(@CurrentUser('id') userId: string) {
+    return this.courseLearningService.getMyLearning(userId);
+  }
+
+  @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
+  @Get('admin/:courseId/enrollments')
+  getAdminEnrollments(@Param('courseId') courseId: string) {
+    return this.courseLearningService.getAdminEnrollments(courseId);
+  }
+
+  @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
+  @Get('admin/:courseId/assessments')
+  getAdminAssessments(@Param('courseId') courseId: string) {
+    return this.courseLearningService.getAdminAssessments(courseId);
+  }
+
+  @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
+  @Put('admin/:courseId/assessments')
+  upsertAssessment(
+    @Param('courseId') courseId: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: UpsertCourseAssessmentDto,
+  ) {
+    return this.courseLearningService.upsertAssessment(courseId, userId, dto);
   }
 
   @Roles(Role.Admin, Role.SeniorPastor, Role.MinistryLeader)
@@ -116,7 +179,36 @@ export class CoursesController {
   @ApiOperation({ summary: 'Xem chi tiết khóa học đã xuất bản và danh sách bài học theo slug' })
   @ApiResponse({ status: 200, description: 'Chi tiết khóa học' })
   findBySlug(@Param('slug') slug: string) {
-    return this.coursesService.findBySlug(slug);
+    return this.coursesService.findBySlug(slug).then((course) => this.publicCourse(course));
+  }
+
+  @Public()
+  @Get('certificates/:code')
+  verifyCertificate(@Param('code') code: string) {
+    return this.courseLearningService.verifyCertificate(code);
+  }
+
+  @Post(':id/enroll')
+  enroll(@Param('id') courseId: string, @CurrentUser('id') userId: string) {
+    return this.courseLearningService.enroll(userId, courseId);
+  }
+
+  @Get(':id/classroom')
+  getClassroom(
+    @Param('id') courseId: string,
+    @CurrentUser('id') userId: string,
+    @Query('lessonId') lessonId?: string,
+  ) {
+    return this.courseLearningService.getClassroom(userId, courseId, lessonId);
+  }
+
+  @Post('assessments/:assessmentId/attempts')
+  submitAssessment(
+    @Param('assessmentId') assessmentId: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: SubmitAssessmentDto,
+  ) {
+    return this.courseLearningService.submitAssessment(userId, assessmentId, dto);
   }
 
   @Post()
@@ -175,14 +267,14 @@ export class CoursesController {
   @ApiOperation({ summary: 'Lấy danh sách bài học đã hoàn thành của người dùng hiện tại' })
   @ApiResponse({ status: 200, description: 'ID các bài học đã hoàn thành thuộc khóa học đã xuất bản' })
   getCompletedLessons(@CurrentUser('id') userId: string) {
-    return this.coursesService.getCompletedLessons(userId);
+    return this.courseLearningService.getCompletedLessons(userId);
   }
 
   @Get(':id/my-progress')
   @ApiOperation({ summary: 'Lấy tiến độ học tập của tín hữu cho khóa học này' })
   @ApiResponse({ status: 200, description: 'Tiến độ học tập và ghi chú' })
   getMyProgress(@Param('id') id: string, @CurrentUser('id') userId: string) {
-    return this.coursesService.getUserCourseProgress(userId, id);
+    return this.courseLearningService.getCourseProgress(userId, id);
   }
 
   @Post('lessons/:lessonId/progress')
@@ -193,6 +285,6 @@ export class CoursesController {
     @CurrentUser('id') userId: string,
     @Body() dto: SaveLessonProgressDto,
   ) {
-    return this.coursesService.saveLessonProgress(userId, lessonId, dto);
+    return this.courseLearningService.saveLessonProgress(userId, lessonId, dto);
   }
 }

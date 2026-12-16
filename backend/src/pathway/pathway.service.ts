@@ -245,7 +245,7 @@ export class PathwayService {
           user: {
             id: user.id,
             fullName: user.fullName,
-            email: user.email,
+            email: user.email ?? '',
             phone: user.phone,
             role: user.role,
             avatarUrl: user.avatarUrl,

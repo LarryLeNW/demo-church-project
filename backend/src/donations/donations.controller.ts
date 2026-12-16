@@ -82,7 +82,7 @@ export class DonationsController {
     @CurrentUser() user: User,
     @Query() query: DonationQueryDto,
   ) {
-    return this.donationsService.getMyHistory(user.id, user.email, query);
+    return this.donationsService.getMyHistory(user.id, user.email ?? '', query);
   }
 
   @Get('annual-statement')
@@ -93,7 +93,7 @@ export class DonationsController {
     @Query('year') year?: number,
   ) {
     const targetYear = year ? Number(year) : new Date().getFullYear();
-    return this.donationsService.getAnnualTaxStatement(user.id, user.email, targetYear);
+    return this.donationsService.getAnnualTaxStatement(user.id, user.email ?? '', targetYear);
   }
 
   @Get('annual-statement/print')
@@ -105,7 +105,7 @@ export class DonationsController {
     @Res() res: Response,
   ) {
     const targetYear = year ? Number(year) : new Date().getFullYear();
-    const statement = await this.donationsService.getAnnualTaxStatement(user.id, user.email, targetYear);
+    const statement = await this.donationsService.getAnnualTaxStatement(user.id, user.email ?? '', targetYear);
     const html = this.donationsService.renderAnnualTaxStatementHtml(statement);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);

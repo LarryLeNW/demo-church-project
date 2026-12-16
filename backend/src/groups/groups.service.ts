@@ -399,7 +399,10 @@ export class GroupsService {
           select: { id: true, email: true },
         })
       : [];
-    const leaderByEmail = new Map(leaders.map((u) => [u.email.toLowerCase(), u.id]));
+    const leaderByEmail = new Map<string, string>();
+    leaders.forEach((leader) => {
+      if (leader.email) leaderByEmail.set(leader.email.toLowerCase(), leader.id);
+    });
 
     const validCategories = new Set<string>(Object.values(GroupCategory));
     const errors: ExcelImportError[] = [];

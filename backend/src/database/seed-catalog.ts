@@ -8,10 +8,13 @@ import { DataSource, In } from 'typeorm';
 import { MEDIA_DIRECTORY, MEDIA_URL } from '../common/media/media-upload.interceptor.js';
 import { NodeEnv, validateEnv, type EnvironmentVariables } from '../config/env.validation.js';
 import { Course } from '../courses/entities/course.entity.js';
+import { CourseAssessment } from '../courses/entities/course-assessment.entity.js';
 import { Lesson } from '../courses/entities/lesson.entity.js';
-import { CourseCategory, CourseLanguage } from '../courses/enums/course.enums.js';
+import { CourseCategory, CourseLanguage, CourseAssessmentScope } from '../courses/enums/course.enums.js';
 import { LibraryResource } from '../library/entities/library-resource.entity.js';
 import { LibraryCategory, LibraryResourceType } from '../library/enums/library.enums.js';
+import { Role } from '../common/enums/role.enum.js';
+import { User } from '../users/entities/user.entity.js';
 import { mysqlConnectionOptions } from './database.options.js';
 
 type Topic = [titleVi: string, titleEn: string, course: CourseCategory, library: LibraryCategory, cover: string, reading: string];
@@ -99,6 +102,19 @@ async function seedCatalog(): Promise<void> {
     orderIndex: 199,
   });
 
+  const learningDemoCourse = {
+    id: demoId(1, 100),
+    slug: 'demo-lo-trinh-mon-do-hoa',
+    title: '[Demo] Lộ trình môn đồ hóa',
+    description: 'Khóa học mẫu để xem ghi danh, học tuần tự, quiz từng bài, thi cuối khóa và cấp chứng chỉ.',
+    thumbnailUrl: '/ministry/biblical-teaching.jpg',
+    category: CourseCategory.Discipleship,
+    language: CourseLanguage.Bilingual,
+    instructorName: instructor,
+    isPublished: true,
+    orderIndex: 300,
+  };
+
   const originalLessons = courseRows.flatMap((course, index) => {
     const english = course.language === CourseLanguage.English;
     const titles = english ? ['Reading and reflection', 'Discussion and application'] : ['Đọc và suy ngẫm', 'Thảo luận và áp dụng'];
@@ -169,7 +185,89 @@ async function seedCatalog(): Promise<void> {
       orderIndex: lessonIndex + 3,
     }));
   });
-  const lessonRows = [...originalLessons, ...previewLessons];
+  const learningDemoLessons = [
+    {
+      id: demoId(2, 501),
+      courseId: learningDemoCourse.id,
+      title: 'Bài 1: Bắt đầu đời sống mới',
+      slug: 'demo-bat-dau-doi-song-moi',
+      videoUrl: `${MEDIA_URL}/${media.faithLesson.name}`,
+      duration: 15,
+      scriptureReference: 'Giăng 3:1–17 | John 3:1–17',
+      studyGuidePdfUrl: `${MEDIA_URL}/${media.notes.name}`,
+      discussionQuestions: ['Ân điển thay đổi cách bạn nhìn về đời sống mới như thế nào?'],
+      orderIndex: 1,
+    },
+    {
+      id: demoId(2, 502),
+      courseId: learningDemoCourse.id,
+      title: 'Bài 2: Lời Chúa và đời sống cầu nguyện',
+      slug: 'demo-loi-chua-va-cau-nguyen',
+      videoUrl: `${MEDIA_URL}/${media.readingLesson.name}`,
+      duration: 15,
+      scriptureReference: 'Thi Thiên 119:105 | Psalm 119:105',
+      studyGuidePdfUrl: `${MEDIA_URL}/${media.worksheet.name}`,
+      discussionQuestions: ['Bạn có thể dành thời gian nào trong tuần để đọc Kinh Thánh và cầu nguyện?'],
+      orderIndex: 2,
+    },
+    {
+      id: demoId(2, 503),
+      courseId: learningDemoCourse.id,
+      title: 'Bài 3: Phục vụ với tinh thần khiêm nhường',
+      slug: 'demo-phuc-vu-khiem-nhuong',
+      videoUrl: `${MEDIA_URL}/${media.video.name}`,
+      duration: 4,
+      scriptureReference: 'Mác 10:42–45 | Mark 10:42–45',
+      studyGuidePdfUrl: `${MEDIA_URL}/${media.notes.name}`,
+      discussionQuestions: ['Một cách cụ thể bạn có thể phục vụ người khác trong tuần này là gì?'],
+      orderIndex: 3,
+    },
+  ];
+  const lessonRows = [...originalLessons, ...previewLessons, ...learningDemoLessons];
+
+  const demoAssessmentSeeds = [
+    {
+      lessonId: demoId(2, 501),
+      scope: CourseAssessmentScope.Lesson,
+      scopeKey: `lesson:${demoId(2, 501)}`,
+      title: 'Quiz bài 1: Đời sống mới',
+      questions: [
+        { id: demoId(4, 501), prompt: 'Theo Ê-phê-sô 2:8–9, sự cứu rỗi đến bởi điều gì?', options: ['Việc làm của con người', 'Ân điển bởi đức tin', 'Kiến thức thế gian', 'Dòng dõi gia đình'], correctOptionIndex: 1, explanation: 'Sự cứu rỗi là món quà bởi ân điển, nhận lãnh qua đức tin.' },
+        { id: demoId(4, 502), prompt: 'Trong Đấng Christ, người tin nhận được điều gì?', options: ['Một đời sống mới', 'Sự miễn trừ mọi khó khăn', 'Quyền phán xét người khác'], correctOptionIndex: 0, explanation: '2 Cô-rinh-tô 5:17 nói người ở trong Đấng Christ là tạo vật mới.' },
+      ],
+    },
+    {
+      lessonId: demoId(2, 502),
+      scope: CourseAssessmentScope.Lesson,
+      scopeKey: `lesson:${demoId(2, 502)}`,
+      title: 'Quiz bài 2: Lời Chúa và cầu nguyện',
+      questions: [
+        { id: demoId(4, 503), prompt: 'Thi Thiên 119:105 ví Lời Chúa như điều gì?', options: ['Ngọn đèn cho chân và ánh sáng cho đường lối', 'Một bản đồ địa lý', 'Một lời hứa về sự giàu có'], correctOptionIndex: 0, explanation: 'Lời Chúa soi dẫn các bước đi và đường lối của người tin.' },
+        { id: demoId(4, 504), prompt: 'Cầu nguyện giúp người tin làm gì?', options: ['Thay đổi ý muốn Chúa', 'Tương giao với Chúa và trình dâng điều lo lắng', 'Tránh mọi trách nhiệm'], correctOptionIndex: 1, explanation: 'Cầu nguyện là tương giao và phó thác, không phải cách điều khiển Chúa.' },
+      ],
+    },
+    {
+      lessonId: demoId(2, 503),
+      scope: CourseAssessmentScope.Lesson,
+      scopeKey: `lesson:${demoId(2, 503)}`,
+      title: 'Quiz bài 3: Phục vụ khiêm nhường',
+      questions: [
+        { id: demoId(4, 505), prompt: 'Chúa Jesus dạy người lớn nhất phải là người như thế nào?', options: ['Người được phục vụ nhiều nhất', 'Người làm tôi tớ phục vụ mọi người', 'Người có địa vị cao nhất'], correctOptionIndex: 1, explanation: 'Mác 10:43–45 đặt sự phục vụ làm khuôn mẫu lãnh đạo.' },
+        { id: demoId(4, 506), prompt: 'Động cơ phục vụ theo gương Đấng Christ là gì?', options: ['Tình yêu và sự khiêm nhường', 'Danh tiếng cá nhân', 'Sự ganh đua'], correctOptionIndex: 0, explanation: 'Người tin phục vụ vì yêu thương, noi theo sự hy sinh của Chúa.' },
+      ],
+    },
+    {
+      lessonId: null,
+      scope: CourseAssessmentScope.Final,
+      scopeKey: 'final',
+      title: 'Thi cuối khóa: Nền tảng môn đồ hóa',
+      questions: [
+        { id: demoId(4, 507), prompt: 'Điều gì là nền tảng của sự cứu rỗi?', options: ['Ân điển Đức Chúa Trời nhận lãnh bởi đức tin', 'Thành tích phục vụ', 'Sự hiểu biết hoàn hảo'], correctOptionIndex: 0, explanation: 'Ê-phê-sô 2:8–9.' },
+        { id: demoId(4, 508), prompt: 'Lời Chúa có vai trò nào trong đời sống người tin?', options: ['Soi dẫn và dạy dỗ', 'Chỉ dùng trong ngày nhóm', 'Thay thế sự cầu nguyện'], correctOptionIndex: 0, explanation: 'Kinh Thánh hướng dẫn đời sống và sự thực hành đức tin.' },
+        { id: demoId(4, 509), prompt: 'Theo gương Chúa Jesus, người lãnh đạo phục vụ bằng tinh thần nào?', options: ['Khiêm nhường và yêu thương', 'Ép buộc và tự tôn', 'Tìm phần thưởng trước hết'], correctOptionIndex: 0, explanation: 'Mác 10:45 cho thấy Chúa đến để phục vụ.' },
+      ],
+    },
+  ];
 
   const bookRows = topics.map(([vi, en, , category], index) => ({
     id: demoId(3, index + 1),
@@ -214,7 +312,7 @@ async function seedCatalog(): Promise<void> {
 
   const dataSource = new DataSource({
     ...mysqlConnectionOptions(new ConfigService<EnvironmentVariables, true>(env)),
-    entities: [Course, Lesson, LibraryResource],
+    entities: [Course, Lesson, CourseAssessment, LibraryResource, User],
   });
 
   await dataSource.initialize();
@@ -223,17 +321,19 @@ async function seedCatalog(): Promise<void> {
     const counts = await dataSource.transaction(async (manager) => {
       const courses = manager.getRepository(Course);
       const lessons = manager.getRepository(Lesson);
+      const assessments = manager.getRepository(CourseAssessment);
       const resources = manager.getRepository(LibraryResource);
       const resourceRows = [...bookRows, ...videoRows];
+      const allCourseRows = [...courseRows, learningDemoCourse];
 
-      const existingCourses = await courses.findBy({ id: In(courseRows.map(({ id }) => id)) });
+      const existingCourses = await courses.findBy({ id: In(allCourseRows.map(({ id }) => id)) });
       const existingLessons = await lessons.findBy({ id: In(lessonRows.map(({ id }) => id)) });
       const existingResources = await resources.findBy({ id: In(resourceRows.map(({ id }) => id)) });
 
       const courseIds = new Set(existingCourses.map(({ id }) => id));
       const lessonIds = new Set(existingLessons.map(({ id }) => id));
       const resourceIds = new Set(existingResources.map(({ id }) => id));
-      const newCourses = courseRows.filter(({ id }) => !courseIds.has(id));
+      const newCourses = allCourseRows.filter(({ id }) => !courseIds.has(id));
       const newLessons = lessonRows.filter(({ id }) => !lessonIds.has(id));
       const newResources = resourceRows.filter(({ id }) => !resourceIds.has(id));
 
@@ -241,10 +341,42 @@ async function seedCatalog(): Promise<void> {
       if (newLessons.length) await lessons.insert(newLessons);
       if (newResources.length) await resources.insert(newResources);
 
-      return { courses: newCourses.length, lessons: newLessons.length, resources: newResources.length };
+      const existingAssessmentKeys = new Set((await assessments.find({
+        where: { courseId: learningDemoCourse.id },
+        select: { scopeKey: true },
+      })).map(({ scopeKey }) => scopeKey));
+      const missingAssessments = demoAssessmentSeeds.filter(({ scopeKey }) => !existingAssessmentKeys.has(scopeKey));
+      if (missingAssessments.length > 0) {
+        const creator = await manager.getRepository(User).findOne({
+          where: { role: Role.Admin, isActive: true },
+          order: { createdAt: 'ASC' },
+        });
+        if (!creator) {
+          throw new Error('Create an active admin account before seeding the demo assessments.');
+        }
+
+        for (const assessment of missingAssessments) {
+          await assessments.save(assessments.create({
+            ...assessment,
+            courseId: learningDemoCourse.id,
+            passingScore: 70,
+            maxAttempts: 3,
+            isPublished: true,
+            version: 1,
+            createdBy: creator.id,
+          }));
+        }
+      }
+
+      return {
+        courses: newCourses.length,
+        lessons: newLessons.length,
+        assessments: missingAssessments.length,
+        resources: newResources.length,
+      };
     });
 
-    console.log(`Đã thêm ${counts.courses} khóa học, ${counts.lessons} bài học và ${counts.resources} tài liệu mẫu.`);
+    console.log(`Đã thêm ${counts.courses} khóa học, ${counts.lessons} bài học, ${counts.assessments} bài kiểm tra và ${counts.resources} tài liệu mẫu.`);
   } finally {
     await dataSource.destroy();
   }

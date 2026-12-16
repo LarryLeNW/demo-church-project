@@ -12,7 +12,8 @@ export function getPostSignInPath(role: Role) {
 
 export interface User {
   id: string;
-  email: string;
+  email: string | null;
+  username: string | null;
   fullName: string;
   phone: string | null;
   role: Role;
@@ -31,6 +32,13 @@ interface AuthResponse {
   tokens: StoredTokens;
 }
 
+export interface EmailCodeRequestResult {
+  accepted: boolean;
+  message?: string;
+  expiresAt?: string;
+  previewCode?: string;
+}
+
 export interface GoogleLoginPayload {
   idToken?: string;
   code?: string;
@@ -41,9 +49,12 @@ interface AuthContextType {
   user: User | null;
   tokens: StoredTokens | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  login: (username: string, password: string) => Promise<User>;
   loginWithGoogle: (payload: GoogleLoginPayload) => Promise<User>;
-  register: (data: { email: string; password: string; fullName: string; phone?: string }) => Promise<User>;
+  register: (data: { username: string; password: string }) => Promise<User>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  requestPasswordlessLogin: (email: string) => Promise<EmailCodeRequestResult>;
+  verifyPasswordlessLogin: (email: string, code: string) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -87,12 +98,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return unsubscribe;
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (username: string, password: string) => {
     setIsLoading(true);
     try {
       const res = await apiFetch<AuthResponse>("/auth/login", {
         method: "POST",
-        body: { email, password },
+        body: { username, password },
         auth: false,
       });
       setTokens(res.tokens);
@@ -121,7 +132,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (data: { email: string; password: string; fullName: string; phone?: string }) => {
+  const register = async (data: { username: string; password: string }) => {
     setIsLoading(true);
     try {
       const res = await apiFetch<AuthResponse>("/auth/register", {
@@ -137,6 +148,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(false);
     }
   };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    const response = await apiFetch<{ accessToken: string; refreshToken: string }>("/auth/password", {
+      method: "PATCH",
+      body: { currentPassword, newPassword },
+    });
+    const rotatedTokens = { accessToken: response.accessToken, refreshToken: response.refreshToken };
+    setTokens(rotatedTokens);
+    setTokensState(rotatedTokens);
+  };
+
+  const requestPasswordlessLogin = (email: string) =>
+    apiFetch<EmailCodeRequestResult>("/auth/login/passwordless/request", {
+      method: "POST",
+      body: { email },
+      auth: false,
+    });
+
+  const completePasswordlessSignIn = async (path: string, email: string, code: string) => {
+    setIsLoading(true);
+    try {
+      const response = await apiFetch<AuthResponse>(path, {
+        method: "POST",
+        body: { email, code },
+        auth: false,
+      });
+      setTokens(response.tokens);
+      setTokensState(response.tokens);
+      setUser(response.user);
+      return response.user;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const verifyPasswordlessLogin = (email: string, code: string) =>
+    completePasswordlessSignIn("/auth/login/passwordless/verify", email, code);
 
   const logout = async () => {
     try {
@@ -159,6 +207,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         loginWithGoogle,
         register,
+        changePassword,
+        requestPasswordlessLogin,
+        verifyPasswordlessLogin,
         logout,
         refreshUser: fetchProfile,
       }}
