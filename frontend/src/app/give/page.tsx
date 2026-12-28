@@ -42,7 +42,7 @@ export default function GivePage() {
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const headingStyle = isEn ? undefined : { fontFamily: '"Times New Roman", var(--font-sans)' };
+  const headingStyle = isEn ? undefined : { fontFamily: '"Normal Ampersand", "Times New Roman", var(--font-sans)' };
 
   const getImpactDescription = () => {
     if (customAmount) {
