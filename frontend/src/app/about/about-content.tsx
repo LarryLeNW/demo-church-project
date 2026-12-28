@@ -287,55 +287,13 @@ export default function AboutContent() {
         <section aria-labelledby="about-leadership" className="border-t border-[#E6D9C9] bg-[#F6EFE6]">
           <div className="mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-20">
             <h2 id="about-leadership" className="text-3xl font-semibold tracking-tight sm:text-5xl">
-              {websiteText("partners.label", "Chủ Tịch & Đối Tác Mục Vụ", "President & Partners")}
+              {websiteText("partners.title", "Đối Tác Mục Vụ", "Ministry Partners")}
             </h2>
             <p className="mt-3 text-xs font-semibold uppercase leading-relaxed tracking-[0.12em] text-burnt-orange">
               {websiteText("partners.heading", "Những Người Đồng Công Phục Sự", "Co-Laborers for Kingdom Purpose")}
             </p>
 
-            <article className="mt-7 grid overflow-hidden rounded-3xl bg-[#FEFCF8] sm:mt-9 md:grid-cols-[0.82fr_1.18fr]">
-              <div className="relative aspect-[4/3] bg-[#EEE6DB] md:aspect-auto md:min-h-80">
-                <Image
-                  src="/people/sam-president.jpg"
-                  alt={bilingual("Chủ Tịch Spiritual Advance Ministry", "President of Spiritual Advance Ministry")}
-                  fill
-                  sizes="(min-width: 1280px) 500px, (min-width: 768px) 41vw, 100vw"
-                  className="object-cover object-[46%_22%]"
-                />
-              </div>
-
-              <div className="self-center px-6 py-7 sm:p-9 xl:p-12">
-                <h3 className="text-2xl font-semibold leading-tight sm:text-3xl">
-                  {websiteText("president.organization", "Spiritual Advance Ministry Inc.")}
-                </h3>
-                <p className="mt-3 text-xs font-semibold uppercase tracking-[0.12em] text-burnt-orange">
-                  {websiteText("president.role", "Chủ Tịch & Người Sáng Lập", "Founder & President")}
-                </p>
-                <p className="mt-2 font-scripture text-base italic text-slate-700">
-                  {websiteText(
-                    "president.subtitle",
-                    "Lãnh đạo mục vụ & định hướng khải tượng",
-                    "Ministry Leadership & Vision Stewardship",
-                  )}
-                </p>
-                <p className="mt-4 max-w-[64ch] text-base leading-[1.8] text-slate-700">
-                  {websiteText(
-                    "president.description",
-                    "Mang khải tượng dẫn dắt các tín hữu vào mối tương giao sâu nhiệm hơn với Đức Thánh Linh, đồng thời kết nối các Hội thánh, ban giảng huấn và đối tác mục vụ để trang bị tôi tớ Chúa tại Việt Nam và cộng đồng người Việt khắp thế giới.",
-                    "Carrying a vision to lead believers into deeper intimacy with the Holy Spirit while connecting churches, faculty, and ministry partners to equip servants of Christ in Vietnam and Vietnamese communities worldwide.",
-                  )}
-                </p>
-                <blockquote className="mt-5 border-t border-[#DFD1C1] pt-4 font-scripture text-lg italic leading-relaxed text-burnt-orange">
-                  {websiteText(
-                    "president.quote",
-                    "“Mọi điều chúng tôi phục vụ đều nương cậy nơi quyền năng và sự dẫn dắt của Đức Thánh Linh.”",
-                    "“Everything we serve flows from dependence on the power and guidance of the Holy Spirit.”",
-                  )}
-                </blockquote>
-              </div>
-            </article>
-
-            <div className="mt-9 grid gap-x-7 gap-y-9 md:grid-cols-3">
+            <div className="mt-8 grid gap-x-7 gap-y-9 md:grid-cols-3">
               {ministryPartners.map((partner) => (
                 <article key={partner.role.key}>
                   <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-[#EEE6DB]">
