@@ -128,7 +128,7 @@ export default function HomeContent() {
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 md:px-8 text-center space-y-5">
           <ScrollReveal variant="slide-up" delay={50}>
-            <h1 className="font-scripture text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] [text-wrap:balance] drop-shadow-md">
+            <h1 className="font-accent text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] [text-wrap:balance] drop-shadow-md">
               {websiteText("hero.title", "Spiritual Advance Ministry")}
             </h1>
           </ScrollReveal>

@@ -42,7 +42,7 @@ export default function GivePage() {
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const headingStyle = isEn ? undefined : { fontFamily: '"Normal Ampersand", "Times New Roman", var(--font-sans)' };
+  const headingStyle = isEn ? undefined : { fontFamily: '"Normal Ampersand", var(--font-sans)' };
 
   const getImpactDescription = () => {
     if (customAmount) {
@@ -564,7 +564,7 @@ export default function GivePage() {
                 {/* Circular Gold Seal */}
                 <div className="w-11 h-11 rounded-full border border-[#D96C00] bg-[#FFF5ED] text-[#D96C00] font-serif font-bold text-[10px] shrink-0 flex flex-col items-center justify-center shadow-xs">
                   <Award className="w-3.5 h-3.5 text-[#D96C00] mb-0.5" />
-                  <span>501(c)(3)</span>
+                  <span className="text-[8px] whitespace-nowrap">501(c)(3)</span>
                 </div>
               </div>
 

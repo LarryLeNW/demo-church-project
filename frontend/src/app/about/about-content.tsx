@@ -175,7 +175,7 @@ export default function AboutContent() {
 
         </div>
 
-        <div className="mx-auto grid max-w-7xl gap-7 px-4 py-10 sm:px-8 sm:py-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 xl:gap-16">
+        <div className="mx-auto grid max-w-7xl gap-7 px-4 pb-10 pt-1 sm:px-8 sm:pb-14 sm:pt-2 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 xl:gap-16">
           <section aria-labelledby="about-vision">
             <h2 id="about-vision" className="text-3xl font-semibold tracking-tight sm:text-4xl">
               {websiteText("vision.label", "Tầm Nhìn", "Vision")}
